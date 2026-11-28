@@ -358,7 +358,7 @@ public class MainTeleOp extends OpMode {
         telemetry.addLine("G1: Triangle = align chassis to the hive on/off  |  turn stick cancels");
         telemetry.addLine("G2: Cross hold = intake  |  Triangle hold = reverse intake");
         telemetry.addLine("G2: Square hold = transfer  |  Circle hold = reverse transfer");
-        telemetry.addLine("G2: L2 hold = open gate  |  R2 press = shoot balls (waits for the turret to aim)");
+        telemetry.addLine("G2: L2 hold = open gate  |  R1 press = shoot balls");
         telemetry.addLine("Outtake flywheels run the whole time after Play");
         if (turret != null) {
             telemetry.addLine("Turret tracks the HIVE from Play on (top/bottom side picked from the robot's Y)");
@@ -451,7 +451,7 @@ public class MainTeleOp extends OpMode {
         if (backToggle.update(gamepad1.share)) {
             stopAlign();
             drivingToPose = false;
-            follower.setPose(new Pose(2.5, 69, Math.toRadians(0.0)));
+            follower.setPose(new Pose(1.5, 67.5, Math.toRadians(0.0)));
             follower.manual(0.0, 0.0, 0.0);
             fieldCentricOffsetRad = 0.0;
         }
@@ -461,23 +461,23 @@ public class MainTeleOp extends OpMode {
         // Gamepad 1 D-pad Left/Right: drive to the bottom/top angle-shot pose.
         if (topAngleShootToggle.update(gamepad1.dpad_left)) {
             stopAlign();
-            startDriveToShot(ShotSpot.BOTTOM_ANGLE_SHOOT);
+            startDriveToShot(ShotSpot.TOP_ANGLE_SHOOT);
         }
         if (bottomAngleShootToggle.update(gamepad1.dpad_right)) {
             stopAlign();
-            startDriveToShot(ShotSpot.TOP_ANGLE_SHOOT);
+            startDriveToShot(ShotSpot.BOTTOM_ANGLE_SHOOT);
         }
 
         // Gamepad 1 Square: drive to the bottom shooting spot.
         if (homeToggle.update(gamepad1.square)) {
             stopAlign();
-            startDriveToShot(ShotSpot.BOTTOM_SHOOT);
+            startDriveToShot(ShotSpot.OPPOSE_POSE);
         }
 
         // Gamepad 1 Circle: drive to the opposite start pose.
         if (opposeToggle.update(gamepad1.circle)) {
             stopAlign();
-            startDriveToShot(ShotSpot.OPPOSE_POSE);
+            startDriveToShot(ShotSpot.BOTTOM_SHOOT);
         }
 
         // ---- Drive ----

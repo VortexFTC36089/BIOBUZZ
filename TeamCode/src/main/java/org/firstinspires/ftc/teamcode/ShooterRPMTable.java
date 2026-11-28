@@ -62,7 +62,7 @@ public final class ShooterRPMTable {
 
     /** True runs the flywheels at {@link #TUNING_RPM} and {@link #TUNING_KP} everywhere. */
     public static boolean TUNING_MODE = false;
-    public static double TUNING_RPM = 1950;
+    public static double TUNING_RPM = 2170;
     /** Volts per RPM of error, for both wheels. 0 uses {@link OuttakeControllerConfig}. */
     public static double TUNING_KP = 0.031;
 
@@ -72,14 +72,14 @@ public final class ShooterRPMTable {
     // Point 1: start position, back against the wall.
     public static double POINT1_X = 59;
     public static double POINT1_Y = 11;
-    public static double POINT1_RPM = 2220;
-    public static double POINT1_KP = 0.034;
+    public static double POINT1_RPM = 2170;
+    public static double POINT1_KP = 0.031;
 
     // Point 2: corner.
     // TODO(team): tune on the robot
     public static double POINT2_X = 25.4;
     public static double POINT2_Y = 17.3;
-    public static double POINT2_RPM = 2140;
+    public static double POINT2_RPM = 2170;
     public static double POINT2_KP = 0.031;
 
     // Point 3: a spot close to the hive (change X / Y to wherever you tune).

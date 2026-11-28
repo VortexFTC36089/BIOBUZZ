@@ -25,6 +25,13 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
         preselectTeleOp = RobotConstants.OpModeNames.TELEOP_AFTER_AUTO)
 public class SecondAuto extends LinearOpMode {
 
+    /**
+     * Set to {@code true} to use the turret in this autonomous again. While {@code false}
+     * the turret servos are never initialized or powered; only the encoder is read so
+     * TeleOp can restore the turret's angle.
+     */
+    private static final boolean TURRET_ENABLED = false;
+
     private Follower follower;
     private IntakeSubsystem intake;
     private OuttakeSubsystem outtake;
@@ -32,17 +39,18 @@ public class SecondAuto extends LinearOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(56, 136, 270);
-    private final Pose point1 = poseFactory.of(10, 116, 270);
-    private final Pose point1Control1 = poseFactory.of(71.959, 116.9145, 270);
-    private final Pose point2 = poseFactory.of(14, 28, 90);
-    private final Pose point3 = poseFactory.of(14, 96.254, 90);
+    private final Pose start = poseFactory.of(45, 148, 270);
+    private final Pose point1 = poseFactory.of(45, 145, 285);
+    private final Pose point2Control1 = poseFactory.of(12.13, 139.66, 270);
+    private final Pose point2 = poseFactory.of(21, 130, 270);
 
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
+                follow(follower, Paths.line(start, point1).linear(start, point1)),
+                waitMs(9000),
                 shootBalls(),
-                follow(follower, path1())
+                follow(follower, Paths.curve(point1, point2Control1, point2).constant(point2))
         );
     }
 
@@ -69,10 +77,6 @@ public class SecondAuto extends LinearOpMode {
                 race(
                         waitUntil(() -> outtake.atSpeed()),
                         waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
-                ),
-                race(
-                        waitUntil(() -> turret.isAimedAtTarget() || turret.hasEncoderFault()),
-                        waitMs(RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS)
                 ),
                 instant(() -> outtake.setGateOpen(true)),
                 waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
@@ -101,28 +105,40 @@ public class SecondAuto extends LinearOpMode {
         blackboard.put(RobotBlackboard.LAST_AUTO_POSE, start);
 
         // Turret: built AFTER the follower, because its encoder is read through a
-        // drive motor port (Turret.ENCODER_PORT). It tracks the hive from Play on.
-        turret = new TurretSubsystem(hardwareMap);
-        turret.setMode(TurretSubsystem.TurretMode.TRACKING);
+        // drive motor port (Turret.ENCODER_PORT). Not built while disabled.
+        if (TURRET_ENABLED) {
+            turret = new TurretSubsystem(hardwareMap);
+            turret.setMode(TurretSubsystem.TurretMode.TRACKING);
+        }
 
         // While waiting for Play, keep declaring "where the turret points now" as
         // straight forward, so the zero is the one at the moment Play is pressed.
         // The turret must be facing the same way as the robot then. TeleOp restores
         // this zero, so it knows where the turret really points after autonomous.
         while (opModeInInit()) {
-            turret.resetAngle();
+            int turretZeroTicks;
+            if (turret != null) {
+                turret.resetAngle();
+                turretZeroTicks = turret.getZeroOffsetTicks();
+            } else {
+                // Read-only: the turret servos are not looked up or powered.
+                turretZeroTicks = TurretSubsystem.readEncoderTicks(hardwareMap);
+            }
             if (isStopRequested()) {
                 // Stop interrupts the hub read and the SDK then returns 0 instead of
                 // the real count. Keep the last good count.
                 break;
             }
-            blackboard.put(RobotBlackboard.LAST_AUTO_TURRET_ZERO_TICKS, turret.getZeroOffsetTicks());
+            blackboard.put(RobotBlackboard.LAST_AUTO_TURRET_ZERO_TICKS, turretZeroTicks);
 
             telemetry.addLine("AutoPath Top ready");
+            if (turret == null) {
+                telemetry.addLine("Turret: DISABLED in this auto (TURRET_ENABLED = false)");
+            }
             telemetry.addLine("Point the turret STRAIGHT FORWARD (same way as the robot)."
                     + " Its zero is taken when you press Play.");
             telemetry.addData("Turret encoder", "port '%s', ticks %d",
-                    RobotConstants.Turret.ENCODER_PORT, turret.getEncoderTicks());
+                    RobotConstants.Turret.ENCODER_PORT, turretZeroTicks);
             telemetry.addData("TeleOp after this auto", RobotConstants.OpModeNames.TELEOP_AFTER_AUTO);
             telemetry.update();
             sleep(20);
@@ -142,14 +158,20 @@ public class SecondAuto extends LinearOpMode {
             if (!isStopRequested()) {
                 blackboard.put(RobotBlackboard.LAST_AUTO_POSE, follower.pose());
                 // Aim at the hive; the robot's Y picks the top or bottom side.
-                turret.update(follower.pose());
+                if (turret != null) {
+                    turret.update(follower.pose());
+                }
             }
             Scheduler.execute();
             // Apply whatever the commands requested this loop to the hardware.
             intake.update();
             outtake.update();
 
-            turret.addTelemetry(telemetry);
+            if (turret != null) {
+                turret.addTelemetry(telemetry);
+            } else {
+                telemetry.addData("Turret", "DISABLED (TURRET_ENABLED = false)");
+            }
             telemetry.addData("x", follower.pose().x());
             telemetry.addData("y", follower.pose().y());
             telemetry.addData("heading", follower.pose().heading());
@@ -164,18 +186,14 @@ public class SecondAuto extends LinearOpMode {
 
             telemetry.update();
         }
-        turret.stop();
+        if (turret != null) {
+            turret.stop();
+        }
     }
 
-    public Path path1() {
-        return Paths.curve(start, point1Control1, point1).linear(start, point1);
-    }
 
     public Path path2() {
         return Paths.line(point1, point2).reverseTangent();
     }
 
-    public Path path3() {
-        return Paths.line(point2, point3).reverseTangent();
-    }
 }

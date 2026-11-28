@@ -160,7 +160,7 @@ public final class RobotConstants {
          * Target velocity in RPM for the transfer motor when using encoder velocity control.
          */
         // TODO(team): tune transfer target RPM on the robot
-        public static double TRANSFER_TARGET_RPM = 1700;
+        public static double TRANSFER_TARGET_RPM = 1400;
 
         /**
          * Velocity PIDF coefficients applied to the transfer motor in
@@ -231,7 +231,7 @@ public final class RobotConstants {
          * Fixed flywheel RPM used whenever the outtake is spun up.
          */
         // TODO(team): tune so pieces score cleanly
-        public static double TARGET_RPM = 1950;
+        public static double TARGET_RPM = 2170;
         /** Alternate target used by the outtake tuning OpMode; tune for the second shot mode. */
         public static double SECONDARY_TARGET_RPM = 1300;
         /**
@@ -716,19 +716,19 @@ public final class RobotConstants {
         // TODO(team): every RPM and Kp below is a placeholder; tune on the robot
 
         /** Gamepad 1 Dpad Left: {@link Field#BOTTOM_ANGLE_SHOOT}. */
-        public static double BOTTOM_ANGLE_SHOOT_RPM = 2140;
+        public static double BOTTOM_ANGLE_SHOOT_RPM = 2170;
         public static double BOTTOM_ANGLE_SHOOT_KP = 0.031;
 
         /** Gamepad 1 Dpad Right: {@link Field#TOP_ANGLE_SHOOT}. */
-        public static double TOP_ANGLE_SHOOT_RPM = 2200;
+        public static double TOP_ANGLE_SHOOT_RPM = 2170;
         public static double TOP_ANGLE_SHOOT_KP = 0.031;
 
         /** Gamepad 1 Square: {@link Field#BOTTOM_SHOOT}. */
-        public static double BOTTOM_SHOOT_RPM = 2220;
-        public static double BOTTOM_SHOOT_KP = 0.034;
+        public static double BOTTOM_SHOOT_RPM = 2170;
+        public static double BOTTOM_SHOOT_KP = 0.031;
 
         /** Gamepad 1 Circle: {@link Field#OPPOSE_POSE}. */
-        public static double OPPOSE_POSE_RPM = 2180;
+        public static double OPPOSE_POSE_RPM = 2170;
         public static double OPPOSE_POSE_KP = 0.031;
 
         /** How far (inches) from the spot the robot can be and still use its RPM and Kp. */
@@ -760,7 +760,7 @@ public final class RobotConstants {
          * Second pose.
          */
         // TODO(team): measure this on the robot
-        public static double POSITION_B = .46;
+        public static double POSITION_B = .47;
 
         /**
          * Third pose. The flower twitch moves between this and {@link #POSITION_B}:
@@ -768,7 +768,7 @@ public final class RobotConstants {
          * R2 is held.
          */
         // TODO(team): measure this on the robot
-        public static double POSITION_C = .50;
+        public static double POSITION_C = .47;
 
         /** Time the twitch holds each of the two poses before switching, milliseconds. */
         // TODO(team): tune on the robot
@@ -853,7 +853,7 @@ public final class RobotConstants {
         @Sorter(sort = 12) public static double POINT1_HEADING_DEG = 180;
 
         // ---- Point 2: curve from point 1, heading held at the point 2 heading ----
-        @Sorter(sort = 20) public static double POINT2_X = 17;
+        @Sorter(sort = 20) public static double POINT2_X = 18;
         @Sorter(sort = 21) public static double POINT2_Y = 14;
         @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 180;
         /** Bezier control point of the point 1 -> point 2 curve. */
@@ -888,7 +888,7 @@ public final class RobotConstants {
         @Sorter(sort = 46) public static double POINT4_CONTROL2_Y = 122;
 
         // ---- Point 5: straight line from point 4 and back ----
-        @Sorter(sort = 50) public static double POINT5_X = 22.5;
+        @Sorter(sort = 50) public static double POINT5_X = 22;
         @Sorter(sort = 51) public static double POINT5_Y = 57;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 
@@ -901,7 +901,7 @@ public final class RobotConstants {
 
         // ---- Park: final straight line from point 6 ----
         @Sorter(sort = 70) public static double PARK_X = 17;
-        @Sorter(sort = 71) public static double PARK_Y = 93;
-        @Sorter(sort = 72) public static double PARK_HEADING_DEG = 90;
+        @Sorter(sort = 71) public static double PARK_Y = 110;
+        @Sorter(sort = 72) public static double PARK_HEADING_DEG = 270;
     }
 }

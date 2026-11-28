@@ -166,11 +166,11 @@ public class TestAuto extends LinearOpMode {
                 waitMs(200),
                 shootBalls(),
                 follow(follower, Paths.curve(point3, point4Control1, point4Control2, point4).linear(point3, point4)),
-                flowerPositionB(),
+                flowerPositionC(),
                 runIntakeAndTransfer(),
                 waitMs(750),
                 follow(follower, Paths.line(point4, point5).linear(point4, point5)),
-                twitchFlower(2000),
+                waitMs(2000),
                 follow(follower, Paths.line(point5, point4).linear(point5, point4)),
                 stopIntakeAndTransfer(),
                 waitMs(200),
@@ -198,6 +198,10 @@ public class TestAuto extends LinearOpMode {
     /** Moves the flower servo to position A. */
     public Command flowerPositionA() {
         return instant(() -> flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_A));
+    }
+
+    public Command flowerPositionC() {
+        return instant(() -> flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_C));
     }
 
     /** Moves the flower servo to position B. */
