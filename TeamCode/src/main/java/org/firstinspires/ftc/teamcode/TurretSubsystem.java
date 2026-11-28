@@ -1,15 +1,19 @@
 package org.firstinspires.ftc.teamcode;
 
+
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
+
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+
 
 /**
  * Field-centric turret driven by TWO continuous-rotation servos, continuously
@@ -21,9 +25,9 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
  *       turret in the same direction (set the reversed flags in RobotConstants).</li>
  *   <li>A REV Through Bore Encoder V2 geared to the turret. Its cable is plugged
  *       into the encoder socket of an existing motor port ({@code ENCODER_PORT}), and the
- *       count is read through that motor. This class only READS that motor's encoder; it
- *       never changes the motor's mode, power or direction, and the motor's own
- *       direction setting does not affect the turret angle.</li>
+ *       count is read through that motor. Turret updates only READ the encoder; the
+ *       autonomous-start reset helper temporarily resets its count and restores its mode.
+ *       The motor's own direction setting does not affect the turret angle.</li>
  * </ul>
  *
  * <h3>The encoder is the only feedback</h3>
@@ -74,6 +78,26 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
  */
 public class TurretSubsystem {
 
+
+    private static final double ENCODER_TICKS_PER_DEGREE = 62.72888889;
+
+
+    /**
+     * Physically resets the turret encoder count once at autonomous initialization.
+     * Restores the shared motor port's previous run mode immediately afterward.
+     */
+    public static void resetEncoderCountAtAutonomousStart(HardwareMap hardwareMap) {
+        DcMotorEx encoderMotor = hardwareMap.get(
+                DcMotorEx.class, RobotConstants.Turret.ENCODER_PORT);
+        DcMotor.RunMode previousMode = encoderMotor.getMode();
+        try {
+            encoderMotor.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        } finally {
+            encoderMotor.setMode(previousMode);
+        }
+    }
+
+
     /**
      * Turret power controller. The main term is NOT a plain proportional gain: it is the
      * turning speed profile from {@link TurretSubsystem#approachPower(double)} (full power
@@ -90,12 +114,14 @@ public class TurretSubsystem {
         private boolean firstUpdate = true;
         private final ElapsedTime timer = new ElapsedTime();
 
+
         public PIDFController(double kI, double kD, double kF) {
             this.kI = kI;
             this.kD = kD;
             this.kF = kF;
             timer.reset();
         }
+
 
         /**
          * @param angleError           signed angle error, radians (target minus measured)
@@ -109,10 +135,12 @@ public class TurretSubsystem {
             double dt = timer.seconds();
             timer.reset();
 
+
             if (firstUpdate || dt <= 0.0 || dt > 0.5) {
                 dt = 0.0;
                 firstUpdate = false;
             }
+
 
             if (dt > 0.0 && kI != 0.0) {
                 // Read live so Panels can change the limit while running.
@@ -121,14 +149,18 @@ public class TurretSubsystem {
             }
             double iTerm = kI * integralSum;
 
+
             double derivative = (dt > 0.0) ? (angleError - prevError) / dt : 0.0;
             double dTerm = kD * derivative;
             prevError = angleError;
 
+
             double vTerm = kV * targetVelocityRadSec;
+
 
             return approachPower + iTerm + dTerm + vTerm;
         }
+
 
         /**
          * Power needed just to keep pace with a target moving at the given speed, with no
@@ -143,11 +175,13 @@ public class TurretSubsystem {
             return kV * targetVelocityRadSec + Math.signum(targetVelocityRadSec) * kF;
         }
 
+
         public void setGains(double kI, double kD, double kF) {
             this.kI = kI;
             this.kD = kD;
             this.kF = kF;
         }
+
 
         public void reset() {
             integralSum = 0.0;
@@ -155,6 +189,7 @@ public class TurretSubsystem {
             firstUpdate = true;
             timer.reset();
         }
+
 
         /**
          * Restarts the loop timing but KEEPS the integral. Call while the PID output is
@@ -167,11 +202,13 @@ public class TurretSubsystem {
         }
     }
 
+
     private final CRServo leftServo;
     private final CRServo rightServo;
     private final DcMotorEx turretEncoder;
     private final PIDFController pidfController;
     private final ElapsedTime targetVelTimer = new ElapsedTime();
+
 
     /** High-level turret operating mode. */
     public enum TurretMode {
@@ -193,8 +230,10 @@ public class TurretSubsystem {
         DISABLED
     }
 
+
     /** Power applied while in {@link TurretMode#MANUAL} (+ = counterclockwise). */
     private double manualPower = 0.0;
+
 
     // ---- Direction / encoder monitor ----
     // Runtime servo sign (+1 or -1). Flipped when the encoder moves AGAINST a sustained
@@ -212,6 +251,7 @@ public class TurretSubsystem {
     private boolean encoderSeenMoving = false;
     private int ticksAtConstruction = 0;
 
+
     // Direction window: where the turret was when the command last changed direction.
     private double directionPowerSign = 0.0;
     private double directionStartAngleRad = 0.0;
@@ -227,14 +267,18 @@ public class TurretSubsystem {
     private double previousMonitorAngleRad = 0.0;
     private final ElapsedTime monitorLoopTimer = new ElapsedTime();
 
+
     private TurretMode mode = TurretMode.TRACKING;
+
 
     /** Chassis-relative angle (radians) held while in {@link TurretMode#HOME}. */
     private double homeAngleRad = Math.toRadians(RobotConstants.Turret.HOME_ANGLE_DEGREES);
 
+
     // Geometry
     private double xOffsetInches = RobotConstants.Turret.OFFSET_X_INCHES;
     private double yOffsetInches = RobotConstants.Turret.OFFSET_Y_INCHES;
+
 
     // Encoder zero. Stored as an offset instead of resetting the hub encoder, because the
     // encoder shares its port with a real motor and because this makes resetAngle() cheap
@@ -242,15 +286,18 @@ public class TurretSubsystem {
     private int zeroOffsetTicks = 0;
     private int lastEncoderTicks = 0;
 
+
     // Rotation soft limits (prevent wire binding)
     private boolean useSoftLimits = RobotConstants.Turret.USE_SOFT_LIMITS;
     private double minAngleRadians = Math.toRadians(RobotConstants.Turret.MIN_ANGLE_DEGREES);
     private double maxAngleRadians = Math.toRadians(RobotConstants.Turret.MAX_ANGLE_DEGREES);
 
+
     // Field target (hive) in Pedro Pathing inches. Until the first pose arrives it is the
     // bottom side; selectTargetSide() then reads the live values every loop.
     private double targetXInches = RobotConstants.Turret.BOTTOM_TARGET_X_INCHES;
     private double targetYInches = RobotConstants.Turret.BOTTOM_TARGET_Y_INCHES;
+
 
     // The hive has two sides. By default the side is picked from the robot's Y position.
     private boolean autoSelectSide = true;
@@ -258,7 +305,9 @@ public class TurretSubsystem {
     /** False until the side has been picked from a real pose (then hysteresis applies). */
     private boolean sideChosen = false;
 
+
     private double kV = RobotConstants.Turret.KV;
+
 
     // Internal tracking state
     private double previousTargetAngleRad = 0.0;
@@ -275,11 +324,13 @@ public class TurretSubsystem {
     private boolean targetMovingLatched = false;
     private boolean enabled = true;
 
+
     private double currentAngleRad = 0.0;
     private double targetGlobalAngleRad = 0.0;
     private double relativeTargetAngleRad = 0.0;
     private double angleErrorRad = 0.0;
     private double lastCommandedPower = 0.0;
+
 
     /**
      * True while the turret counts as aimed. Has hysteresis: it turns on inside
@@ -290,6 +341,7 @@ public class TurretSubsystem {
     private boolean onTarget = false;
     /** True if the last commanded angle had to be clipped to a soft limit. */
     private boolean targetClipped = false;
+
 
     // ---- Live tuning (Panels) ----
     // The RobotConstants.Turret values are non-final so Panels can edit them while an OpMode
@@ -311,24 +363,27 @@ public class TurretSubsystem {
     private boolean appliedRightReversed = RobotConstants.Turret.SERVO_RIGHT_REVERSED;
     private boolean appliedEncoderReversed = RobotConstants.Turret.ENCODER_REVERSED;
 
+
     /**
      * Looks up both continuous servos and the encoder, and zeroes the angle where the
      * turret points now. That zero is only right if the turret is straight forward;
      * otherwise call {@link #restoreZero(int)} or {@link #resetAngle()} afterwards.
      *
      * <p>Nothing is commanded here: the servos stay unpowered until the first
-     * {@link #update(Pose)}, and the motor that shares the encoder port is left exactly
-     * as its own subsystem configured it.
+     * {@link #update(Pose)}, and this constructor does not change the motor that shares
+     * the encoder port.
      */
     public TurretSubsystem(HardwareMap hardwareMap) {
         leftServo = hardwareMap.get(CRServo.class, RobotConstants.Turret.SERVO_LEFT);
         rightServo = hardwareMap.get(CRServo.class, RobotConstants.Turret.SERVO_RIGHT);
+
 
         // Both servos must push the turret the SAME way, otherwise they fight each other.
         leftServo.setDirection(RobotConstants.Turret.SERVO_LEFT_REVERSED
                 ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
         rightServo.setDirection(RobotConstants.Turret.SERVO_RIGHT_REVERSED
                 ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
+
 
         // The encoder cable is in the encoder socket of an existing motor port, so the SDK
         // exposes the count through that motor. Read-only: no setMode, setPower or
@@ -337,6 +392,7 @@ public class TurretSubsystem {
         resetAngle();
         ticksAtConstruction = lastEncoderTicks;
 
+
         pidfController = new PIDFController(
                 RobotConstants.Turret.KI,
                 RobotConstants.Turret.KD,
@@ -344,6 +400,7 @@ public class TurretSubsystem {
         );
         targetVelTimer.reset();
     }
+
 
     /**
      * Declares the turret's current position to be 0 rad (pointing forward).
@@ -359,10 +416,18 @@ public class TurretSubsystem {
         restartMonitor();
     }
 
+
     /** @return encoder counts the turret has moved from its zero (unsigned by ENCODER_REVERSED) */
     public int getTicksSinceZero() {
         return lastEncoderTicks - zeroOffsetTicks;
     }
+
+
+    private int getSignedTicksSinceZero() {
+        int ticks = lastEncoderTicks - zeroOffsetTicks;
+        return RobotConstants.Turret.ENCODER_REVERSED ? -ticks : ticks;
+    }
+
 
     /**
      * @return true once the encoder count has changed since this object was built. While
@@ -373,10 +438,12 @@ public class TurretSubsystem {
         return encoderSeenMoving;
     }
 
+
     /** @return raw encoder count that currently means 0 rad (turret straight forward) */
     public int getZeroOffsetTicks() {
         return zeroOffsetTicks;
     }
+
 
     /**
      * Restores a zero saved earlier with {@link #getZeroOffsetTicks()}, instead of
@@ -393,6 +460,7 @@ public class TurretSubsystem {
         restartMonitor();
     }
 
+
     /**
      * Hub encoder count with the shared motor's direction setting undone. The SDK negates
      * the count when a motor is set to REVERSE; that setting belongs to the motor that
@@ -404,10 +472,12 @@ public class TurretSubsystem {
         return rawTicks(turretEncoder);
     }
 
+
     private static int rawTicks(DcMotorEx encoderMotor) {
         int ticks = encoderMotor.getCurrentPosition();
         return encoderMotor.getDirection() == DcMotorSimple.Direction.REVERSE ? -ticks : ticks;
     }
+
 
     /**
      * Reads the turret encoder's raw count WITHOUT building a turret: no servo is looked up
@@ -421,6 +491,7 @@ public class TurretSubsystem {
         return rawTicks(hardwareMap.get(DcMotorEx.class, RobotConstants.Turret.ENCODER_PORT));
     }
 
+
     /**
      * Reads the encoder without commanding the servos. Call from {@code init_loop()} so
      * the angle and tick telemetry are live before Play while the servos are unpowered.
@@ -429,6 +500,7 @@ public class TurretSubsystem {
         applyLiveConfig();
         currentAngleRad = readAngleRadians();
     }
+
 
     /**
      * Picks up values edited in Panels since the last call. Runs at the start of
@@ -451,6 +523,7 @@ public class TurretSubsystem {
             appliedKv = kv;
         }
 
+
         double offsetX = RobotConstants.Turret.OFFSET_X_INCHES;
         double offsetY = RobotConstants.Turret.OFFSET_Y_INCHES;
         if (offsetX != appliedOffsetX || offsetY != appliedOffsetY) {
@@ -458,6 +531,7 @@ public class TurretSubsystem {
             appliedOffsetX = offsetX;
             appliedOffsetY = offsetY;
         }
+
 
         boolean limits = RobotConstants.Turret.USE_SOFT_LIMITS;
         double minDeg = RobotConstants.Turret.MIN_ANGLE_DEGREES;
@@ -470,11 +544,13 @@ public class TurretSubsystem {
             appliedMaxAngleDeg = maxDeg;
         }
 
+
         double homeDeg = RobotConstants.Turret.HOME_ANGLE_DEGREES;
         if (homeDeg != appliedHomeAngleDeg) {
             setHomeAngle(Math.toRadians(homeDeg));
             appliedHomeAngleDeg = homeDeg;
         }
+
 
         boolean leftReversed = RobotConstants.Turret.SERVO_LEFT_REVERSED;
         boolean rightReversed = RobotConstants.Turret.SERVO_RIGHT_REVERSED;
@@ -493,6 +569,7 @@ public class TurretSubsystem {
             appliedRightReversed = rightReversed;
             appliedEncoderReversed = encoderReversed;
 
+
             // A direction flag was edited, so forget the run-time servo flip that was made to
             // compensate for the OLD flags (otherwise the fix and the flip cancel out), and
             // clear a stop that came from the directions disagreeing. Re-read the angle first:
@@ -510,10 +587,11 @@ public class TurretSubsystem {
         }
     }
 
+
     /**
-     * Reads the encoder and converts ticks to a chassis-relative turret angle.
-     * The result is continuous (it keeps counting past +/- PI), which is what the
-     * soft limits need; {@link #driveToRelativeAngle} wraps the ERROR, not the angle.
+     * Reads the encoder and converts its zero-relative count to a chassis-relative
+     * angle using the tracking encoder calibration. The result is continuous (it
+     * keeps counting past +/- PI), which is what the soft limits need.
      */
     private double readAngleRadians() {
         int rawTicks = readRawTicks();
@@ -521,14 +599,10 @@ public class TurretSubsystem {
         if (Math.abs(rawTicks - ticksAtConstruction) >= RobotConstants.Turret.ENCODER_STALL_MIN_TICKS) {
             encoderSeenMoving = true;
         }
-        int ticks = rawTicks - zeroOffsetTicks;
-        if (RobotConstants.Turret.ENCODER_REVERSED) {
-            ticks = -ticks;
-        }
-        return (ticks / RobotConstants.Turret.ENCODER_TICKS_PER_REV)
-                * (2.0 * Math.PI)
-                * RobotConstants.Turret.ENCODER_TO_TURRET_RATIO;
+        int ticks = getSignedTicksSinceZero();
+        return Math.toRadians(ticks / ENCODER_TICKS_PER_DEGREE);
     }
+
 
     /**
      * Call once per loop. Computes the chassis-relative angle to the target from the
@@ -541,10 +615,12 @@ public class TurretSubsystem {
         currentAngleRad = readAngleRadians();
         monitorTurret();
 
+
         if (!enabled || mode == TurretMode.DISABLED) {
             stop();
             return;
         }
+
 
         // MANUAL comes before the fault check on purpose: the jog is open-loop, so it is
         // the operator's way to move the turret when the encoder is not working.
@@ -562,6 +638,7 @@ public class TurretSubsystem {
             return;
         }
 
+
         // HOME and TRACKING aim with the measured angle. Without a working measurement
         // they would only spin the turret, so they stay stopped until the fault is cleared.
         if (encoderFault) {
@@ -569,35 +646,44 @@ public class TurretSubsystem {
             return;
         }
 
+
         if (mode == TurretMode.HOME) {
             driveToRelativeAngle(homeAngleRad);
             return;
         }
+
 
         if (currentPose == null) {
             stop();
             return;
         }
 
+
         selectTargetSide(currentPose);
+
 
         // 1. Robot frame -> world frame (turret pivot position)
         double robotX = currentPose.x();
         double robotY = currentPose.y();
         double robotHeading = currentPose.heading();
 
+
         double cosH = Math.cos(robotHeading);
         double sinH = Math.sin(robotHeading);
 
+
         double turretWorldX = robotX + (xOffsetInches * cosH - yOffsetInches * sinH);
         double turretWorldY = robotY + (xOffsetInches * sinH + yOffsetInches * cosH);
+
 
         // 2. Global angle to hive -> chassis-relative angle in [-PI, PI]
         targetGlobalAngleRad = Math.atan2(targetYInches - turretWorldY, targetXInches - turretWorldX);
         double relativeTargetAngle = AngleUnit.normalizeRadians(targetGlobalAngleRad - robotHeading);
 
+
         driveToRelativeAngle(relativeTargetAngle);
     }
+
 
     private void driveToRelativeAngle(double relativeTargetAngle) {
         targetClipped = false;
@@ -607,6 +693,7 @@ public class TurretSubsystem {
             relativeTargetAngle = clipped;
         }
         relativeTargetAngleRad = relativeTargetAngle;
+
 
         // Target angular velocity (rad/s) for kV feedforward. It is capped at the turret's
         // top speed and low-pass filtered, so one jittery loop time cannot spike the
@@ -629,6 +716,7 @@ public class TurretSubsystem {
         }
         previousTargetAngleRad = relativeTargetAngleRad;
 
+
         // "Target is moving" with hysteresis: on above the threshold, off again only below
         // half of it. A filtered speed that hovers around ONE threshold would otherwise flip
         // the on-target output between zero power and feedforward every few loops.
@@ -637,19 +725,38 @@ public class TurretSubsystem {
         targetMovingLatched = targetSpeed > (targetMovingLatched ? 0.5 * movingEnter : movingEnter);
         boolean targetMoving = targetMovingLatched;
 
-        // Shortest path from the measured angle to the target, across +/- PI and after
-        // any number of full revolutions.
-        angleErrorRad = AngleUnit.normalizeRadians(relativeTargetAngleRad - currentAngleRad);
+
+        // Convert the desired angle into a zero-relative encoder setpoint, then compare
+        // it directly with the measured encoder count.
+        double currentEncoderTicks = getSignedTicksSinceZero();
+        double targetEncoderTicks = Math.round(
+                Math.toDegrees(relativeTargetAngleRad) * ENCODER_TICKS_PER_DEGREE);
+        double fullTurnTicks = 360.0 * ENCODER_TICKS_PER_DEGREE;
+        double halfTurnTicks = fullTurnTicks / 2.0;
+        double errorTicks = targetEncoderTicks - currentEncoderTicks;
+
+
+        // Choose the shortest encoder-count path across a full revolution.
+        errorTicks = (errorTicks + halfTurnTicks) % fullTurnTicks;
+        if (errorTicks < 0.0) {
+            errorTicks += fullTurnTicks;
+        }
+        errorTicks -= halfTurnTicks;
+
 
         // Don't let the shortest path cross the mechanical limits (cable wrap)
         if (useSoftLimits) {
-            double unwrappedTarget = currentAngleRad + angleErrorRad;
-            if (unwrappedTarget > maxAngleRadians) {
-                angleErrorRad -= 2.0 * Math.PI;
-            } else if (unwrappedTarget < minAngleRadians) {
-                angleErrorRad += 2.0 * Math.PI;
+            double unwrappedTargetTicks = currentEncoderTicks + errorTicks;
+            double minLimitTicks = Math.toDegrees(minAngleRadians) * ENCODER_TICKS_PER_DEGREE;
+            double maxLimitTicks = Math.toDegrees(maxAngleRadians) * ENCODER_TICKS_PER_DEGREE;
+            if (unwrappedTargetTicks > maxLimitTicks) {
+                errorTicks -= fullTurnTicks;
+            } else if (unwrappedTargetTicks < minLimitTicks) {
+                errorTicks += fullTurnTicks;
             }
         }
+        angleErrorRad = Math.toRadians(errorTicks / ENCODER_TICKS_PER_DEGREE);
+
 
         // Aimed, with hysteresis. The turret becomes aimed inside the (tight) tolerance and
         // stays aimed until the error grows beyond the (wider) exit tolerance. Without this
@@ -659,13 +766,16 @@ public class TurretSubsystem {
         // keeps the tight tolerance so tracking does not get looser while the chassis turns.
         // onTarget still holds last loop's value here; every place that must forget it
         // (mode change, new target, stop, new zero) sets it to false.
-        double absError = Math.abs(angleErrorRad);
+        double absErrorTicks = Math.abs(errorTicks);
         double enterTolerance = Math.toRadians(RobotConstants.Turret.ANGLE_TOLERANCE_DEGREES);
         double exitTolerance = Math.max(
                 Math.toRadians(RobotConstants.Turret.ANGLE_EXIT_TOLERANCE_DEGREES),
                 enterTolerance);
-        onTarget = absError <= enterTolerance
-                || (onTarget && !targetMoving && absError <= exitTolerance);
+        double enterToleranceTicks = Math.toDegrees(enterTolerance) * ENCODER_TICKS_PER_DEGREE;
+        double exitToleranceTicks = Math.toDegrees(exitTolerance) * ENCODER_TICKS_PER_DEGREE;
+        onTarget = absErrorTicks <= enterToleranceTicks
+                || (onTarget && !targetMoving && absErrorTicks <= exitToleranceTicks);
+
 
         double power;
         if (onTarget) {
@@ -685,6 +795,7 @@ public class TurretSubsystem {
             // Main term: the turning speed profile (flat out far away, then slow down).
             power = pidfController.calculate(angleErrorRad, approachPower(angleErrorRad),
                     targetAngularVelocityRadSec, kV);
+
 
             // Never leave the turret outside tolerance with a correction too weak to move
             // it. Only a WEAK command (below the minimum power) is touched here.
@@ -711,6 +822,7 @@ public class TurretSubsystem {
             }
         }
 
+
         // Hard cutoff if already at/beyond a soft limit and still pushing outward
         if (useSoftLimits) {
             if ((currentAngleRad >= maxAngleRadians && power > 0.0)
@@ -719,9 +831,11 @@ public class TurretSubsystem {
             }
         }
 
+
         double maxPower = RobotConstants.Turret.MAX_POWER;
         setServoPower(Range.clip(power, -maxPower, maxPower));
     }
+
 
     /**
      * Turning speed profile: the servo power for a given distance from the target.
@@ -749,6 +863,7 @@ public class TurretSubsystem {
         // Guard against MAX_POWER being set below the minimum during first tests.
         double minPower = Math.min(RobotConstants.Turret.MIN_COMMAND_POWER, maxPower);
 
+
         double startDeg = RobotConstants.Turret.SLOWDOWN_START_DEGREES;
         double rate = RobotConstants.Turret.SLOWDOWN_POWER_PER_DEGREE;
         if (startDeg > 0.0) {
@@ -758,8 +873,10 @@ public class TurretSubsystem {
             rate = Math.max(rate, (maxPower - minPower) / startDeg);
         }
 
+
         double distanceDeg = Math.toDegrees(Math.abs(angleErrorRad));
         double degreesIntoSlowZone = startDeg - distanceDeg;
+
 
         double power = maxPower;
         if (degreesIntoSlowZone > 0.0) {
@@ -767,6 +884,7 @@ public class TurretSubsystem {
         }
         return Math.signum(angleErrorRad) * Range.clip(power, minPower, maxPower);
     }
+
 
     /**
      * Sends the same power to both servos. {@code power} is in turret terms (+ =
@@ -777,6 +895,7 @@ public class TurretSubsystem {
         leftServo.setPower(power * servoSign);
         rightServo.setPower(power * servoSign);
     }
+
 
     /**
      * Safety net for the feedback loop. Runs every {@link #update(Pose)}, before the
@@ -790,10 +909,12 @@ public class TurretSubsystem {
                 ? (currentAngleRad - previousMonitorAngleRad) / dt : 0.0;
         previousMonitorAngleRad = currentAngleRad;
 
+
         boolean closedLoop = mode == TurretMode.HOME || mode == TurretMode.TRACKING;
         monitorStall(lastCommandedPower, closedLoop);
         monitorDirection(lastCommandedPower, velocityRadSec, closedLoop);
     }
+
 
     /**
      * Encoder not counting. While HOME or TRACKING commands any power meant to move the
@@ -834,6 +955,7 @@ public class TurretSubsystem {
             restartMonitor();
         }
     }
+
 
     /**
      * Servo and encoder directions disagree. A command at or above
@@ -877,6 +999,7 @@ public class TurretSubsystem {
             return;
         }
 
+
         double movedRad = sign * (currentAngleRad - directionStartAngleRad); // + = the commanded way
         if (movedRad >= runawayRad) {
             // Moving the right way. Start a fresh window from here, with no coast allowance.
@@ -892,6 +1015,7 @@ public class TurretSubsystem {
             }
         }
     }
+
 
     /**
      * Counts command reversals that happen more than 90 degrees from the target (see
@@ -914,6 +1038,7 @@ public class TurretSubsystem {
         return false;
     }
 
+
     /**
      * HOME / TRACKING found the servo and encoder directions disagreeing: flip the
      * runtime servo sign, or stop the turret if that was already tried
@@ -930,6 +1055,7 @@ public class TurretSubsystem {
         }
     }
 
+
     /** Forgets both monitor windows. Called when the zero, the mode or the fault changes. */
     private void restartMonitor() {
         directionPowerSign = 0.0;
@@ -942,6 +1068,7 @@ public class TurretSubsystem {
         previousMonitorAngleRad = currentAngleRad;
         monitorLoopTimer.reset();
     }
+
 
     /**
      * Operator jog. Switches to {@link TurretMode#MANUAL} and drives the servos with a
@@ -958,6 +1085,7 @@ public class TurretSubsystem {
         manualPower = power;
     }
 
+
     /**
      * @return true if HOME and TRACKING are stopped because the monitor saw the encoder
      *         not counting, or the direction flipping over and over (see
@@ -967,6 +1095,7 @@ public class TurretSubsystem {
         return encoderFault;
     }
 
+
     /** Clears {@link #hasEncoderFault()} so HOME and TRACKING drive the turret again. */
     public void clearFault() {
         encoderFault = false;
@@ -974,15 +1103,18 @@ public class TurretSubsystem {
         restartMonitor();
     }
 
+
     /** @return how many times the servo direction was flipped at run time (0 = flags are right) */
     public int getAutoFlipCount() {
         return autoFlipCount;
     }
 
+
     /** @return true if the servos are currently driven opposite to the RobotConstants flags */
     public boolean isServoDirectionAutoFlipped() {
         return servoSign < 0;
     }
+
 
     /**
      * Manually sets the target coordinate (Pedro inches). This turns OFF automatic hive-side
@@ -1000,6 +1132,7 @@ public class TurretSubsystem {
         this.targetYInches = y;
     }
 
+
     /**
      * Picks the upper or lower hive side from the robot's Y position.
      *
@@ -1016,6 +1149,7 @@ public class TurretSubsystem {
         double mid = RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
         double band = RobotConstants.Turret.SIDE_HYSTERESIS_INCHES;
 
+
         boolean top = aimingAtTopSide;
         if (!sideChosen) {
             top = y >= mid;
@@ -1025,6 +1159,7 @@ public class TurretSubsystem {
             top = false;
         }
 
+
         if (sideChosen && top != aimingAtTopSide) {
             // Side switch: the target jumps. Do not read the jump as target velocity.
             firstTargetSample = true;
@@ -1032,11 +1167,13 @@ public class TurretSubsystem {
         aimingAtTopSide = top;
         sideChosen = true;
 
+
         targetXInches = aimingAtTopSide
                 ? RobotConstants.Turret.TOP_TARGET_X_INCHES : RobotConstants.Turret.BOTTOM_TARGET_X_INCHES;
         targetYInches = aimingAtTopSide
                 ? RobotConstants.Turret.TOP_TARGET_Y_INCHES : RobotConstants.Turret.BOTTOM_TARGET_Y_INCHES;
     }
+
 
     /** Turns automatic upper/lower hive side selection on or off. */
     public void setAutoSelectSide(boolean autoSelectSide) {
@@ -1050,23 +1187,28 @@ public class TurretSubsystem {
         this.autoSelectSide = autoSelectSide;
     }
 
+
     /** @return true if hive side selection is automatic (false while a fixed target is set) */
     public boolean isAutoSelectSide() {
         return autoSelectSide;
     }
+
 
     /** @return true if the turret is currently aiming at the upper hive side */
     public boolean isAimingAtTopSide() {
         return aimingAtTopSide;
     }
 
+
     public double getTargetX() {
         return targetXInches;
     }
 
+
     public double getTargetY() {
         return targetYInches;
     }
+
 
     public void setMode(TurretMode mode) {
         if (this.mode != mode) {
@@ -1090,6 +1232,7 @@ public class TurretSubsystem {
         }
     }
 
+
     /**
      * Sets the chassis-relative angle the turret holds in {@link TurretMode#HOME}
      * (0 = straight forward, positive = counterclockwise / left).
@@ -1105,14 +1248,17 @@ public class TurretSubsystem {
         this.homeAngleRad = angleRadians;
     }
 
+
     public TurretMode getMode() {
         return mode;
     }
+
 
     /** @return the chassis-relative angle (radians) held in {@link TurretMode#HOME} */
     public double getHomeAngleRadians() {
         return homeAngleRad;
     }
+
 
     /**
      * Distance in inches from the turret pivot to the current target. Pure getter: it
@@ -1126,11 +1272,14 @@ public class TurretSubsystem {
         double cosH = Math.cos(heading);
         double sinH = Math.sin(heading);
 
+
         double turretWorldX = currentPose.x() + (xOffsetInches * cosH - yOffsetInches * sinH);
         double turretWorldY = currentPose.y() + (xOffsetInches * sinH + yOffsetInches * cosH);
 
+
         return Math.hypot(targetXInches - turretWorldX, targetYInches - turretWorldY);
     }
+
 
     /** Changes the extra controller terms at run time (the slow-down profile is in RobotConstants). */
     public void setGains(double kI, double kD, double kV, double kF) {
@@ -1138,16 +1287,19 @@ public class TurretSubsystem {
         this.pidfController.setGains(kI, kD, kF);
     }
 
+
     public void setSoftLimitsDegrees(boolean useSoftLimits, double minDegrees, double maxDegrees) {
         this.useSoftLimits = useSoftLimits;
         this.minAngleRadians = Math.toRadians(minDegrees);
         this.maxAngleRadians = Math.toRadians(maxDegrees);
     }
 
+
     public void setMountingOffset(double xOffsetInches, double yOffsetInches) {
         this.xOffsetInches = xOffsetInches;
         this.yOffsetInches = yOffsetInches;
     }
+
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
@@ -1155,6 +1307,7 @@ public class TurretSubsystem {
             stop();
         }
     }
+
 
     /** Stops both servos and resets PIDF state. The turret is no longer "on target". */
     public void stop() {
@@ -1165,6 +1318,7 @@ public class TurretSubsystem {
         setServoPower(0.0);
     }
 
+
     /**
      * @return measured chassis-relative turret angle (radians, continuous, + = counterclockwise)
      *         as of the last {@link #update(Pose)} or {@link #refresh()}
@@ -1173,34 +1327,42 @@ public class TurretSubsystem {
         return currentAngleRad;
     }
 
+
     public double getCurrentAngleDegrees() {
         return Math.toDegrees(currentAngleRad);
     }
+
 
     /** @return raw encoder ticks from the last read, before the zero offset is applied */
     public int getEncoderTicks() {
         return lastEncoderTicks;
     }
 
+
     public double getTargetAngleRadians() {
         return relativeTargetAngleRad;
     }
+
 
     public double getTargetAngleDegrees() {
         return Math.toDegrees(relativeTargetAngleRad);
     }
 
+
     public double getAngleErrorRadians() {
         return angleErrorRad;
     }
+
 
     public double getAngleErrorDegrees() {
         return Math.toDegrees(angleErrorRad);
     }
 
+
     public double getLastCommandedPower() {
         return lastCommandedPower;
     }
+
 
     /**
      * @return field angle (degrees) from the turret pivot to the target, as of the last
@@ -1210,6 +1372,7 @@ public class TurretSubsystem {
     public double getTargetGlobalDegrees() {
         return Math.toDegrees(targetGlobalAngleRad);
     }
+
 
     /**
      * @return one-line turret state for the Driver Station: the mode, or what is keeping
@@ -1229,6 +1392,7 @@ public class TurretSubsystem {
         }
         return mode == TurretMode.HOME ? "HOME (fixed angle on the robot)" : "TRACKING (hive)";
     }
+
 
     /**
      * Adds the turret state, warnings and aiming diagnostics to the Driver Station. The
@@ -1290,6 +1454,7 @@ public class TurretSubsystem {
                 RobotConstants.Turret.ENCODER_PORT,
                 encoderSeenMoving ? "counting" : "count has NOT changed since Init");
 
+
         String aimingAt;
         if (!enabled || mode == TurretMode.DISABLED) {
             aimingAt = "NOTHING (stopped)";
@@ -1314,6 +1479,7 @@ public class TurretSubsystem {
         telemetry.addData("Turret aimed at target", isAimedAtTarget());
     }
 
+
     /**
      * @return true if the turret counts as aimed at the angle it was told to hold. It has
      *         hysteresis: it turns true once the error is inside
@@ -1329,6 +1495,7 @@ public class TurretSubsystem {
         return onTarget;
     }
 
+
     /**
      * @return true only if the turret is TRACKING the field target, {@link #isOnTarget()}
      *         is true (so, once the turret has settled on a stationary target, it is within
@@ -1339,3 +1506,4 @@ public class TurretSubsystem {
         return enabled && !encoderFault && mode == TurretMode.TRACKING && onTarget && !targetClipped;
     }
 }
+

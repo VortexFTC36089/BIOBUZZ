@@ -53,7 +53,7 @@ public class MainTeleOp extends OpMode {
      * touched (no hardware lookup, no power), so TeleOp runs fine without
      * them configured.
      */
-    private static final boolean TURRET_ENABLED = false;
+    private static final boolean TURRET_ENABLED = true;
 
     /**
      * Set to {@code true} to bring back the {@code flower} servo on Gamepad 1
