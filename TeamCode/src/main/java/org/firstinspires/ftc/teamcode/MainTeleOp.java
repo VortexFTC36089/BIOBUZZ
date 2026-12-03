@@ -137,7 +137,7 @@ public class MainTeleOp extends OpMode {
     private boolean flowerTwitching;
     /** Time since the current flower twitch started. */
     private final ElapsedTime flowerTwitchTimer = new ElapsedTime();
-    private boolean wasShootTrigger;
+    private boolean wasShootButton;
     private Command activeShoot;
     private double speedMultiplier = RobotConstants.Drive.DEFAULT_SPEED_MULTIPLIER;
 
@@ -510,18 +510,18 @@ public class MainTeleOp extends OpMode {
             }
         }
 
-        // ---- Shoot balls (Gamepad 2 R2) ----
+        // ---- Shoot balls (Gamepad 2 R1, the right bumper) ----
         // Ivy sequence built in shootBalls() below (it also waits for the turret
         // to aim; SecondAuto has its own version). Rising edge starts it; it runs
         // to completion. Face buttons and L2 are ignored while it is active.
-        boolean shootPressed = gamepad2.right_trigger > RobotConstants.Intake.TRIGGER_DEADZONE;
+        boolean shootPressed = gamepad2.right_bumper;
         boolean shooting = isShootActive();
-        if (shootPressed && !wasShootTrigger && !shooting) {
+        if (shootPressed && !wasShootButton && !shooting) {
             activeShoot = shootBalls();
             schedule(activeShoot);
             shooting = true;
         }
-        wasShootTrigger = shootPressed;
+        wasShootButton = shootPressed;
 
         // ---- Intake / outtake ----
         // Flywheels stay on for the whole TeleOp, including during shoot. Their RPM
