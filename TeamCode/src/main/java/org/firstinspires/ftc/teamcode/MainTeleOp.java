@@ -137,7 +137,6 @@ public class MainTeleOp extends OpMode {
     private boolean flowerTwitching;
     /** Time since the current flower twitch started. */
     private final ElapsedTime flowerTwitchTimer = new ElapsedTime();
-    private boolean wasShootTrigger;
     private Command activeShoot;
     private double speedMultiplier = RobotConstants.Drive.DEFAULT_SPEED_MULTIPLIER;
 
@@ -358,7 +357,7 @@ public class MainTeleOp extends OpMode {
         telemetry.addLine("G1: Triangle = align chassis to the hive on/off  |  turn stick cancels");
         telemetry.addLine("G2: Cross hold = intake  |  Triangle hold = reverse intake");
         telemetry.addLine("G2: Square hold = transfer  |  Circle hold = reverse transfer");
-        telemetry.addLine("G2: L2 hold = open gate  |  R1 press = shoot balls");
+        telemetry.addLine("G2: L2 hold = open gate  |  R1 hold = shoot balls");
         telemetry.addLine("Outtake flywheels run the whole time after Play");
         if (turret != null) {
             telemetry.addLine("Turret tracks the HIVE from Play on (top/bottom side picked from the robot's Y)");
@@ -510,18 +509,21 @@ public class MainTeleOp extends OpMode {
             }
         }
 
-        // ---- Shoot balls (Gamepad 2 R2) ----
-        // Ivy sequence built in shootBalls() below (it also waits for the turret
-        // to aim; SecondAuto has its own version). Rising edge starts it; it runs
-        // to completion. Face buttons and L2 are ignored while it is active.
-        boolean shootPressed = gamepad2.right_trigger > RobotConstants.Intake.TRIGGER_DEADZONE;
+        // ---- Shoot balls (Gamepad 2 R1, the right bumper) ----
+        // Repeat the sequence while held. Face buttons and L2 are ignored while
+        // shooting, and releasing R1 cancels the sequence and stops the feed.
+        boolean shootPressed = gamepad2.right_bumper;
         boolean shooting = isShootActive();
-        if (shootPressed && !wasShootTrigger && !shooting) {
-            activeShoot = shootBalls();
+        if (shootPressed && !shooting) {
+            activeShoot = com.pedropathing.ivy.groups.Groups.loop(shootBalls());
             schedule(activeShoot);
             shooting = true;
+        } else if (!shootPressed && shooting) {
+            Scheduler.cancel(activeShoot);
+            intake.stop();
+            outtake.setGateOpen(false);
+            shooting = false;
         }
-        wasShootTrigger = shootPressed;
 
         // ---- Intake / outtake ----
         // Flywheels stay on for the whole TeleOp, including during shoot. Their RPM
