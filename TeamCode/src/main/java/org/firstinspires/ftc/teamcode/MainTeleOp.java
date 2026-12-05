@@ -849,6 +849,7 @@ public class MainTeleOp extends OpMode {
             turret.addTelemetry(telemetry);
             telemetry.addData("Turret target (in)", "(%.1f, %.1f), %.1f in away",
                     turret.getTargetX(), turret.getTargetY(), turret.getDistanceToTarget(pose));
+            TurretAngleTable.addTelemetry(telemetry, pose, turret.isAimingAtTopSide());
         } else {
             telemetry.addData("Turret", "DISABLED (TURRET_ENABLED = false)");
         }

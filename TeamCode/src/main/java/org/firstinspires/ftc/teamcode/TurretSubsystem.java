@@ -322,6 +322,9 @@ public class TurretSubsystem {
      * feedforward every few loops.
      */
     private boolean targetMovingLatched = false;
+    /** Last loop's {@link TurretAngleTable} tuning state, to spot a jump in the target. */
+    private boolean wasTuning = false;
+    private double previousTuningAngleDeg = 0.0;
     private boolean enabled = true;
 
 
@@ -679,6 +682,25 @@ public class TurretSubsystem {
         // 2. Global angle to hive -> chassis-relative angle in [-PI, PI]
         targetGlobalAngleRad = Math.atan2(targetYInches - turretWorldY, targetXInches - turretWorldX);
         double relativeTargetAngle = AngleUnit.normalizeRadians(targetGlobalAngleRad - robotHeading);
+
+
+        // 3. Apply the angles tuned on the field (see TurretAngleTable). Its points belong to
+        // the two hive sides, so they do not apply to a manually set target.
+        boolean tuning = TurretAngleTable.isTuning();
+        double tuningAngleDeg = TurretAngleTable.TUNING_ANGLE_DEG;
+        if (tuning != wasTuning || (tuning && tuningAngleDeg != previousTuningAngleDeg)) {
+            // The target is about to jump: do not read the jump as target velocity.
+            firstTargetSample = true;
+            onTarget = false;
+        }
+        wasTuning = tuning;
+        previousTuningAngleDeg = tuningAngleDeg;
+        if (tuning) {
+            relativeTargetAngle = AngleUnit.normalizeRadians(Math.toRadians(tuningAngleDeg));
+        } else if (autoSelectSide) {
+            relativeTargetAngle = TurretAngleTable.aimAngle(
+                    relativeTargetAngle, currentPose, aimingAtTopSide);
+        }
 
 
         driveToRelativeAngle(relativeTargetAngle);
