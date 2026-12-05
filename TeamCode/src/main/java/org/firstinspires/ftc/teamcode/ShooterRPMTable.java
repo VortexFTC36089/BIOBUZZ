@@ -70,35 +70,40 @@ public final class ShooterRPMTable {
     // KP is in volts per RPM of error. An RPM or KP of 0 = not tuned yet (ignored).
 
     // Point 1: start position, back against the wall.
-    public static double POINT1_X = 59;
-    public static double POINT1_Y = 11;
-    public static double POINT1_RPM = 2170;
+    public static double POINT1_X = 58;
+    public static double POINT1_Y = 15;
+    public static double POINT1_RPM = 2050;
     public static double POINT1_KP = 0.031;
 
     // Point 2: corner.
     // TODO(team): tune on the robot
-    public static double POINT2_X = 25.4;
-    public static double POINT2_Y = 17.3;
-    public static double POINT2_RPM = 2170;
+    public static double POINT2_X = 24;
+    public static double POINT2_Y = 16;
+    public static double POINT2_RPM = 2050;
     public static double POINT2_KP = 0.031;
 
     // Point 3: a spot close to the hive (change X / Y to wherever you tune).
     // TODO(team): tune on the robot
-    public static double POINT3_X = 57;
-    public static double POINT3_Y = 35;
-    public static double POINT3_RPM = 0;
-    public static double POINT3_KP = 0;
+    public static double POINT3_X = 96;
+    public static double POINT3_Y = 22;
+    public static double POINT3_RPM = 2050;
+    public static double POINT3_KP = 0.031;
 
     // Points 4 and 5: spare.
-    public static double POINT4_X = 0;
-    public static double POINT4_Y = 0;
-    public static double POINT4_RPM = 0;
-    public static double POINT4_KP = 0;
+    public static double POINT4_X = 60;
+    public static double POINT4_Y = 146;
+    public static double POINT4_RPM = 2050;
+    public static double POINT4_KP = 0.031;
 
-    public static double POINT5_X = 0;
-    public static double POINT5_Y = 0;
-    public static double POINT5_RPM = 0;
-    public static double POINT5_KP = 0;
+    public static double POINT5_X = 30;
+    public static double POINT5_Y = 139;
+    public static double POINT5_RPM = 2050;
+    public static double POINT5_KP = 0.031;
+
+    public static double POINT6_X = 97.6;
+    public static double POINT6_Y = 135;
+    public static double POINT6_RPM = 2080;
+    public static double POINT6_KP = 0.031;
 
     /** The table never asks for less than this, whatever the equation says. */
     public static double MIN_RPM = 1000;

@@ -450,38 +450,43 @@ public class MainTeleOp extends OpMode {
         if (backToggle.update(gamepad1.share)) {
             stopAlign();
             drivingToPose = false;
-            follower.setPose(new Pose(1.5, 67.5, Math.toRadians(0.0)));
+            follower.setPose(new Pose(3, 68, Math.toRadians(0.0)));
             follower.manual(0.0, 0.0, 0.0);
             fieldCentricOffsetRad = 0.0;
         }
 
         // ---- Optional drive-to-pose (each button needs its OWN edge detector) ----
         // Each of these also switches the flywheels to that spot's RPM and Kp.
-        // Gamepad 1 D-pad Left/Right: drive to the bottom/top angle-shot pose.
+        // Gamepad 1 D-pad Left/Right: drive to the top/bottom angle-shot pose.
+        boolean driveToPoseStartedThisLoop = false;
         if (topAngleShootToggle.update(gamepad1.dpad_left)) {
             stopAlign();
             startDriveToShot(ShotSpot.TOP_ANGLE_SHOOT);
+            driveToPoseStartedThisLoop = true;
         }
         if (bottomAngleShootToggle.update(gamepad1.dpad_right)) {
             stopAlign();
             startDriveToShot(ShotSpot.BOTTOM_ANGLE_SHOOT);
+            driveToPoseStartedThisLoop = true;
         }
 
         // Gamepad 1 Square: drive to the bottom shooting spot.
         if (homeToggle.update(gamepad1.square)) {
             stopAlign();
             startDriveToShot(ShotSpot.OPPOSE_POSE);
+            driveToPoseStartedThisLoop = true;
         }
 
         // Gamepad 1 Circle: drive to the opposite start pose.
         if (opposeToggle.update(gamepad1.circle)) {
             stopAlign();
             startDriveToShot(ShotSpot.BOTTOM_SHOOT);
+            driveToPoseStartedThisLoop = true;
         }
 
         // ---- Drive ----
         if (drivingToPose) {
-            if (!follower.isBusy()) {
+            if (!driveToPoseStartedThisLoop && !follower.isBusy()) {
                 drivingToPose = false;
                 follower.manual(0.0, 0.0, 0.0);
             }

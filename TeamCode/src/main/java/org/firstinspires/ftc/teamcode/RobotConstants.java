@@ -716,19 +716,19 @@ public final class RobotConstants {
         // TODO(team): every RPM and Kp below is a placeholder; tune on the robot
 
         /** Gamepad 1 Dpad Left: {@link Field#BOTTOM_ANGLE_SHOOT}. */
-        public static double BOTTOM_ANGLE_SHOOT_RPM = 2170;
+        public static double BOTTOM_ANGLE_SHOOT_RPM = 2050;
         public static double BOTTOM_ANGLE_SHOOT_KP = 0.031;
 
         /** Gamepad 1 Dpad Right: {@link Field#TOP_ANGLE_SHOOT}. */
-        public static double TOP_ANGLE_SHOOT_RPM = 2170;
+        public static double TOP_ANGLE_SHOOT_RPM = 2050;
         public static double TOP_ANGLE_SHOOT_KP = 0.031;
 
         /** Gamepad 1 Square: {@link Field#BOTTOM_SHOOT}. */
-        public static double BOTTOM_SHOOT_RPM = 2170;
+        public static double BOTTOM_SHOOT_RPM = 2050;
         public static double BOTTOM_SHOOT_KP = 0.031;
 
         /** Gamepad 1 Circle: {@link Field#OPPOSE_POSE}. */
-        public static double OPPOSE_POSE_RPM = 2170;
+        public static double OPPOSE_POSE_RPM = 2080;
         public static double OPPOSE_POSE_KP = 0.031;
 
         /** How far (inches) from the spot the robot can be and still use its RPM and Kp. */
@@ -804,11 +804,11 @@ public final class RobotConstants {
         // TODO(team): replace with measured field poses after localization is tuned
         public static final Pose HOME_POSE = new Pose(0.0, 0.0, Math.toRadians(0.0));
         public static final Pose START_POSE = new Pose(56, 8, Math.toRadians(90.0));
-        public static final Pose OPPOSE_POSE = new Pose(60, 146, Math.toRadians(270.0));
+        public static final Pose OPPOSE_POSE = new Pose(65, 148, Math.toRadians(270.0));
         /** Shooting spot in the bottom half; Main TeleOp drives here with Gamepad 1 Square. */
         public static final Pose BOTTOM_SHOOT = new Pose(58, 14, Math.toRadians(90.0));
-        public static final Pose BOTTOM_ANGLE_SHOOT = new Pose(25.4, 17.3, Math.toRadians(55));
-        public static final Pose TOP_ANGLE_SHOOT = new Pose(29.5, 144.1, Math.toRadians(285));
+        public static final Pose BOTTOM_ANGLE_SHOOT = new Pose(29.52, 17.16, Math.toRadians(58.88));
+        public static final Pose TOP_ANGLE_SHOOT = new Pose(38, 146, Math.toRadians(296));
         public static final Pose PICKUP_POSE = new Pose(24.0, 0.0, Math.toRadians(0.0));
         public static final Pose SCORE_POSE = new Pose(24.0, 24.0, Math.toRadians(90.0));
         public static final Pose PARK_POSE = new Pose(48.0, 24.0, Math.toRadians(90.0));
@@ -866,7 +866,7 @@ public final class RobotConstants {
         @Sorter(sort = 25) public static double POINT2_SPEED = 0.5;
 
         // ---- Point 3: curve from point 2 (a shot is taken here) ----
-        @Sorter(sort = 30) public static double POINT3_X = 60;
+        @Sorter(sort = 30) public static double POINT3_X = 64;
         @Sorter(sort = 31) public static double POINT3_Y = 146;
         @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
         /** First Bezier control point of the point 2 -> point 3 curve. */
@@ -888,7 +888,7 @@ public final class RobotConstants {
         @Sorter(sort = 46) public static double POINT4_CONTROL2_Y = 122;
 
         // ---- Point 5: straight line from point 4 and back ----
-        @Sorter(sort = 50) public static double POINT5_X = 22;
+        @Sorter(sort = 50) public static double POINT5_X = 23.5;
         @Sorter(sort = 51) public static double POINT5_Y = 57;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 
