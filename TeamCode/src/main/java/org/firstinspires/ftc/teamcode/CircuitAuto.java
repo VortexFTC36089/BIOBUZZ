@@ -71,18 +71,12 @@ public class CircuitAuto extends LinearOpMode {
     private Pose point6;
     private Pose park;
 
-    // The start pose last given to the follower, so an edit of it can be detected.
+    // Tracks whether the follower has been initialized with CircuitStart.
     private boolean startApplied = false;
-    private double appliedStartX;
-    private double appliedStartY;
-    private double appliedStartHeadingDeg;
 
-    /** Rebuilds every point from the live values in {@link RobotConstants.TestAutoPoints}. */
+    /** Rebuilds the route points from live values in {@link RobotConstants.TestAutoPoints}. */
     private void refreshPoints() {
-        start = poseFactory.of(
-                RobotConstants.TestAutoPoints.START_X,
-                RobotConstants.TestAutoPoints.START_Y,
-                RobotConstants.TestAutoPoints.START_HEADING_DEG);
+        start = CircuitStart;
         point1 = poseFactory.of(
                 RobotConstants.TestAutoPoints.POINT1_X,
                 RobotConstants.TestAutoPoints.POINT1_Y,
@@ -129,24 +123,16 @@ public class CircuitAuto extends LinearOpMode {
     }
 
     /**
-     * Re-reads the points from Panels and, the first time and whenever the START values
-     * were edited, gives the follower (and the TeleOp hand-off) the new start pose. The
-     * follower is only touched when the start changed, not on every loop.
+     * Gives the follower and TeleOp hand-off the fixed CircuitStart pose once.
      */
     private void syncStartPose() {
         refreshPoints();
-        if (!startApplied
-                || RobotConstants.TestAutoPoints.START_X != appliedStartX
-                || RobotConstants.TestAutoPoints.START_Y != appliedStartY
-                || RobotConstants.TestAutoPoints.START_HEADING_DEG != appliedStartHeadingDeg) {
+        if (!startApplied) {
             follower.setPose(start);
             follower.update();
             // Hand-off to TeleOp starts at the auto start pose, in case auto is
             // stopped before it ever moves.
             blackboard.put(RobotBlackboard.LAST_AUTO_POSE, start);
-            appliedStartX = 8;
-            appliedStartY = 17;
-            appliedStartHeadingDeg = 90;
             startApplied = true;
         }
     }
@@ -328,9 +314,7 @@ public class CircuitAuto extends LinearOpMode {
             telemetry.addLine("Path points: edit them in Panels (RobotConstants > TestAutoPoints)"
                     + " before Play.");
             telemetry.addData("Start X / Y / Heading", "%.1f in / %.1f in / %.1f deg",
-                    RobotConstants.TestAutoPoints.START_X,
-                    RobotConstants.TestAutoPoints.START_Y,
-                    RobotConstants.TestAutoPoints.START_HEADING_DEG);
+                    8.0, 17.0, 90.0);
             if (turret == null) {
                 telemetry.addLine("Turret: DISABLED in this auto (TURRET_ENABLED = false)");
             }
