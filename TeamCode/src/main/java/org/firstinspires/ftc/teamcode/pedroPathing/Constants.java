@@ -84,8 +84,10 @@ public final class Constants {
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("pinpoint");
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        c.xPodOffset.set(2.7130772748331387);
-        c.yPodOffset.set(4.317647378275714);
+//        c.xPodOffset.set(2.7130772748331387);
+//        c.yPodOffset.set(4.317647378275714);
+        c.xPodOffset.set(-3.86);
+        c.yPodOffset.set(3.76);
         c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
         c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
         c.globalDistanceUnit.set(DistanceUnit.INCH);
