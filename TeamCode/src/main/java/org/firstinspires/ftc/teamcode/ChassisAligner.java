@@ -7,10 +7,10 @@ import com.pedropathing.math.Pose;
  * OpMode sends the returned power to the follower as its manual turn command.
  *
  * <p>It aims like the turret does: at the top hive side in the top half of the field and at
- * the bottom side in the bottom half, using the same hive coordinates, switch line,
- * hysteresis and pivot offset from {@link RobotConstants.Turret}. The heading it asks for
- * puts the hive straight ahead of the turret pivot, so a turret held at 0 degrees points at
- * it. Gains and tolerances are in {@link RobotConstants.ChassisAlign}.
+ * the bottom side in the bottom half, using the same hive coordinates, switch line and
+ * hysteresis from {@link RobotConstants.Turret}. The heading it asks for points the robot's
+ * center (the Pedro pose) straight at the hive; the turret pivot offset is not used. Gains
+ * and tolerances are in {@link RobotConstants.ChassisAlign}.
  */
 public class ChassisAligner {
 
@@ -84,7 +84,7 @@ public class ChassisAligner {
     }
 
     /**
-     * @return the field heading (radians) that points a straight-ahead turret at the given
+     * @return the field heading (radians) that points the robot's center at the given
      *         hive side from this position, including
      *         {@link RobotConstants.ChassisAlign#TRIM_DEGREES}
      */
@@ -95,13 +95,9 @@ public class ChassisAligner {
         double hiveY = top
                 ? RobotConstants.Turret.TOP_TARGET_Y_INCHES
                 : RobotConstants.Turret.BOTTOM_TARGET_Y_INCHES;
-        double distance = Math.hypot(hiveX - x, hiveY - y);
-        // The pivot sits OFFSET_Y to the left of the robot's center, so the center has to
-        // point that much to the side of the hive. (OFFSET_X lies along the shot line.)
-        double offsetAngle = distance > 1e-6
-                ? Math.asin(clip(RobotConstants.Turret.OFFSET_Y_INCHES / distance, -1.0, 1.0))
-                : 0.0;
-        return wrap(Math.atan2(hiveY - y, hiveX - x) - offsetAngle
+        // Points the robot's center (the Pedro pose, set by the Pinpoint pod offsets)
+        // straight at the hive. The turret pivot offset is not used here.
+        return wrap(Math.atan2(hiveY - y, hiveX - x)
                 + Math.toRadians(RobotConstants.ChassisAlign.TRIM_DEGREES));
     }
 

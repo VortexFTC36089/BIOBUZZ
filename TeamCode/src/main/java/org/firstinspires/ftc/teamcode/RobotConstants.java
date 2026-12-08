@@ -666,7 +666,7 @@ public final class RobotConstants {
 
     /**
      * Gamepad 1 Triangle in Main TeleOp: the chassis turns to face the hive (see
-     * {@link ChassisAligner}). It uses the hive coordinates, side switch and pivot offset in
+     * {@link ChassisAligner}). It points the robot's center at the hive (no turret pivot offset), using the hive coordinates and side switch in
      * {@link Turret}.
      *
      * <p>Tunable from Panels (RobotConstants > ChassisAlign). Panels edits are NOT saved
