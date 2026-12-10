@@ -511,11 +511,10 @@ public final class RobotConstants {
          * Turret pivot offset from the robot's localization center in inches
          * (+X is robot forward, +Y is robot left).
          */
-        // TODO(team): measure turret pivot offset from robot center in inches
-        public static double OFFSET_X_INCHES = 0.0;
-        // 2.0 taken from branch Shot-Feeder-Test (commit 31f0e2c, 2026-11-17). +Y is the
-        // robot's LEFT; if the turret actually sits 2 in to the right, use -2.0.
-        public static double OFFSET_Y_INCHES = 2.0;
+        // Measured: the pivot is on the robot's centerline, 4.37 in behind the center.
+        // Back is -X here (+X is robot forward), so the 4.37 in goes in X, not Y.
+        public static double OFFSET_X_INCHES = -4.37;
+        public static double OFFSET_Y_INCHES = 0.0;
 
         /**
          * The two hive sides in Pedro Pathing inches. The turret aims at the TOP side when the
@@ -694,7 +693,11 @@ public final class RobotConstants {
         public static double TOLERANCE_DEGREES = 1.0;
         /** Once aligned, it stays still until the error exceeds this (degrees). */
         public static double EXIT_TOLERANCE_DEGREES = 2.0;
-        /** Constant correction to the aim, degrees. Positive turns the robot further left. */
+        /**
+         * Constant correction to the aim, degrees. Positive turns the robot further left.
+         * Only matters on a half of the field with no tuned spot in
+         * {@link ChassisAlignTable}; the tuned spots replace it there.
+         */
         public static double TRIM_DEGREES = 0.0;
     }
 

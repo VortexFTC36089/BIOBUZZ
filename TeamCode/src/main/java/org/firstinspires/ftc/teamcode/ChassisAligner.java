@@ -9,8 +9,9 @@ import com.pedropathing.math.Pose;
  * <p>It aims like the turret does: at the top hive side in the top half of the field and at
  * the bottom side in the bottom half, using the same hive coordinates, switch line and
  * hysteresis from {@link RobotConstants.Turret}. The heading it asks for points the robot's
- * center (the Pedro pose) straight at the hive; the turret pivot offset is not used. Gains
- * and tolerances are in {@link RobotConstants.ChassisAlign}.
+ * center (the Pedro pose) straight at the hive; the turret pivot offset is not used. That
+ * heading is then corrected by the spots tuned in {@link ChassisAlignTable}. Gains and
+ * tolerances are in {@link RobotConstants.ChassisAlign}.
  */
 public class ChassisAligner {
 
@@ -50,7 +51,8 @@ public class ChassisAligner {
     double turnPower(Pose pose, double dtSeconds) {
         selectSide(pose.y());
 
-        double error = wrap(headingToHive(pose.x(), pose.y(), topSide) - pose.heading());
+        // The calculated heading to the hive, corrected by the spots tuned on the field.
+        double error = wrap(ChassisAlignTable.aimHeading(pose, topSide) - pose.heading());
         if (Double.isNaN(error)) {
             // A bad pose must not turn the robot.
             onTarget = false;
@@ -86,7 +88,8 @@ public class ChassisAligner {
     /**
      * @return the field heading (radians) that points the robot's center at the given
      *         hive side from this position, including
-     *         {@link RobotConstants.ChassisAlign#TRIM_DEGREES}
+     *         {@link RobotConstants.ChassisAlign#TRIM_DEGREES} but not the corrections in
+     *         {@link ChassisAlignTable}
      */
     public static double headingToHive(double x, double y, boolean top) {
         double hiveX = top

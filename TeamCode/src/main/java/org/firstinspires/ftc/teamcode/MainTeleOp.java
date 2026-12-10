@@ -861,6 +861,10 @@ public class MainTeleOp extends OpMode {
         } else {
             telemetry.addData("Chassis align", "OFF (G1 Triangle)");
         }
+        // Shown even while align is off, so a spot's calculated heading can be read.
+        ChassisAlignTable.addTelemetry(telemetry, pose, aligning
+                ? chassisAligner.isAimingAtTopSide()
+                : pose.y() >= RobotConstants.Turret.SIDE_SWITCH_Y_INCHES);
         telemetry.addData("X (in)", pose.x());
         telemetry.addData("Y (in)", pose.y());
         telemetry.addData("Heading (deg)", Math.toDegrees(pose.heading()));
