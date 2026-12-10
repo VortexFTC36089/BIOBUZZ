@@ -253,7 +253,6 @@ public final class RobotConstants {
          */
         public static double SHOOTER_CALCULATOR_KP = 0.031;
         /** Flywheel diameter in inches, used by {@link ShooterCalculator}. */
-        // TODO(team): placeholder (96 mm wheel); measure the real flywheel
         public static double FLYWHEEL_DIAMETER_INCHES = 2.834645669;
         /**
          * Fraction of the calculated wheel speed that actually reaches the POLLEN, used by
