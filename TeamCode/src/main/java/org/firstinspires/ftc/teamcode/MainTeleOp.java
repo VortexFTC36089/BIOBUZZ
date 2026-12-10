@@ -142,8 +142,17 @@ public class MainTeleOp extends OpMode {
     private boolean fieldCentric;
     private double fieldCentricOffsetRad;
     private boolean drivingToPose;
-    /** Spot whose RPM and Kp the flywheels use, or {@code null} to use the table. */
+    /**
+     * Spot whose RPM and Kp the flywheels use while the calculator is switched off, or
+     * {@code null} to use the table. Ignored while the calculator is in use.
+     */
     private ShotSpot shotSpot;
+    /** Last {@link ShooterCalculator} result, for telemetry. */
+    private double calculatorDistanceInches;
+    private double calculatorRpm;
+    private boolean calculatorTargetIsRed;
+    /** True when the calculator had no valid shot and the table RPM was used instead. */
+    private boolean calculatorFellBack;
     private boolean servoAtPositionB;
     /** True while {@link #twitchFlower()} was running on the last loop. */
     private boolean flowerTwitching;
@@ -542,14 +551,20 @@ public class MainTeleOp extends OpMode {
 
         // ---- Intake / outtake ----
         // Flywheels stay on for the whole TeleOp, including during shoot. Their RPM
-        // follows the distance to the hive (see ShooterRPMTable), except at a shot spot
-        // picked with a drive-to-pose button, which has its own RPM and Kp.
+        // follows the distance to the hive from ShooterCalculator physics. With the
+        // calculator switched off it follows the fitted ShooterRPMTable equation instead,
+        // except at a shot spot picked with a drive-to-pose button, which then has its own
+        // RPM and Kp.
         if (shotSpot != null && !drivingToPose
                 && follower.pose().distance(shotSpot.pose)
                 > RobotConstants.ShotSpots.RELEASE_DISTANCE_INCHES) {
             shotSpot = null;
         }
-        if (shotSpot != null && !ShooterRPMTable.TUNING_MODE) {
+        if (usingShooterCalculator()) {
+            // Shot spots do not change the flywheels while the calculator is in use.
+            outtake.outtakeAt(calculatorRpmFor(follower.pose()),
+                    RobotConstants.Outtake.SHOOTER_CALCULATOR_KP);
+        } else if (shotSpot != null && !ShooterRPMTable.TUNING_MODE) {
             outtake.outtakeAt(shotSpot.rpm.getAsDouble(), shotSpot.kp.getAsDouble());
         } else {
             outtake.outtakeFrom(follower.pose());
@@ -638,6 +653,35 @@ public class MainTeleOp extends OpMode {
         Path targetPath = line(current, target).linear(current, target);
         follower.follow(targetPath);
         drivingToPose = true;
+    }
+
+    /** True when the flywheel RPM comes from {@link ShooterCalculator} rather than the table. */
+    private boolean usingShooterCalculator() {
+        return RobotConstants.Outtake.USE_SHOOTER_CALCULATOR && !ShooterRPMTable.TUNING_MODE;
+    }
+
+    /**
+     * Flywheel RPM from {@link ShooterCalculator} for the hive the robot is shooting at,
+     * kept inside the table's MIN_RPM to MAX_RPM. Where the calculator has no valid shot
+     * (too close to the hive, or bad constants) the table RPM is used, so the flywheels
+     * never drop to zero mid-match.
+     */
+    private double calculatorRpmFor(Pose pose) {
+        // Same side as the turret: the bottom hive (Y below the switch line) is Red.
+        boolean top = turret != null
+                ? turret.isAimingAtTopSide()
+                : pose.y() >= RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
+        calculatorTargetIsRed = !top;
+        calculatorDistanceInches =
+                ShooterCalculator.getDistanceToHive(pose.x(), pose.y(), calculatorTargetIsRed);
+        calculatorRpm = ShooterCalculator.calculateRPM(pose.x(), pose.y(), calculatorTargetIsRed,
+                RobotConstants.Outtake.FLYWHEEL_DIAMETER_INCHES,
+                RobotConstants.Outtake.SHOT_EFFICIENCY);
+        calculatorFellBack = !(calculatorRpm > 0.0) || Double.isInfinite(calculatorRpm);
+        if (calculatorFellBack) {
+            return ShooterRPMTable.rpmFor(pose);
+        }
+        return Math.max(ShooterRPMTable.MIN_RPM, Math.min(ShooterRPMTable.MAX_RPM, calculatorRpm));
     }
 
     /** Drives to a shot spot and switches the flywheels to its RPM and Kp. */
@@ -908,7 +952,19 @@ public class MainTeleOp extends OpMode {
         telemetry.addData("Slow mode", slowMode ? "ON" : "OFF");
         telemetry.addData("Intake", intake.getState());
         telemetry.addData("Transfer", intake.getTransferState());
-        if (shotSpot != null && !ShooterRPMTable.TUNING_MODE) {
+        if (usingShooterCalculator()) {
+            telemetry.addData("Hive distance (in)", "%.1f to %s hive (no shot inside %.1f)",
+                    calculatorDistanceInches, calculatorTargetIsRed ? "RED" : "BLUE",
+                    ShooterCalculator.MIN_SHOT_DISTANCE_IN);
+            telemetry.addData("Shooter RPM", "%.0f (%s)", outtake.getTargetRpm(),
+                    calculatorFellBack ? "TABLE, calculator has no shot here"
+                            : calculatorRpm != outtake.getTargetRpm()
+                            ? String.format(java.util.Locale.US,
+                                    "calculator wants %.0f, limited", calculatorRpm)
+                            : "from calculator");
+            telemetry.addData("Shooter Kp", "L %.5f / R %.5f (fixed)",
+                    outtake.getLeftKp(), outtake.getRightKp());
+        } else if (shotSpot != null && !ShooterRPMTable.TUNING_MODE) {
             telemetry.addData("Shooter spot", "%s: %.0f RPM, Kp L %.5f / R %.5f",
                     shotSpot, outtake.getTargetRpm(), outtake.getLeftKp(), outtake.getRightKp());
         } else {

@@ -240,6 +240,29 @@ public final class RobotConstants {
         public static double RPM_TOLERANCE = 100.0;
 
         /**
+         * True makes Main TeleOp take the flywheel RPM from {@link ShooterCalculator}
+         * (projectile physics) instead of the fitted {@link ShooterRPMTable} equation.
+         * The Kp is then fixed at {@link #SHOOTER_CALCULATOR_KP}. Shot spots do not change the flywheels while
+         * this is true (the drive-to-pose buttons still drive there);
+         * {@code ShooterRPMTable.TUNING_MODE} still overrides everything.
+         */
+        public static boolean USE_SHOOTER_CALCULATOR = true;
+        /**
+         * Kp (volts per RPM of error, both wheels) used at every distance while the
+         * calculator sets the RPM. 0 uses the Kp values in {@link OuttakeControllerConfig}.
+         */
+        public static double SHOOTER_CALCULATOR_KP = 0.031;
+        /** Flywheel diameter in inches, used by {@link ShooterCalculator}. */
+        // TODO(team): placeholder (96 mm wheel); measure the real flywheel
+        public static double FLYWHEEL_DIAMETER_INCHES = 2.834645669;
+        /**
+         * Fraction of the calculated wheel speed that actually reaches the POLLEN, used by
+         * {@link ShooterCalculator}. Lower it if shots fall short, raise it if they go long.
+         */
+        // TODO(team): placeholder; tune on the robot
+        public static double SHOT_EFFICIENCY = 1.0;
+
+        /**
          * Gate servo that holds game pieces back from the flywheels. It is
          * opened manually (Gamepad 2 L2 in TeleOp) and is closed
          * otherwise.
