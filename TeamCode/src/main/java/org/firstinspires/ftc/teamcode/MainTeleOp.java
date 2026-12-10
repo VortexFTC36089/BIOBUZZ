@@ -119,6 +119,18 @@ public class MainTeleOp extends OpMode {
     private TurretSubsystem.TurretMode turretModeBeforeAlign;
     /** True while Gamepad 2 Dpad Left/Right was jogging the turret on the last loop. */
     private boolean turretJogging;
+
+    /** Length of the Gamepad 1 vibration when the turret becomes aimed at the hive. */
+    private static final int AIMED_RUMBLE_MS = 300;
+    /**
+     * The turret must be off target this long before the next vibration. Stops the
+     * controller buzzing over and over when the aim flickers while the robot drives.
+     */
+    private static final double AIMED_RUMBLE_REARM_MS = 400.0;
+    /** True once Gamepad 1 has vibrated for the current time on target. */
+    private boolean aimedRumbleDone;
+    /** Time since the turret was last aimed at the hive. */
+    private final ElapsedTime notAimedTimer = new ElapsedTime();
     /**
      * Every motor port and its encoder count at Init. The init screen uses it to show
      * which port's count changes when the turret is turned by hand, which is the port
@@ -361,6 +373,7 @@ public class MainTeleOp extends OpMode {
         telemetry.addLine("Outtake flywheels run the whole time after Play");
         if (turret != null) {
             telemetry.addLine("Turret tracks the HIVE from Play on (top/bottom side picked from the robot's Y)");
+            telemetry.addLine("G1 vibrates when the turret is aimed at the hive");
             telemetry.addLine("G2: Dpad Down = TRACK the hive");
             telemetry.addLine("G2: Dpad Up = turret faces STRAIGHT AHEAD on the robot");
             telemetry.addLine("G2: Dpad Left/Right HOLD = move turret left/right by hand, stops where released"
@@ -382,6 +395,8 @@ public class MainTeleOp extends OpMode {
     @Override
     public void start() {
         lastLoopNanos = System.nanoTime();
+        aimedRumbleDone = false;
+        notAimedTimer.reset();
         // The autonomous pose has now been used. Clear it so a later practice
         // TeleOp does not silently start from an old autonomous end pose.
         blackboard.remove(RobotBlackboard.LAST_AUTO_POSE);
@@ -557,6 +572,7 @@ public class MainTeleOp extends OpMode {
         // Aim with the freshest localizer pose, every loop, no blocking.
         if (turret != null) {
             turret.update(follower.pose());
+            updateAimedRumble();
         }
 
         // ---- Telemetry ----
@@ -763,6 +779,24 @@ public class MainTeleOp extends OpMode {
                 || turret.getMode() != TurretSubsystem.TurretMode.TRACKING
                 || turret.hasEncoderFault()
                 || turret.isAimedAtTarget();
+    }
+
+    /**
+     * Vibrates Gamepad 1 once each time the turret becomes aimed at the hive (TRACKING and
+     * on target, see {@link TurretSubsystem#isAimedAtTarget()}). It vibrates again only
+     * after the turret has been off target for {@link #AIMED_RUMBLE_REARM_MS}. Call every
+     * loop after {@code turret.update()}. Does not block.
+     */
+    private void updateAimedRumble() {
+        if (turret.isAimedAtTarget()) {
+            if (!aimedRumbleDone) {
+                gamepad1.rumble(AIMED_RUMBLE_MS);
+                aimedRumbleDone = true;
+            }
+            notAimedTimer.reset();
+        } else if (notAimedTimer.milliseconds() >= AIMED_RUMBLE_REARM_MS) {
+            aimedRumbleDone = false;
+        }
     }
 
     /**
