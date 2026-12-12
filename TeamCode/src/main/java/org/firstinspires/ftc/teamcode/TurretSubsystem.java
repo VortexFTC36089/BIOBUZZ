@@ -79,7 +79,18 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 public class TurretSubsystem {
 
 
-    private static final double ENCODER_TICKS_PER_DEGREE = 62.72888889;
+    /**
+     * Encoder counts per degree of turret travel, from the live
+     * {@link RobotConstants.Turret#ENCODER_TO_TURRET_RATIO}. A ratio that is zero,
+     * negative or not a number falls back to the gear ratio.
+     */
+    private static double encoderTicksPerDegree() {
+        double ratio = RobotConstants.Turret.ENCODER_TO_TURRET_RATIO;
+        if (!(ratio > 0.0) || Double.isInfinite(ratio)) {
+            ratio = 1.0 / RobotConstants.Turret.GEAR_RATIO;
+        }
+        return RobotConstants.Turret.ENCODER_TICKS_PER_REV / ratio / 360.0;
+    }
 
 
     /**
@@ -365,6 +376,7 @@ public class TurretSubsystem {
     private boolean appliedLeftReversed = RobotConstants.Turret.SERVO_LEFT_REVERSED;
     private boolean appliedRightReversed = RobotConstants.Turret.SERVO_RIGHT_REVERSED;
     private boolean appliedEncoderReversed = RobotConstants.Turret.ENCODER_REVERSED;
+    private double appliedEncoderRatio = RobotConstants.Turret.ENCODER_TO_TURRET_RATIO;
 
 
     /**
@@ -555,6 +567,15 @@ public class TurretSubsystem {
         }
 
 
+        double encoderRatio = RobotConstants.Turret.ENCODER_TO_TURRET_RATIO;
+        if (encoderRatio != appliedEncoderRatio) {
+            appliedEncoderRatio = encoderRatio;
+            // The measured angle jumps with the new ratio: that is not the turret moving.
+            currentAngleRad = readAngleRadians();
+            restartMonitor();
+        }
+
+
         boolean leftReversed = RobotConstants.Turret.SERVO_LEFT_REVERSED;
         boolean rightReversed = RobotConstants.Turret.SERVO_RIGHT_REVERSED;
         boolean encoderReversed = RobotConstants.Turret.ENCODER_REVERSED;
@@ -603,7 +624,7 @@ public class TurretSubsystem {
             encoderSeenMoving = true;
         }
         int ticks = getSignedTicksSinceZero();
-        return Math.toRadians(ticks / ENCODER_TICKS_PER_DEGREE);
+        return Math.toRadians(ticks / encoderTicksPerDegree());
     }
 
 
@@ -750,10 +771,11 @@ public class TurretSubsystem {
 
         // Convert the desired angle into a zero-relative encoder setpoint, then compare
         // it directly with the measured encoder count.
+        double ticksPerDegree = encoderTicksPerDegree();
         double currentEncoderTicks = getSignedTicksSinceZero();
         double targetEncoderTicks = Math.round(
-                Math.toDegrees(relativeTargetAngleRad) * ENCODER_TICKS_PER_DEGREE);
-        double fullTurnTicks = 360.0 * ENCODER_TICKS_PER_DEGREE;
+                Math.toDegrees(relativeTargetAngleRad) * ticksPerDegree);
+        double fullTurnTicks = 360.0 * ticksPerDegree;
         double halfTurnTicks = fullTurnTicks / 2.0;
         double errorTicks = targetEncoderTicks - currentEncoderTicks;
 
@@ -769,15 +791,15 @@ public class TurretSubsystem {
         // Don't let the shortest path cross the mechanical limits (cable wrap)
         if (useSoftLimits) {
             double unwrappedTargetTicks = currentEncoderTicks + errorTicks;
-            double minLimitTicks = Math.toDegrees(minAngleRadians) * ENCODER_TICKS_PER_DEGREE;
-            double maxLimitTicks = Math.toDegrees(maxAngleRadians) * ENCODER_TICKS_PER_DEGREE;
+            double minLimitTicks = Math.toDegrees(minAngleRadians) * ticksPerDegree;
+            double maxLimitTicks = Math.toDegrees(maxAngleRadians) * ticksPerDegree;
             if (unwrappedTargetTicks > maxLimitTicks) {
                 errorTicks -= fullTurnTicks;
             } else if (unwrappedTargetTicks < minLimitTicks) {
                 errorTicks += fullTurnTicks;
             }
         }
-        angleErrorRad = Math.toRadians(errorTicks / ENCODER_TICKS_PER_DEGREE);
+        angleErrorRad = Math.toRadians(errorTicks / ticksPerDegree);
 
 
         // Aimed, with hysteresis. The turret becomes aimed inside the (tight) tolerance and
@@ -793,8 +815,8 @@ public class TurretSubsystem {
         double exitTolerance = Math.max(
                 Math.toRadians(RobotConstants.Turret.ANGLE_EXIT_TOLERANCE_DEGREES),
                 enterTolerance);
-        double enterToleranceTicks = Math.toDegrees(enterTolerance) * ENCODER_TICKS_PER_DEGREE;
-        double exitToleranceTicks = Math.toDegrees(exitTolerance) * ENCODER_TICKS_PER_DEGREE;
+        double enterToleranceTicks = Math.toDegrees(enterTolerance) * ticksPerDegree;
+        double exitToleranceTicks = Math.toDegrees(exitTolerance) * ticksPerDegree;
         onTarget = absErrorTicks <= enterToleranceTicks
                 || (onTarget && !targetMoving && absErrorTicks <= exitToleranceTicks);
 

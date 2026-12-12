@@ -30,9 +30,9 @@ public class TestAuto extends LinearOpMode {
 
     /**
      * Set to {@code true} to use the turret in this autonomous again. While {@code false}
-     * the turret servos and encoder are never touched, so the turret does not aim: point it
-     * straight forward by hand before Play. TeleOp then takes the turret zero at its own
-     * Init.
+     * the turret servos are never touched, so the turret does not aim: point it straight
+     * forward by hand before Play. Its encoder is still read (nothing is powered), so
+     * TeleOp knows the turret's real angle afterwards.
      */
     private static final boolean TURRET_ENABLED = false;
 
@@ -155,12 +155,12 @@ public class TestAuto extends LinearOpMode {
                 follow(follower, Paths.line(start, shootSpot).linear(start, shootSpot)),
                 shootBalls(),
                 runIntakeAndTransfer(),
-                follow(follower, Paths.line(start, point1).linear(start, point1)),
+                // Starts from the shooting spot, where the robot is now.
                 // Slowed. Pedro applies the limit only while it follows this one path.
-                follow(follower, Paths.curve(point1, point2Control1, point2).constant(point2)
+                follow(follower, Paths.line(shootSpot, point2).tangent()
                         .with(Constants.foresightConfig.maxPathSpeed.at(Range.clip(
                                 RobotConstants.TestAutoPoints.POINT2_SPEED, 0.1, 1.0)))),
-                waitMs(750),
+                waitMs(100),
                 follow(follower, Paths.curve(point2, point3Control1, point3Control2, point3).linear(point2, point3)),
                 stopIntakeAndTransfer(),
                 waitMs(200),
@@ -210,8 +210,8 @@ public class TestAuto extends LinearOpMode {
     }
 
     /**
-     * Twitches the flower servo between positions B and C for {@code durationMs}, starting
-     * with a move to C, and leaves it at B.
+     * Twitches the flower servo between position B and the twitch position for
+     * {@code durationMs}, starting with a move to the twitch position, and leaves it at B.
      */
     public Command twitchFlower(double durationMs) {
         ElapsedTime timer = new ElapsedTime();
@@ -221,7 +221,7 @@ public class TestAuto extends LinearOpMode {
                     long step = (long) (timer.milliseconds()
                             / RobotConstants.FlowerRamp.TWITCH_INTERVAL_MS);
                     flowerServo.setPosition(step % 2 == 0
-                            ? RobotConstants.FlowerRamp.POSITION_C
+                            ? RobotConstants.FlowerRamp.TWITCH_POSITION
                             : RobotConstants.FlowerRamp.POSITION_B);
                 })
                 .setDone(() -> timer.milliseconds() >= durationMs)
@@ -330,10 +330,13 @@ public class TestAuto extends LinearOpMode {
         // The turret must be facing the same way as the robot then. TeleOp restores
         // this zero, so it knows where the turret really points after autonomous.
         while (opModeInInit()) {
-            int turretZeroTicks = 0;
+            int turretZeroTicks;
             if (turret != null) {
                 turret.resetAngle();
                 turretZeroTicks = turret.getZeroOffsetTicks();
+            } else {
+                // Read-only: the turret servos are not looked up or powered.
+                turretZeroTicks = TurretSubsystem.readEncoderTicks(hardwareMap);
             }
             if (isStopRequested()) {
                 // Stop interrupts the hub read and the SDK then returns 0 instead of

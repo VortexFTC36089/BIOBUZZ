@@ -246,7 +246,9 @@ public final class RobotConstants {
          * this is true (the drive-to-pose buttons still drive there);
          * {@code ShooterRPMTable.TUNING_MODE} still overrides everything.
          */
-        public static boolean USE_SHOOTER_CALCULATOR = true;
+        // Off until the calculator is checked against measured shots, so TeleOp and
+        // autonomous both use ShooterRPMTable.
+        public static boolean USE_SHOOTER_CALCULATOR = false;
         /**
          * Kp (volts per RPM of error, both wheels) used at every distance while the
          * calculator sets the RPM. 0 uses the Kp values in {@link OuttakeControllerConfig}.
@@ -335,14 +337,15 @@ public final class RobotConstants {
          * its own gear on the turret ring, this is
          * {@code encoder gear teeth / turret ring teeth}.
          *
-         * <p>Measure it instead of trusting it: on the Main TeleOp init screen, zero the
-         * turret (Gamepad 2 Triangle), turn it exactly ONE full turn by hand and read
-         * {@code ticks since zero}. Then set this to {@code 8192.0 / that number}
-         * (22528 ticks means the value below is already right). A wrong value does not make
-         * the turret spin; it makes it aim off by a constant factor.
+         * <p>Measure it instead of trusting it: press Init on Main TeleOp with the turret
+         * straight forward, turn it exactly ONE full turn by hand and read
+         * {@code ticks since zero}. Then set this to {@code 8192.0 / that number}. The
+         * value below is 22582.4 ticks per turn ({@code 1 / GEAR_RATIO} would be 22528).
+         * A wrong value does not make the turret spin; it makes it aim off by a constant
+         * factor.
          */
         // TODO(team): measure on the robot (see above)
-        public static double ENCODER_TO_TURRET_RATIO = 1.0 / GEAR_RATIO;
+        public static double ENCODER_TO_TURRET_RATIO = ENCODER_TICKS_PER_REV / 22582.4;
 
         /**
          * Set true if turning the turret counterclockwise (looking down from above, the
@@ -787,13 +790,17 @@ public final class RobotConstants {
         // TODO(team): measure this on the robot
         public static double POSITION_B = .47;
 
-        /**
-         * Third pose. The flower twitch moves between this and {@link #POSITION_B}:
-         * {@link TestAuto} while it waits at point 5, {@link MainTeleOp} while Gamepad 1
-         * R2 is held.
-         */
+        /** Third pose. {@link TestAuto} moves here before it collects. */
         // TODO(team): measure this on the robot
         public static double POSITION_C = .47;
+
+        /**
+         * The flower twitch moves between this and {@link #POSITION_B}
+         * ({@link MainTeleOp} while Gamepad 1 R2 is held). Must differ from POSITION_B
+         * or the servo does not move.
+         */
+        // TODO(team): check this on the robot
+        public static double TWITCH_POSITION = .50;
 
         /** Time the twitch holds each of the two poses before switching, milliseconds. */
         // TODO(team): tune on the robot
@@ -856,10 +863,10 @@ public final class RobotConstants {
      * <p>Panels edits are NOT saved to this file and are lost when the Robot Controller app
      * restarts: when a point is right, copy the number here.
      *
-     * <p>Route order: start -> point1 -> point2 (curve via point2Control1) -> point3 (curve
+     * <p>Route order: start -> shooting spot -> point2 (straight line) -> point3 (curve
      * via point3Control1 and point3Control2) -> point4 (curve via point4Control1 and
      * point4Control2) -> point5 -> back to point4 -> point3 (the point 4 curve driven
-     * backwards) -> point6 -> park.
+     * backwards) -> park. Point1, point2Control1 and point6 are not driven at the moment.
      */
     @Configurable
     public static final class TestAutoPoints {

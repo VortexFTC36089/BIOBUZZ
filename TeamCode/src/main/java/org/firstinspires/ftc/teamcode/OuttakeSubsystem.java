@@ -121,7 +121,9 @@ public class OuttakeSubsystem {
         }
         targetRpm = Math.max(0.0, rpm);
         shotKp = 0.0;
-        motorState = targetRpm > 0.0 ? MotorState.SPINNING_UP : MotorState.OFF;
+        // TeleOp calls this every loop, before the shoot command checks atSpeed(), so the
+        // state has to come from the measured speed and must not just reset to SPINNING_UP.
+        motorState = stateForMeasuredSpeed();
         if (targetRpm == 0.0) {
             setMotorPowers(0.0, 0.0);
         }
@@ -216,12 +218,22 @@ public class OuttakeSubsystem {
         leftMotor.setPower(leftPowerCommand);
         rightMotor.setPower(rightPowerCommand);
 
+        controllerFault = "";
+        motorState = stateForMeasuredSpeed();
+    }
+
+    /** State for the current target, judged from the last measured wheel speeds. */
+    private MotorState stateForMeasuredSpeed() {
+        if (targetRpm <= 0.0) {
+            return MotorState.OFF;
+        }
         double tolerance = RobotConstants.Outtake.RPM_TOLERANCE;
-        boolean atSpeed = isFinite(tolerance) && tolerance >= 0.0
+        boolean atSpeed = velocityFilterInitialized
+                && controllerFault.isEmpty()
+                && isFinite(tolerance) && tolerance >= 0.0
                 && Math.abs(filteredLeftRpm - targetRpm) <= tolerance
                 && Math.abs(filteredRightRpm - targetRpm) <= tolerance;
-        motorState = atSpeed ? MotorState.AT_SPEED : MotorState.SPINNING_UP;
-        controllerFault = "";
+        return atSpeed ? MotorState.AT_SPEED : MotorState.SPINNING_UP;
     }
 
     private boolean validControllerConfiguration() {

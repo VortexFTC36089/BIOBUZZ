@@ -494,13 +494,13 @@ public class MainTeleOp extends OpMode {
         // Gamepad 1 Square: drive to the bottom shooting spot.
         if (homeToggle.update(gamepad1.square)) {
             stopAlign();
-            startDriveToShot(ShotSpot.OPPOSE_POSE);
+            startDriveToShot(ShotSpot.BOTTOM_SHOOT);
         }
 
         // Gamepad 1 Circle: drive to the opposite start pose.
         if (opposeToggle.update(gamepad1.circle)) {
             stopAlign();
-            startDriveToShot(ShotSpot.BOTTOM_SHOOT);
+            startDriveToShot(ShotSpot.OPPOSE_POSE);
         }
 
         // ---- Drive ----
@@ -619,9 +619,10 @@ public class MainTeleOp extends OpMode {
     }
 
     /**
-     * Twitches the flower servo between positions B and C, switching every
+     * Twitches the flower servo between position B and the twitch position, switching every
      * {@link RobotConstants.FlowerRamp#TWITCH_INTERVAL_MS}. Call it every loop for as long
-     * as the servo should twitch; the first call starts with a move to C. Does not block.
+     * as the servo should twitch; the first call starts with a move to the twitch
+     * position. Does not block.
      */
     private void twitchFlower() {
         if (!flowerTwitching) {
@@ -631,7 +632,7 @@ public class MainTeleOp extends OpMode {
         long step = (long) (flowerTwitchTimer.milliseconds()
                 / RobotConstants.FlowerRamp.TWITCH_INTERVAL_MS);
         servo.setPosition(step % 2 == 0
-                ? RobotConstants.FlowerRamp.POSITION_C
+                ? RobotConstants.FlowerRamp.TWITCH_POSITION
                 : RobotConstants.FlowerRamp.POSITION_B);
     }
 
@@ -797,6 +798,16 @@ public class MainTeleOp extends OpMode {
      */
     private Command shootBalls() {
         return sequential(
+                // Do not push balls into the closed gate while waiting.
+                instant(() -> intake.stop()),
+                race(
+                        waitUntil(() -> outtake.atSpeed()),
+                        waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
+                ),
+                race(
+                        waitUntil(() -> turretReadyToShoot()),
+                        waitMs(RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS)
+                ),
                 instant(() -> outtake.setGateOpen(true)),
                 waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
                 instant(() -> {
