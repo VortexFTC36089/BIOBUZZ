@@ -124,7 +124,7 @@ Do **not** press gamepad 1 **Square** or **Circle** (drive to a pose) or run For
 | L1 (hold) | Slow mode (30%) |
 | Square | Follow a line to the bottom shooting spot `Field.BOTTOM_SHOOT` (cancels if you move a stick) |
 | Circle | Follow a line to the opposite start pose `Field.OPPOSE_POSE` (cancels if you move a stick) |
-| Dpad Left / Right, Square, Circle | Also switch the flywheels to that spot's RPM and Kp from `RobotConstants.ShotSpots`, until the robot is more than `RELEASE_DISTANCE_INCHES` from it |
+| Dpad Left / Right, Square, Circle | If that spot has its own RPM in `RobotConstants.ShotSpots` (all 0 now, meaning none), also switch the flywheels to it until the robot is more than `RELEASE_DISTANCE_INCHES` from it |
 | Share (Create) | Set current heading as field-centric forward (preserves localizer pose for turret). Field-centric drive itself has no button bound right now. |
 | Cross | Toggle servo `flower` between `FlowerRamp.POSITION_A` / `POSITION_B` (both tunable in Panels; turn off with `FLOWER_SERVO_ENABLED` in `MainTeleOp`) |
 
@@ -136,7 +136,7 @@ Do **not** press gamepad 1 **Square** or **Circle** (drive to a pose) or run For
 | Triangle (hold) | Reverse intake |
 | Square (hold) | Run transfer motor |
 | Circle (hold) | Reverse transfer motor |
-| (none, automatic) | Outtake motors run at `Outtake.TARGET_RPM` from Play until Stop |
+| (none, automatic) | Outtake motors run from Play until Stop, at the speed `ShooterRPMTable` gives for the distance to the hive |
 | L2 (hold) | Open outtake gate (closes on release; ignored while R1 shoot is running) |
 | R1 (hold) | Run `shootBalls` over and over while held (wait up to `Auto.SPIN_UP_TIMEOUT_MS` for the flywheels → wait up to `Turret.AIM_WAIT_TIMEOUT_MS` for the turret to be aimed, only while it is tracking → open gate → feed → close gate). Releasing stops the feed |
 | (none, automatic) | Turret aims at the hive from Play on, top or bottom side picked from the robot's Y (`Turret.TOP_TARGET_*` / `BOTTOM_TARGET_*`) |

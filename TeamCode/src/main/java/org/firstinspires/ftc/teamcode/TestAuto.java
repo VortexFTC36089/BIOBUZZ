@@ -349,7 +349,7 @@ public class TestAuto extends LinearOpMode {
             // Same for the flower ramp's starting position.
             flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_A);
 
-            telemetry.addLine("AutoPath Bottom ready");
+            telemetry.addLine("2_Tip_Auto ready");
             telemetry.addLine("Path points: edit them in Panels (RobotConstants > TestAutoPoints)"
                     + " before Play.");
             telemetry.addData("Start X / Y / Heading", "%.1f in / %.1f in / %.1f deg",

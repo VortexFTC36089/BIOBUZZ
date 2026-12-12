@@ -71,6 +71,11 @@ public class Auto_2_Tip_H extends LinearOpMode {
 
         while (opModeIsActive()) {
             follower.update();
+            // TeleOp starts from here. A Stop can interrupt the Pinpoint read and return
+            // invalid values, so keep the last good pose then.
+            if (!isStopRequested()) {
+                blackboard.put(RobotBlackboard.LAST_AUTO_POSE, follower.pose());
+            }
             Scheduler.execute();
 
             telemetry.addData("x", follower.pose().x());

@@ -11,35 +11,23 @@ import java.util.Locale;
 /**
  * Picks the flywheel RPM and Kp from the distance between the turret pivot and the hive.
  *
- * <p>You tune a few spots on the field: put the robot on a spot, find the RPM and Kp that
- * score, and enter the spot's X, Y, heading, RPM and Kp as a point. The distance from every
- * point to the hive is worked out, and one equation for RPM and one for Kp are fitted
- * through them:
- *
- * <pre>
- * RPM = a * distance^2 + b * distance + c
- * Kp  = a * distance^2 + b * distance + c   (its own a, b and c)
- * </pre>
- *
- * <ul>
- *    <li>1 tuned distance: that value everywhere</li>
- *    <li>2 tuned distances: a straight line (a = 0)</li>
- *    <li>3 or more: a curve (the best fit if there are more than 3)</li>
- * </ul>
- * Distances less than {@value #MIN_SPREAD_INCHES} inches apart count as one distance.
+ * <p>You tune spots on the field: put the robot on a spot, find the RPM and Kp that score,
+ * and enter the spot's X, Y, heading, RPM and Kp as a point. The distance from every point
+ * to the hive is worked out. Between two tuned distances the RPM (and the Kp) follows a
+ * straight line from one to the other, so every tuned spot gets exactly its tuned value.
+ * Distances less than {@value #MIN_SPREAD_INCHES} inch apart are averaged into one.
  *
  * <p>The distance is measured from the turret pivot (the robot pose moved by the pivot
  * offset in {@link RobotConstants.Turret}), not from the robot's center, because the pivot
  * is where the shot starts. The pivot's place on the field depends on which way the robot
  * faces, which is why every point has a heading.
  *
- * <p>Closer than the nearest tuned spot, or farther than the farthest one, an equation is
- * held at its value at that end. It never guesses beyond what was tuned, so tune the nearest
- * and the farthest spots you shoot from. The Kp also never goes below the lowest or above the
- * highest Kp you tuned.
+ * <p>Closer than the nearest tuned spot, or farther than the farthest one, the value at
+ * that end is held. It never guesses beyond what was tuned, so tune the nearest and the
+ * farthest spots you shoot from.
  *
  * <p>A point's RPM and Kp count separately: 0 means "not tuned yet" and leaves that value out
- * of that equation only. The table's one Kp drives BOTH wheels, replacing the left and right
+ * of that curve only. The table's one Kp drives BOTH wheels, replacing the left and right
  * Kp in {@link OuttakeControllerConfig}. Those are used only while the table has no Kp, and by
  * code that does not use the table, such as the Ks Kv Kp tuner.
  *
@@ -69,58 +57,78 @@ public final class ShooterRPMTable {
 
     /** True runs the flywheels at {@link #TUNING_RPM} and {@link #TUNING_KP} everywhere. */
     public static boolean TUNING_MODE = false;
-    public static double TUNING_RPM = 2170;
+    public static double TUNING_RPM = 1850;
     /** Volts per RPM of error, for both wheels. 0 uses {@link OuttakeControllerConfig}. */
-    public static double TUNING_KP = 0.031;
+    public static double TUNING_KP = 0.02;
 
     // ---- Tuned spots. X and Y are Pedro field inches, headings are field degrees. ----
     // HEADING_DEG is the way the robot faced when the spot was tuned.
-    // TODO(team): the headings of points 1 to 3 are copied from the same spots in
-    // TurretAngleTable; check them against how the robot really stood.
+    // Points 1 to 5 were measured on the robot with the hive's first up cell (side A).
+    // RPM is the middle of the lowest-to-highest RPM that scored.
     // KP is in volts per RPM of error. An RPM or KP of 0 = not tuned yet (ignored).
 
-    // Point 1: start position, back against the wall.
-    public static double POINT1_X = 59;
-    public static double POINT1_Y = 11;
+    // Point 1: Measured spot A.
+    public static double POINT1_X = 58;
+    public static double POINT1_Y = 15;
     public static double POINT1_HEADING_DEG = 90;
-    public static double POINT1_RPM = 2170;
-    public static double POINT1_KP = 0.031;
+    public static double POINT1_RPM = 1922;
+    public static double POINT1_KP = 0.02;
 
-    // Point 2: corner.
-    // TODO(team): tune on the robot
-    public static double POINT2_X = 25.4;
-    public static double POINT2_Y = 17.3;
-    public static double POINT2_HEADING_DEG = 55;
-    public static double POINT2_RPM = 2170;
-    public static double POINT2_KP = 0.031;
+    // Point 2: Measured spot B (two runs: 1800-1880 and 1790-1825).
+    public static double POINT2_X = 34;
+    public static double POINT2_Y = 14;
+    public static double POINT2_HEADING_DEG = 90;
+    public static double POINT2_RPM = 1815;
+    public static double POINT2_KP = 0.02;
 
-    // Point 3: a spot close to the hive (change X / Y to wherever you tune).
-    // TODO(team): tune on the robot
-    public static double POINT3_X = 57;
-    public static double POINT3_Y = 35;
+    // Point 3: Measured spot C.
+    public static double POINT3_X = 15;
+    public static double POINT3_Y = 12;
     public static double POINT3_HEADING_DEG = 90;
-    public static double POINT3_RPM = 0;
-    public static double POINT3_KP = 0;
+    public static double POINT3_RPM = 1824;
+    public static double POINT3_KP = 0.02;
 
-    // Points 4 and 5: spare.
-    public static double POINT4_X = 0;
-    public static double POINT4_Y = 0;
-    public static double POINT4_HEADING_DEG = 0;
-    public static double POINT4_RPM = 0;
-    public static double POINT4_KP = 0;
+    // Point 4: Measured spot D.
+    public static double POINT4_X = 83;
+    public static double POINT4_Y = 12;
+    public static double POINT4_HEADING_DEG = 90;
+    public static double POINT4_RPM = 1862;
+    public static double POINT4_KP = 0.02;
 
-    public static double POINT5_X = 0;
-    public static double POINT5_Y = 0;
-    public static double POINT5_HEADING_DEG = 0;
-    public static double POINT5_RPM = 0;
-    public static double POINT5_KP = 0;
+    // Point 5: Measured spot E (the farthest).
+    public static double POINT5_X = 128;
+    public static double POINT5_Y = 15;
+    public static double POINT5_HEADING_DEG = 90;
+    public static double POINT5_RPM = 1890;
+    public static double POINT5_KP = 0.02;
 
-    /** The table never asks for less than this, whatever the equation says. */
+    // Point 6: Spare.
+    public static double POINT6_X = 0;
+    public static double POINT6_Y = 0;
+    public static double POINT6_HEADING_DEG = 0;
+    public static double POINT6_RPM = 0;
+    public static double POINT6_KP = 0;
+
+    // Point 7: Spare.
+    public static double POINT7_X = 0;
+    public static double POINT7_Y = 0;
+    public static double POINT7_HEADING_DEG = 0;
+    public static double POINT7_RPM = 0;
+    public static double POINT7_KP = 0;
+
+    // Point 8: Spare.
+    public static double POINT8_X = 0;
+    public static double POINT8_Y = 0;
+    public static double POINT8_HEADING_DEG = 0;
+    public static double POINT8_RPM = 0;
+    public static double POINT8_KP = 0;
+
+    /** The table never asks for less than this, whatever the points say. */
     public static double MIN_RPM = 1000;
-    /** The table never asks for more than this, whatever the equation says. */
+    /** The table never asks for more than this, whatever the points say. */
     public static double MAX_RPM = 3000;
 
-    private static final double MIN_SPREAD_INCHES = 4.0;
+    private static final double MIN_SPREAD_INCHES = 1.0;
 
     private static final int RPM_COLUMN = 2;
     private static final int KP_COLUMN = 3;
@@ -130,34 +138,35 @@ public final class ShooterRPMTable {
         // Utility class.
     }
 
-    /** A fitted equation, {@code value = a*d^2 + b*d + c}, where d is inches to the hive. */
-    public static final class Equation {
-        public final double a;
-        public final double b;
-        public final double c;
-        public final double nearestInches;
-        public final double farthestInches;
-        public final double lowestTuned;
-        public final double highestTuned;
+    /** A value against distance: straight lines between the tuned points. */
+    public static final class Curve {
+        private final double[] distances;
+        private final double[] values;
         public final int pointCount;
 
-        private Equation(double a, double b, double c,
-                         double nearestInches, double farthestInches,
-                         double lowestTuned, double highestTuned, int pointCount) {
-            this.a = a;
-            this.b = b;
-            this.c = c;
-            this.nearestInches = nearestInches;
-            this.farthestInches = farthestInches;
-            this.lowestTuned = lowestTuned;
-            this.highestTuned = highestTuned;
+        private Curve(double[] distances, double[] values, int pointCount) {
+            this.distances = distances;
+            this.values = values;
             this.pointCount = pointCount;
         }
 
-        /** @return the value at a distance, which is first kept inside the tuned range */
+        /** @return the value at a distance, held at the end values outside the tuned range */
         public double valueAt(double distanceInches) {
-            double d = clip(distanceInches, nearestInches, farthestInches);
-            return a * d * d + b * d + c;
+            if (Double.isNaN(distanceInches)) {
+                return Double.NaN;
+            }
+            int last = distances.length - 1;
+            if (distanceInches <= distances[0]) {
+                return values[0];
+            }
+            for (int i = 1; i <= last; i++) {
+                if (distanceInches <= distances[i]) {
+                    double t = (distanceInches - distances[i - 1])
+                            / (distances[i] - distances[i - 1]);
+                    return values[i - 1] + t * (values[i] - values[i - 1]);
+                }
+            }
+            return values[last];
         }
     }
 
@@ -183,102 +192,58 @@ public final class ShooterRPMTable {
         return Math.hypot(hiveX - pivotX, hiveY - pivotY);
     }
 
-    /** Fits the RPM equation through the tuned points as they are right now. */
-    public static Equation rpmEquation() {
-        return fitColumn(RPM_COLUMN, RobotConstants.Outtake.TARGET_RPM);
+    /** The RPM curve through the tuned points as they are right now. */
+    public static Curve rpmCurve() {
+        return curveFor(RPM_COLUMN, RobotConstants.Outtake.TARGET_RPM);
     }
 
-    /** Fits the Kp equation. Its {@code pointCount} is 0 when no point has a Kp. */
-    public static Equation kpEquation() {
-        return fitColumn(KP_COLUMN, 0.0);
+    /** The Kp curve. Its {@code pointCount} is 0 when no point has a Kp. */
+    public static Curve kpCurve() {
+        return curveFor(KP_COLUMN, 0.0);
     }
 
-    private static Equation fitColumn(int column, double fallback) {
+    private static Curve curveFor(int column, double fallback) {
         double[][] table = {
                 {POINT1_X, POINT1_Y, POINT1_RPM, POINT1_KP, POINT1_HEADING_DEG},
                 {POINT2_X, POINT2_Y, POINT2_RPM, POINT2_KP, POINT2_HEADING_DEG},
                 {POINT3_X, POINT3_Y, POINT3_RPM, POINT3_KP, POINT3_HEADING_DEG},
                 {POINT4_X, POINT4_Y, POINT4_RPM, POINT4_KP, POINT4_HEADING_DEG},
                 {POINT5_X, POINT5_Y, POINT5_RPM, POINT5_KP, POINT5_HEADING_DEG},
+                {POINT6_X, POINT6_Y, POINT6_RPM, POINT6_KP, POINT6_HEADING_DEG},
+                {POINT7_X, POINT7_Y, POINT7_RPM, POINT7_KP, POINT7_HEADING_DEG},
+                {POINT8_X, POINT8_Y, POINT8_RPM, POINT8_KP, POINT8_HEADING_DEG},
         };
-        double[] distances = new double[table.length];
-        double[] values = new double[table.length];
+        double[][] tuned = new double[table.length][];
         int count = 0;
         for (double[] point : table) {
             if (point[column] > 0.0) {
-                distances[count] = distanceToHive(point[0], point[1],
+                double distance = distanceToHive(point[0], point[1],
                         Math.toRadians(point[HEADING_COLUMN]));
-                values[count] = point[column];
-                count++;
+                tuned[count++] = new double[] {distance, point[column]};
             }
         }
-        return fit(Arrays.copyOf(distances, count), Arrays.copyOf(values, count), fallback);
-    }
-
-    /** Least-squares fit of a value against distance: constant, line or quadratic. */
-    private static Equation fit(double[] distances, double[] values, double fallback) {
-        int n = distances.length;
-        if (n == 0) {
-            return new Equation(0.0, 0.0, fallback, 0.0, 0.0, fallback, fallback, 0);
+        if (count == 0) {
+            return new Curve(new double[] {0.0}, new double[] {fallback}, 0);
         }
+        Arrays.sort(tuned, 0, count, (first, second) -> Double.compare(first[0], second[0]));
 
-        // How many clearly different distances there are decides the shape. Two spots at
-        // almost the same distance would otherwise bend the curve wildly.
-        double[] sorted = distances.clone();
-        Arrays.sort(sorted);
-        int differentDistances = 1;
-        double groupStart = sorted[0];
-        for (double d : sorted) {
-            if (d - groupStart >= MIN_SPREAD_INCHES) {
-                differentDistances++;
-                groupStart = d;
+        // Spots at almost the same distance are averaged, otherwise the line between them
+        // would be nearly vertical.
+        double[] distances = new double[count];
+        double[] values = new double[count];
+        int groups = 0;
+        int start = 0;
+        for (int i = 1; i <= count; i++) {
+            if (i == count || tuned[i][0] - tuned[start][0] >= MIN_SPREAD_INCHES) {
+                for (int j = start; j < i; j++) {
+                    distances[groups] += tuned[j][0] / (i - start);
+                    values[groups] += tuned[j][1] / (i - start);
+                }
+                groups++;
+                start = i;
             }
         }
-        int degree = Math.min(2, differentDistances - 1);
-
-        double mean = 0.0;
-        for (double d : distances) {
-            mean += d / n;
-        }
-
-        // Sums are taken around the mean distance, which keeps the arithmetic accurate.
-        double s2 = 0.0;
-        double s3 = 0.0;
-        double s4 = 0.0;
-        double t0 = 0.0;
-        double t1 = 0.0;
-        double t2 = 0.0;
-        double lowest = values[0];
-        double highest = values[0];
-        for (int i = 0; i < n; i++) {
-            double u = distances[i] - mean;
-            s2 += u * u;
-            s3 += u * u * u;
-            s4 += u * u * u * u;
-            t0 += values[i];
-            t1 += u * values[i];
-            t2 += u * u * values[i];
-            lowest = Math.min(lowest, values[i]);
-            highest = Math.max(highest, values[i]);
-        }
-
-        double a = 0.0;
-        double b = 0.0;
-        double c;
-        if (degree == 2) {
-            a = (t2 - s2 * t0 / n - s3 * t1 / s2) / (s4 - s2 * s2 / n - s3 * s3 / s2);
-            b = (t1 - s3 * a) / s2;
-            c = (t0 - s2 * a) / n;
-        } else if (degree == 1) {
-            b = t1 / s2;
-            c = t0 / n;
-        } else {
-            c = t0 / n;
-        }
-
-        // Convert from "distance minus mean" back to plain distance.
-        return new Equation(a, b - 2.0 * a * mean, c - b * mean + a * mean * mean,
-                sorted[0], sorted[n - 1], lowest, highest, n);
+        return new Curve(Arrays.copyOf(distances, groups), Arrays.copyOf(values, groups), count);
     }
 
     /** @return the flywheel RPM to use with the robot at {@code pose} */
@@ -290,7 +255,7 @@ public final class ShooterRPMTable {
             return clip(TUNING_RPM, MIN_RPM, MAX_RPM);
         }
         double distance = distanceToHive(pose.x(), pose.y(), pose.heading());
-        double rpm = clip(rpmEquation().valueAt(distance), MIN_RPM, MAX_RPM);
+        double rpm = clip(rpmCurve().valueAt(distance), MIN_RPM, MAX_RPM);
         // A bad pose must not reach the flywheels.
         return Double.isNaN(rpm) || Double.isInfinite(rpm)
                 ? RobotConstants.Outtake.TARGET_RPM : rpm;
@@ -308,41 +273,44 @@ public final class ShooterRPMTable {
         if (TUNING_MODE) {
             kp = TUNING_KP;
         } else {
-            Equation equation = kpEquation();
             double distance = distanceToHive(pose.x(), pose.y(), pose.heading());
-            kp = clip(equation.valueAt(distance), equation.lowestTuned, equation.highestTuned);
+            kp = kpCurve().valueAt(distance);
         }
         // Only a usable gain may reach the controller (NaN fails this comparison too).
         return kp > 0.0 && !Double.isInfinite(kp) ? kp : 0.0;
     }
 
-    /** Distance, RPM, Kp and equations for the Driver Station. */
+    /** Distance, RPM, Kp and tuned points for the Driver Station. */
     public static void addTelemetry(Telemetry telemetry, Pose pose) {
         String source = !ENABLED ? "fixed TARGET_RPM"
-                : TUNING_MODE ? "TUNING_RPM" : "from equation";
+                : TUNING_MODE ? "TUNING_RPM" : "from table";
         telemetry.addData("Hive distance (in)", "%.1f", distanceToHive(pose.x(), pose.y(), pose.heading()));
         telemetry.addData("Shooter RPM", "%.0f (%s)", rpmFor(pose), source);
 
         double kp = kpFor(pose);
         if (kp > 0.0) {
             telemetry.addData("Shooter Kp", "%.5f (%s)", kp,
-                    TUNING_MODE ? "TUNING_KP" : "from equation");
+                    TUNING_MODE ? "TUNING_KP" : "from table");
         } else {
             telemetry.addData("Shooter Kp", "controller config, L %.5f / R %.5f",
                     OuttakeControllerConfig.LEFT_KP_VOLTS_PER_RPM,
                     OuttakeControllerConfig.RIGHT_KP_VOLTS_PER_RPM);
         }
 
-        telemetry.addData("RPM equation", describe(rpmEquation(), "%.4f*d^2 %+.3f*d %+.1f"));
-        telemetry.addData("Kp equation", describe(kpEquation(), "%.8f*d^2 %+.6f*d %+.5f"));
+        telemetry.addData("RPM table", describe(rpmCurve(), "%.0f"));
+        telemetry.addData("Kp table", describe(kpCurve(), "%.3f"));
     }
 
-    private static String describe(Equation e, String format) {
-        if (e.pointCount == 0) {
+    private static String describe(Curve curve, String valueFormat) {
+        if (curve.pointCount == 0) {
             return "no tuned points";
         }
-        return String.format(Locale.US, format + "  (%d points, d = %.0f to %.0f in)",
-                e.a, e.b, e.c, e.pointCount, e.nearestInches, e.farthestInches);
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < curve.distances.length; i++) {
+            text.append(String.format(Locale.US, "%.0fin=" + valueFormat + "  ",
+                    curve.distances[i], curve.values[i]));
+        }
+        return text.toString().trim();
     }
 
     private static double clip(double value, double minimum, double maximum) {

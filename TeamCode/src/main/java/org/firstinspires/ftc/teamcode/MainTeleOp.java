@@ -480,8 +480,8 @@ public class MainTeleOp extends OpMode {
         }
 
         // ---- Optional drive-to-pose (each button needs its OWN edge detector) ----
-        // Each of these also switches the flywheels to that spot's RPM and Kp.
-        // Gamepad 1 D-pad Left/Right: drive to the bottom/top angle-shot pose.
+        // A spot with its own RPM in ShotSpots also switches the flywheels to it.
+        // Gamepad 1 D-pad Left/Right: drive to the top/bottom angle-shot pose.
         if (topAngleShootToggle.update(gamepad1.dpad_left)) {
             stopAlign();
             startDriveToShot(ShotSpot.TOP_ANGLE_SHOOT);
@@ -552,9 +552,8 @@ public class MainTeleOp extends OpMode {
         // ---- Intake / outtake ----
         // Flywheels stay on for the whole TeleOp, including during shoot. Their RPM
         // follows the distance to the hive from ShooterCalculator physics. With the
-        // calculator switched off it follows the fitted ShooterRPMTable equation instead,
-        // except at a shot spot picked with a drive-to-pose button, which then has its own
-        // RPM and Kp.
+        // calculator switched off it follows the measured ShooterRPMTable instead, except
+        // at a shot spot picked with a drive-to-pose button that has its own RPM set.
         if (shotSpot != null && !drivingToPose
                 && follower.pose().distance(shotSpot.pose)
                 > RobotConstants.ShotSpots.RELEASE_DISTANCE_INCHES) {
@@ -564,7 +563,7 @@ public class MainTeleOp extends OpMode {
             // Shot spots do not change the flywheels while the calculator is in use.
             outtake.outtakeAt(calculatorRpmFor(follower.pose()),
                     RobotConstants.Outtake.SHOOTER_CALCULATOR_KP);
-        } else if (shotSpot != null && !ShooterRPMTable.TUNING_MODE) {
+        } else if (usingShotSpot()) {
             outtake.outtakeAt(shotSpot.rpm.getAsDouble(), shotSpot.kp.getAsDouble());
         } else {
             outtake.outtakeFrom(follower.pose());
@@ -654,6 +653,12 @@ public class MainTeleOp extends OpMode {
         Path targetPath = line(current, target).linear(current, target);
         follower.follow(targetPath);
         drivingToPose = true;
+    }
+
+    /** True when the picked shot spot has its own RPM; with 0 the table is used. */
+    private boolean usingShotSpot() {
+        return shotSpot != null && shotSpot.rpm.getAsDouble() > 0.0
+                && !ShooterRPMTable.TUNING_MODE;
     }
 
     /** True when the flywheel RPM comes from {@link ShooterCalculator} rather than the table. */
@@ -975,7 +980,7 @@ public class MainTeleOp extends OpMode {
                             : "from calculator");
             telemetry.addData("Shooter Kp", "L %.5f / R %.5f (fixed)",
                     outtake.getLeftKp(), outtake.getRightKp());
-        } else if (shotSpot != null && !ShooterRPMTable.TUNING_MODE) {
+        } else if (usingShotSpot()) {
             telemetry.addData("Shooter spot", "%s: %.0f RPM, Kp L %.5f / R %.5f",
                     shotSpot, outtake.getTargetRpm(), outtake.getLeftKp(), outtake.getRightKp());
         } else {

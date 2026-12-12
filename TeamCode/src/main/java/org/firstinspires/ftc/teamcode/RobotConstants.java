@@ -231,17 +231,19 @@ public final class RobotConstants {
          * Fixed flywheel RPM used whenever the outtake is spun up.
          */
         // TODO(team): tune so pieces score cleanly
-        public static double TARGET_RPM = 2170;
+        public static double TARGET_RPM = 1850;
         /** Alternate target used by the outtake tuning OpMode; tune for the second shot mode. */
         public static double SECONDARY_TARGET_RPM = 1300;
         /**
          * How close actual RPM must be to target to count as at speed.
          */
-        public static double RPM_TOLERANCE = 100.0;
+        // Some spots only score within a few dozen RPM. Do not go below about 45: the hub
+        // measures a 28-tick motor in steps of about 43 RPM.
+        public static double RPM_TOLERANCE = 50.0;
 
         /**
          * True makes Main TeleOp take the flywheel RPM from {@link ShooterCalculator}
-         * (projectile physics) instead of the fitted {@link ShooterRPMTable} equation.
+         * (projectile physics) instead of the measured {@link ShooterRPMTable}.
          * The Kp is then fixed at {@link #SHOOTER_CALCULATOR_KP}. Shot spots do not change the flywheels while
          * this is true (the drive-to-pose buttons still drive there);
          * {@code ShooterRPMTable.TUNING_MODE} still overrides everything.
@@ -550,10 +552,10 @@ public final class RobotConstants {
          * center-origin -72 to 72 frame). Every turret target must be given in this frame.
          */
         // TODO(team): replace these placeholders with the real hive coordinates (read them in the Pedro visualizer)
-        public static double TOP_TARGET_X_INCHES = 60;
-        public static double TOP_TARGET_Y_INCHES = 94;
-        public static double BOTTOM_TARGET_X_INCHES = 52;
-        public static double BOTTOM_TARGET_Y_INCHES = 53;
+        public static double TOP_TARGET_X_INCHES = 66;
+        public static double TOP_TARGET_Y_INCHES = 85;
+        public static double BOTTOM_TARGET_X_INCHES = 62;
+        public static double BOTTOM_TARGET_Y_INCHES = 45;
 
         /** Y position (inches) where the aimed side switches; 72 is the middle of a 144-inch field. */
         public static double SIDE_SWITCH_Y_INCHES = 72.0;
@@ -676,8 +678,12 @@ public final class RobotConstants {
         /** Maximum integral accumulation (radians * seconds). */
         public static double MAX_INTEGRAL = 0.5;
 
-        /** Angle error deadband (degrees) within which the turret counts as aimed. */
-        public static double ANGLE_TOLERANCE_DEGREES = .75;
+        /**
+         * Angle error deadband (degrees) within which the turret counts as aimed. Too small
+         * and the turret hunts left and right around the target, because one correction
+         * carries it past the band.
+         */
+        public static double ANGLE_TOLERANCE_DEGREES = 1.5;
 
         /**
          * Degrees. Once aimed on a stationary target, the turret stays still until the error
@@ -685,7 +691,7 @@ public final class RobotConstants {
          * ONE correction kick: the degrees the turret moves in one loop at MIN_COMMAND_POWER,
          * plus about 1 degree.
          */
-        public static double ANGLE_EXIT_TOLERANCE_DEGREES = 1.5;
+        public static double ANGLE_EXIT_TOLERANCE_DEGREES = 3.5;
     }
 
     /**
@@ -727,9 +733,9 @@ public final class RobotConstants {
     }
 
     /**
-     * Flywheel RPM and Kp (P value, volts per RPM of error, both wheels) for each shooting
-     * spot Main TeleOp drives to. Pressing a spot's button uses these instead of
-     * {@link ShooterRPMTable}, until the robot is farther than
+     * Optional flywheel RPM and Kp (P value, volts per RPM of error, both wheels) for each
+     * shooting spot Main TeleOp drives to. An RPM of 0 uses {@link ShooterRPMTable}, like
+     * everywhere else. A positive RPM replaces the table after that spot's button, until the robot is farther than
      * {@link #RELEASE_DISTANCE_INCHES} from that spot and no longer driving to it.
      * {@code ShooterRPMTable.TUNING_MODE} overrides them.
      *
@@ -741,23 +747,23 @@ public final class RobotConstants {
      */
     @Configurable
     public static final class ShotSpots {
-        // TODO(team): every RPM and Kp below is a placeholder; tune on the robot
+        // All 0: the measured ShooterRPMTable is used. Set a value only to override it.
 
-        /** Gamepad 1 Dpad Left: {@link Field#BOTTOM_ANGLE_SHOOT}. */
-        public static double BOTTOM_ANGLE_SHOOT_RPM = 2170;
-        public static double BOTTOM_ANGLE_SHOOT_KP = 0.031;
+        /** Gamepad 1 Dpad Right: {@link Field#BOTTOM_ANGLE_SHOOT}. */
+        public static double BOTTOM_ANGLE_SHOOT_RPM = 0;
+        public static double BOTTOM_ANGLE_SHOOT_KP = 0.02;
 
-        /** Gamepad 1 Dpad Right: {@link Field#TOP_ANGLE_SHOOT}. */
-        public static double TOP_ANGLE_SHOOT_RPM = 2170;
-        public static double TOP_ANGLE_SHOOT_KP = 0.031;
+        /** Gamepad 1 Dpad Left: {@link Field#TOP_ANGLE_SHOOT}. */
+        public static double TOP_ANGLE_SHOOT_RPM = 0;
+        public static double TOP_ANGLE_SHOOT_KP = 0.02;
 
         /** Gamepad 1 Square: {@link Field#BOTTOM_SHOOT}. */
-        public static double BOTTOM_SHOOT_RPM = 2170;
-        public static double BOTTOM_SHOOT_KP = 0.031;
+        public static double BOTTOM_SHOOT_RPM = 0;
+        public static double BOTTOM_SHOOT_KP = 0.02;
 
         /** Gamepad 1 Circle: {@link Field#OPPOSE_POSE}. */
-        public static double OPPOSE_POSE_RPM = 2170;
-        public static double OPPOSE_POSE_KP = 0.031;
+        public static double OPPOSE_POSE_RPM = 0;
+        public static double OPPOSE_POSE_KP = 0.02;
 
         /** How far (inches) from the spot the robot can be and still use its RPM and Kp. */
         public static double RELEASE_DISTANCE_INCHES = 5.0;

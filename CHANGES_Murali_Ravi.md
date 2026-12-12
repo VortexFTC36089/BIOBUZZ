@@ -1,6 +1,6 @@
 # Changes on `Murali&Ravi` (step 1: clear bugs)
 
-Date: 2026-12-10. **Not committed, not pushed.**
+Date: 2026-12-10. Commit `8cc2a55`.
 
 Status: the app builds (`./gradlew :TeamCode:assembleDebug`). The shooting fix was also checked on a PC with fake motors. **Nothing has been run on the robot yet.**
 
@@ -137,3 +137,40 @@ A tip takes 8 pollen landing in the cell. With no misses that is two volleys of 
 | Spare 2 | | | | | | | | | | | | |
 
 Side A is the first up cell (red's audience side). Side B is the other cell after the tip. Use the spares for a spot at the same distance as another one but at a different angle, to check that one speed works for both.
+
+## Step 2: measured flywheel speeds (2026-12-12)
+
+The app builds and the speed table was checked on a PC against all six measured rows. **Not run on the robot.**
+
+| Spot | X, Y (heading 90) | Scored from | RPM now used |
+|---|---|---|---|
+| A | 58, 15 | 1920-1925 | 1922 |
+| B | 34, 14 | 1800-1880 and 1790-1825 | 1815 |
+| C | 15, 12 | 1790-1858 | 1824 |
+| D | 83, 12 | 1845-1880 | 1862 |
+| E | 128, 15 | 1886-1895 | 1890 |
+
+- `ShooterRPMTable` now draws straight lines between tuned spots. The old curve missed the measured range at spots A, B and D (up to 40 RPM). It has 3 spare points.
+- Flywheel P value is 0.02, as measured (was 0.031).
+- "At speed" now means within 50 RPM (was 100).
+- Shot-spot buttons use the table. Their 2170 placeholders are now 0 (= no override).
+- Fallback `TARGET_RPM` is 1850 (was 2170).
+- The autos use the table, so their shot speed changes too.
+- `Auto_2_Tip_H` now saves its pose for TeleOp.
+
+### Test on the robot
+
+- [ ] At spot A, then C, then E: the screen shows the RPM above and `atSpeed=true`. If `atSpeed` stays false, R1 fires only after 3 s.
+- [ ] Shoot one volley at each of the five spots.
+- [ ] Turn the robot 180 degrees at spot A: X and Y should stay the same, and the turret should read about -170 instead of 8.
+- [ ] Side B (the other cell) has not been measured.
+
+## Turret shaking (2026-12-12)
+
+Drivers saw the turret hunt left and right by a small angle. `ANGLE_TOLERANCE_DEGREES` 0.75 -> 1.5 and `ANGLE_EXIT_TOLERANCE_DEGREES` 1.5 -> 3.5. **Not run on the robot.** If it still shakes, try 2.5 and 4.5 in Panels (RobotConstants > Turret).
+
+## Turret aim on the other side (2026-12-12)
+
+The side measured at Y 12-15 (`BOTTOM` in the code) aims well and is unchanged at (52, 53). The other side (`TOP`, robot Y above 72) was off. Its target moved from (60, 94) to (66.5, 91): the working point turned 180 degrees about the red hive center (59.25, 72) from the manual. At the turned spots the code now gives the same turret angle and RPM as your measured ones. **Not run on the robot.**
+
+The manual puts both red cell openings at X 59.25, but the working side needs X 52. So something is off by about 7 in (about 9 degrees close up): turret zero, `ENCODER_TO_TURRET_RATIO` or position tracking. Worth checking.
