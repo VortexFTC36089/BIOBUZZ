@@ -157,10 +157,12 @@ public class TestAuto extends LinearOpMode {
                 runIntakeAndTransfer(),
                 // Starts from the shooting spot, where the robot is now.
                 // Slowed. Pedro applies the limit only while it follows this one path.
-                follow(follower, Paths.line(shootSpot, point2).tangent()
+                follow(follower, Paths.line(start, point1).linear(start, point1)),
+                // Slowed. Pedro applies the limit only while it follows this one path.
+                follow(follower, Paths.curve(point1, point2Control1, point2).constant(point2)
                         .with(Constants.foresightConfig.maxPathSpeed.at(Range.clip(
                                 RobotConstants.TestAutoPoints.POINT2_SPEED, 0.1, 1.0)))),
-                waitMs(100),
+                waitMs(750),
                 follow(follower, Paths.curve(point2, point3Control1, point3Control2, point3).linear(point2, point3)),
                 stopIntakeAndTransfer(),
                 waitMs(200),
@@ -179,19 +181,6 @@ public class TestAuto extends LinearOpMode {
                 follow(follower, Paths.curve(point4, point4Control2, point4Control1, point3).linear(point4, point3)),
                 shootBalls(),
                 follow(follower, Paths.line(point3, park).linear(point3, park))
-//                follow(follower, Paths.curve(point4, somth1, point6).linear(point4, point6)),
-//                flowerPositionB(),
-//                runIntakeAndTransfer(),
-//                waitMs(700),
-//                follow(follower, Paths.line(point6,somth2).linear(point6, somth2)),
-//                twitchFlower(2000),
-//                follow(follower, Paths.line(somth2, point6).linear(somth2, point6)),
-//                flowerPositionA(),
-//                waitMs(400),
-//                follow(follower, Paths.line(point6, TOP_ANGLE_SHOOT).linear(point6, TOP_ANGLE_SHOOT)),
-//                stopIntakeAndTransfer(),
-//                waitMs(200),
-//                shootBalls()
         );
     }
 
