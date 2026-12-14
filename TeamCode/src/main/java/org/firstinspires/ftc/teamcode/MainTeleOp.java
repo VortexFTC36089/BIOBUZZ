@@ -120,14 +120,14 @@ public class MainTeleOp extends OpMode {
     /** True while Gamepad 2 Dpad Left/Right was jogging the turret on the last loop. */
     private boolean turretJogging;
 
-    /** Length of the Gamepad 1 vibration when the turret becomes aimed at the hive. */
+    /** Length of the vibration on both gamepads when the turret becomes aimed at the hive. */
     private static final int AIMED_RUMBLE_MS = 300;
     /**
      * The turret must be off target this long before the next vibration. Stops the
      * controller buzzing over and over when the aim flickers while the robot drives.
      */
     private static final double AIMED_RUMBLE_REARM_MS = 400.0;
-    /** True once Gamepad 1 has vibrated for the current time on target. */
+    /** True once the gamepads have vibrated for the current time on target. */
     private boolean aimedRumbleDone;
     /** Time since the turret was last aimed at the hive. */
     private final ElapsedTime notAimedTimer = new ElapsedTime();
@@ -382,7 +382,7 @@ public class MainTeleOp extends OpMode {
         telemetry.addLine("Outtake flywheels run the whole time after Play");
         if (turret != null) {
             telemetry.addLine("Turret tracks the HIVE from Play on (top/bottom side picked from the robot's Y)");
-            telemetry.addLine("G1 vibrates when the turret is aimed at the hive");
+            telemetry.addLine("G1 and G2 vibrate when the turret is aimed at the hive");
             telemetry.addLine("G2: Dpad Down = TRACK the hive");
             telemetry.addLine("G2: Dpad Up = turret faces STRAIGHT AHEAD on the robot");
             telemetry.addLine("G2: Dpad Left/Right HOLD = move turret left/right by hand, stops where released"
@@ -842,7 +842,7 @@ public class MainTeleOp extends OpMode {
     }
 
     /**
-     * Vibrates Gamepad 1 once each time the turret becomes aimed at the hive (TRACKING and
+     * Vibrates Gamepad 1 and Gamepad 2 once each time the turret becomes aimed at the hive (TRACKING and
      * on target, see {@link TurretSubsystem#isAimedAtTarget()}). It vibrates again only
      * after the turret has been off target for {@link #AIMED_RUMBLE_REARM_MS}. Call every
      * loop after {@code turret.update()}. Does not block.
@@ -851,6 +851,7 @@ public class MainTeleOp extends OpMode {
         if (turret.isAimedAtTarget()) {
             if (!aimedRumbleDone) {
                 gamepad1.rumble(AIMED_RUMBLE_MS);
+                gamepad2.rumble(AIMED_RUMBLE_MS);
                 aimedRumbleDone = true;
             }
             notAimedTimer.reset();

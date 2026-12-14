@@ -169,8 +169,10 @@ The app builds and the speed table was checked on a PC against all six measured 
 
 Drivers saw the turret hunt left and right by a small angle. `ANGLE_TOLERANCE_DEGREES` 0.75 -> 1.5 and `ANGLE_EXIT_TOLERANCE_DEGREES` 1.5 -> 3.5. **Not run on the robot.** If it still shakes, try 2.5 and 4.5 in Panels (RobotConstants > Turret).
 
-## Turret aim on the other side (2026-12-12)
+## Hive positions (2026-12-13)
 
-The side measured at Y 12-15 (`BOTTOM` in the code) aims well and is unchanged at (52, 53). The other side (`TOP`, robot Y above 72) was off. Its target moved from (60, 94) to (66.5, 91): the working point turned 180 degrees about the red hive center (59.25, 72) from the manual. At the turned spots the code now gives the same turret angle and RPM as your measured ones. **Not run on the robot.**
+Both turret targets now come from the TU13 manual: (59.25, 53) below Y 72 (`BOTTOM`) and (59.25, 91) above it (`TOP`). X is solid; Y is estimated from the CELL dimensions. Against the measured turret angles this is within 5 degrees. It aims about 10 degrees right of the earlier (52, 53) at spot A. **Not run on the robot.**
 
-The manual puts both red cell openings at X 59.25, but the working side needs X 52. So something is off by about 7 in (about 9 degrees close up): turret zero, `ENCODER_TO_TURRET_RATIO` or position tracking. Worth checking.
+## Turret on in autonomous (2026-12-13)
+
+`MainAuto`, `SecondAuto` and `TestAuto` now aim the turret and wait up to 750 ms for it before each shot. `Auto_2_Tip_H` does not shoot and is unchanged. **Not run on the robot.**

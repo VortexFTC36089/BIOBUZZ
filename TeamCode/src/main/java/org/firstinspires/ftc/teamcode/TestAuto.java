@@ -29,12 +29,12 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 public class TestAuto extends LinearOpMode {
 
     /**
-     * Set to {@code true} to use the turret in this autonomous again. While {@code false}
-     * the turret servos are never touched, so the turret does not aim: point it straight
-     * forward by hand before Play. Its encoder is still read (nothing is powered), so
-     * TeleOp knows the turret's real angle afterwards.
+     * True aims the turret at the hive for the whole autonomous. It moves by itself from
+     * Play on. Point it straight forward before Play: that is where its zero is taken.
+     * While {@code false} the turret servos are never touched and only the encoder is read,
+     * so TeleOp knows the turret's real angle afterwards.
      */
-    private static final boolean TURRET_ENABLED = false;
+    private static final boolean TURRET_ENABLED = true;
 
     private Follower follower;
     private IntakeSubsystem intake;
@@ -48,7 +48,7 @@ public class TestAuto extends LinearOpMode {
     // are rebuilt by refreshPoints() while waiting for Play and when Play is pressed, so they
     // are not final. Control points only use X and Y (a Bezier control point has no heading).
     private Pose start;
-    private final Pose shootSpot = poseFactory.of(59, 11, 90);
+    private final Pose shootSpot = poseFactory.of(59, 14, 90);
     private final Pose somth = poseFactory.of(23.5, 57, 180);
     private final Pose somth1 = poseFactory.of(55,96, 0);
     private final Pose somth2 = poseFactory.of(47.5,124.89, 90);
@@ -279,6 +279,12 @@ public class TestAuto extends LinearOpMode {
                 race(
                         waitUntil(() -> outtake.atSpeed()),
                         waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
+                ),
+                // Do not fire while the turret is still swinging to the hive.
+                race(
+                        waitUntil(() -> turret == null
+                                || turret.isAimedAtTarget() || turret.hasEncoderFault()),
+                        waitMs(RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS)
                 ),
                 instant(() -> outtake.setGateOpen(true)),
                 waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),

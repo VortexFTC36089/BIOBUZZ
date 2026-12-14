@@ -551,11 +551,12 @@ public final class RobotConstants {
          * the origin at a field corner and both axes running 0 to 144 inches (NOT the
          * center-origin -72 to 72 frame). Every turret target must be given in this frame.
          */
-        // TODO(team): replace these placeholders with the real hive coordinates (read them in the Pedro visualizer)
-        public static double TOP_TARGET_X_INCHES = 66;
-        public static double TOP_TARGET_Y_INCHES = 85;
-        public static double BOTTOM_TARGET_X_INCHES = 62;
-        public static double BOTTOM_TARGET_Y_INCHES = 45;
+        // Red HIVE cell openings from the TU13 manual: X is the HIVE center line (72 - 25.5 / 2). Y is
+        // estimated from the CELL dimensions and may be a few inches off.
+        public static double TOP_TARGET_X_INCHES = 59.25;
+        public static double TOP_TARGET_Y_INCHES = 91;
+        public static double BOTTOM_TARGET_X_INCHES = 59.25;
+        public static double BOTTOM_TARGET_Y_INCHES = 53;
 
         /** Y position (inches) where the aimed side switches; 72 is the middle of a 144-inch field. */
         public static double SIDE_SWITCH_Y_INCHES = 72.0;
@@ -892,7 +893,7 @@ public final class RobotConstants {
 
         // ---- Point 2: curve from point 1, heading held at the point 2 heading ----
         @Sorter(sort = 20) public static double POINT2_X = 18;
-        @Sorter(sort = 21) public static double POINT2_Y = 14;
+        @Sorter(sort = 21) public static double POINT2_Y = 12;
         @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 180;
         /** Bezier control point of the point 1 -> point 2 curve. */
         @Sorter(sort = 23) public static double POINT2_CONTROL1_X = 80;
@@ -926,7 +927,7 @@ public final class RobotConstants {
         @Sorter(sort = 46) public static double POINT4_CONTROL2_Y = 122;
 
         // ---- Point 5: straight line from point 4 and back ----
-        @Sorter(sort = 50) public static double POINT5_X = 22;
+        @Sorter(sort = 50) public static double POINT5_X = 26;
         @Sorter(sort = 51) public static double POINT5_Y = 57;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 
