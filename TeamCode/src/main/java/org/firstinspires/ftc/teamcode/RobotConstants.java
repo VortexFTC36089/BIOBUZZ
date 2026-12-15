@@ -231,15 +231,15 @@ public final class RobotConstants {
          * Fixed flywheel RPM used whenever the outtake is spun up.
          */
         // TODO(team): tune so pieces score cleanly
-        public static double TARGET_RPM = 1850;
+        public static double TARGET_RPM = ShooterSettings.BACKUP_RPM;
         /** Alternate target used by the outtake tuning OpMode; tune for the second shot mode. */
-        public static double SECONDARY_TARGET_RPM = 1300;
+        public static double SECONDARY_TARGET_RPM = ShooterSettings.SECOND_TUNING_RPM;
         /**
          * How close actual RPM must be to target to count as at speed.
          */
         // Some spots only score within a few dozen RPM. Do not go below about 45: the hub
         // measures a 28-tick motor in steps of about 43 RPM.
-        public static double RPM_TOLERANCE = 50.0;
+        public static double RPM_TOLERANCE = ShooterSettings.RPM_TOLERANCE;
 
         /**
          * True makes Main TeleOp take the flywheel RPM from {@link ShooterCalculator}
@@ -751,20 +751,20 @@ public final class RobotConstants {
         // All 0: the measured ShooterRPMTable is used. Set a value only to override it.
 
         /** Gamepad 1 Dpad Right: {@link Field#BOTTOM_ANGLE_SHOOT}. */
-        public static double BOTTOM_ANGLE_SHOOT_RPM = 0;
-        public static double BOTTOM_ANGLE_SHOOT_KP = 0.02;
+        public static double BOTTOM_ANGLE_SHOOT_RPM = ShooterSettings.DPAD_RIGHT_RPM;
+        public static double BOTTOM_ANGLE_SHOOT_KP = ShooterSettings.DPAD_RIGHT_P;
 
         /** Gamepad 1 Dpad Left: {@link Field#TOP_ANGLE_SHOOT}. */
-        public static double TOP_ANGLE_SHOOT_RPM = 0;
-        public static double TOP_ANGLE_SHOOT_KP = 0.02;
+        public static double TOP_ANGLE_SHOOT_RPM = ShooterSettings.DPAD_LEFT_RPM;
+        public static double TOP_ANGLE_SHOOT_KP = ShooterSettings.DPAD_LEFT_P;
 
         /** Gamepad 1 Square: {@link Field#BOTTOM_SHOOT}. */
-        public static double BOTTOM_SHOOT_RPM = 0;
-        public static double BOTTOM_SHOOT_KP = 0.02;
+        public static double BOTTOM_SHOOT_RPM = ShooterSettings.SQUARE_RPM;
+        public static double BOTTOM_SHOOT_KP = ShooterSettings.SQUARE_P;
 
         /** Gamepad 1 Circle: {@link Field#OPPOSE_POSE}. */
-        public static double OPPOSE_POSE_RPM = 0;
-        public static double OPPOSE_POSE_KP = 0.02;
+        public static double OPPOSE_POSE_RPM = ShooterSettings.CIRCLE_RPM;
+        public static double OPPOSE_POSE_KP = ShooterSettings.CIRCLE_P;
 
         /** How far (inches) from the spot the robot can be and still use its RPM and Kp. */
         public static double RELEASE_DISTANCE_INCHES = 5.0;

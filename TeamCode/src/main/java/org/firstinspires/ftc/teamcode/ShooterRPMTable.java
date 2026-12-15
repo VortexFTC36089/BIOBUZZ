@@ -38,13 +38,13 @@ import java.util.Locale;
  *    <li>Drive to a spot and change {@code TUNING_KP} and {@code TUNING_RPM} until the balls
  *        go in. Kp can shift the real wheel speed a little, so after changing it, check the
  *        RPM again.</li>
- *    <li>Put the X, Y and heading shown on the Driver Station, that RPM and that Kp into a
- *        point.</li>
+ *    <li>Put the X, Y and heading shown on the Driver Station, that RPM and that Kp into a spot
+ *        in {@link ShooterSettings}.</li>
  *    <li>Set {@code TUNING_MODE} back to false.</li>
  * </ol>
  *
  * <p>Panels edits are NOT saved to this file and are lost when the Robot Controller app
- * restarts: when the points are right, copy them here.
+ * restarts: when the points are right, copy them into {@link ShooterSettings}.
  */
 @Configurable
 public final class ShooterRPMTable {
@@ -62,71 +62,72 @@ public final class ShooterRPMTable {
     public static double TUNING_KP = 0.02;
 
     // ---- Tuned spots. X and Y are Pedro field inches, headings are field degrees. ----
+    // The values come from ShooterSettings: change them there.
     // HEADING_DEG is the way the robot faced when the spot was tuned.
     // Points 1 to 5 were measured on the robot with the hive's first up cell (side A).
     // RPM is the middle of the lowest-to-highest RPM that scored.
     // KP is in volts per RPM of error. An RPM or KP of 0 = not tuned yet (ignored).
 
     // Point 1: Measured spot A.
-    public static double POINT1_X = 58;
-    public static double POINT1_Y = 15;
-    public static double POINT1_HEADING_DEG = 90;
-    public static double POINT1_RPM = 1922;
-    public static double POINT1_KP = 0.02;
+    public static double POINT1_X = ShooterSettings.A_X;
+    public static double POINT1_Y = ShooterSettings.A_Y;
+    public static double POINT1_HEADING_DEG = ShooterSettings.A_HEADING;
+    public static double POINT1_RPM = ShooterSettings.A_RPM;
+    public static double POINT1_KP = ShooterSettings.A_P;
 
     // Point 2: Measured spot B (two runs: 1800-1880 and 1790-1825).
-    public static double POINT2_X = 34;
-    public static double POINT2_Y = 14;
-    public static double POINT2_HEADING_DEG = 90;
-    public static double POINT2_RPM = 1815;
-    public static double POINT2_KP = 0.02;
+    public static double POINT2_X = ShooterSettings.B_X;
+    public static double POINT2_Y = ShooterSettings.B_Y;
+    public static double POINT2_HEADING_DEG = ShooterSettings.B_HEADING;
+    public static double POINT2_RPM = ShooterSettings.B_RPM;
+    public static double POINT2_KP = ShooterSettings.B_P;
 
     // Point 3: Measured spot C.
-    public static double POINT3_X = 15;
-    public static double POINT3_Y = 12;
-    public static double POINT3_HEADING_DEG = 90;
-    public static double POINT3_RPM = 1824;
-    public static double POINT3_KP = 0.02;
+    public static double POINT3_X = ShooterSettings.C_X;
+    public static double POINT3_Y = ShooterSettings.C_Y;
+    public static double POINT3_HEADING_DEG = ShooterSettings.C_HEADING;
+    public static double POINT3_RPM = ShooterSettings.C_RPM;
+    public static double POINT3_KP = ShooterSettings.C_P;
 
     // Point 4: Measured spot D.
-    public static double POINT4_X = 83;
-    public static double POINT4_Y = 12;
-    public static double POINT4_HEADING_DEG = 90;
-    public static double POINT4_RPM = 1862;
-    public static double POINT4_KP = 0.02;
+    public static double POINT4_X = ShooterSettings.D_X;
+    public static double POINT4_Y = ShooterSettings.D_Y;
+    public static double POINT4_HEADING_DEG = ShooterSettings.D_HEADING;
+    public static double POINT4_RPM = ShooterSettings.D_RPM;
+    public static double POINT4_KP = ShooterSettings.D_P;
 
     // Point 5: Measured spot E (the farthest).
-    public static double POINT5_X = 128;
-    public static double POINT5_Y = 15;
-    public static double POINT5_HEADING_DEG = 90;
-    public static double POINT5_RPM = 1890;
-    public static double POINT5_KP = 0.02;
+    public static double POINT5_X = ShooterSettings.E_X;
+    public static double POINT5_Y = ShooterSettings.E_Y;
+    public static double POINT5_HEADING_DEG = ShooterSettings.E_HEADING;
+    public static double POINT5_RPM = ShooterSettings.E_RPM;
+    public static double POINT5_KP = ShooterSettings.E_P;
 
     // Point 6: Spare.
-    public static double POINT6_X = 0;
-    public static double POINT6_Y = 0;
-    public static double POINT6_HEADING_DEG = 0;
-    public static double POINT6_RPM = 0;
-    public static double POINT6_KP = 0;
+    public static double POINT6_X = ShooterSettings.F_X;
+    public static double POINT6_Y = ShooterSettings.F_Y;
+    public static double POINT6_HEADING_DEG = ShooterSettings.F_HEADING;
+    public static double POINT6_RPM = ShooterSettings.F_RPM;
+    public static double POINT6_KP = ShooterSettings.F_P;
 
     // Point 7: Spare.
-    public static double POINT7_X = 0;
-    public static double POINT7_Y = 0;
-    public static double POINT7_HEADING_DEG = 0;
-    public static double POINT7_RPM = 0;
-    public static double POINT7_KP = 0;
+    public static double POINT7_X = ShooterSettings.G_X;
+    public static double POINT7_Y = ShooterSettings.G_Y;
+    public static double POINT7_HEADING_DEG = ShooterSettings.G_HEADING;
+    public static double POINT7_RPM = ShooterSettings.G_RPM;
+    public static double POINT7_KP = ShooterSettings.G_P;
 
     // Point 8: Spare.
-    public static double POINT8_X = 0;
-    public static double POINT8_Y = 0;
-    public static double POINT8_HEADING_DEG = 0;
-    public static double POINT8_RPM = 0;
-    public static double POINT8_KP = 0;
+    public static double POINT8_X = ShooterSettings.H_X;
+    public static double POINT8_Y = ShooterSettings.H_Y;
+    public static double POINT8_HEADING_DEG = ShooterSettings.H_HEADING;
+    public static double POINT8_RPM = ShooterSettings.H_RPM;
+    public static double POINT8_KP = ShooterSettings.H_P;
 
     /** The table never asks for less than this, whatever the points say. */
-    public static double MIN_RPM = 1000;
+    public static double MIN_RPM = ShooterSettings.MIN_RPM;
     /** The table never asks for more than this, whatever the points say. */
-    public static double MAX_RPM = 3000;
+    public static double MAX_RPM = ShooterSettings.MAX_RPM;
 
     private static final double MIN_SPREAD_INCHES = 1.0;
 

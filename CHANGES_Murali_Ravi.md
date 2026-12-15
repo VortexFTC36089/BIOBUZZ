@@ -204,3 +204,7 @@ Positions tuned under the old offset were moved so the robot goes to the same ph
 | `PARK` | 17, 110 | 17, 94 |
 
 `POINT1`, `POINT2` and `SecondAuto` were not moved. To undo: set the offset back and restore the old values.
+
+## One file for shooting values (2026-12-14)
+
+`ShooterSettings.java` now holds every RPM and P value. `ShooterRPMTable`, `OuttakeControllerConfig` and `RobotConstants` start from it, so Panels looks as before. No value changed.
