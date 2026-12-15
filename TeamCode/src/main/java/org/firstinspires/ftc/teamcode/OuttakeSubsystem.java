@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.util.RobotLog;
 
 /**
  * Dual-motor outtake controlled by custom voltage feedforward and proportional
@@ -220,6 +221,13 @@ public class OuttakeSubsystem {
 
         controllerFault = "";
         motorState = stateForMeasuredSpeed();
+
+        // Record of each volley, to see how far the wheels slow down between balls.
+        if (gateOpen) {
+            RobotLog.ii("SHOTLOG", "target=%.0f left=%.0f right=%.0f powerL=%.2f powerR=%.2f battery=%.1f",
+                    targetRpm, measuredLeftRpm, measuredRightRpm,
+                    leftPowerCommand, rightPowerCommand, batteryVoltage);
+        }
     }
 
     /** State for the current target, judged from the last measured wheel speeds. */

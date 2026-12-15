@@ -242,7 +242,8 @@ public class TestAuto extends LinearOpMode {
      *   <li>opens the gate and waits for the servo to move,</li>
      *   <li>runs the intake and transfer inward for
      *       {@link RobotConstants.Auto#FEED_TIME_MS} to feed the balls,</li>
-     *   <li>stops the intake, transfer and flywheels and closes the gate.</li>
+     *   <li>stops the intake and transfer and closes the gate. The flywheels run from Play
+     *       until the auto ends.</li>
      * </ol>
      *
      * <p>Use it inside {@link #autoRoutine()}, e.g. after a {@code follow(...)}.
@@ -293,11 +294,11 @@ public class TestAuto extends LinearOpMode {
                     intake.transfer();
                 }),
                 waitMs(RobotConstants.Auto.FEED_TIME_MS),
+                // The flywheels keep running for the next volley; only the gate closes.
                 instant(() -> {
                     intake.stop();
-                    outtake.stop();
-                }),
-                instant(() -> outtake.setGateOpen(false))
+                    outtake.setGateOpen(false);
+                })
         );
     }
 
@@ -381,6 +382,9 @@ public class TestAuto extends LinearOpMode {
                 if (turret != null) {
                     turret.update(follower.pose());
                 }
+                // Flywheels run the whole auto, at the table speed for where the robot is
+                // now, so they are already up to speed when it reaches a shooting spot.
+                outtake.outtakeFrom(follower.pose());
             }
             Scheduler.execute();
             // Apply whatever the commands requested this loop to the hardware.
@@ -411,6 +415,7 @@ public class TestAuto extends LinearOpMode {
         // Ends any path still running, so a Stop during the slowed curve cannot leave its
         // speed limit on for later OpModes.
         follower.stop();
+        outtake.stop();
         flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_A);
         if (turret != null) {
             turret.stop();

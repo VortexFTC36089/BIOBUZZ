@@ -176,3 +176,31 @@ Both turret targets now come from the TU13 manual: (59.25, 53) below Y 72 (`BOTT
 ## Turret on in autonomous (2026-12-13)
 
 `MainAuto`, `SecondAuto` and `TestAuto` now aim the turret and wait up to 750 ms for it before each shot. `Auto_2_Tip_H` does not shoot and is unchanged. **Not run on the robot.**
+
+## Flywheels on for the whole 2-tip auto (2026-12-14)
+
+`TestAuto` (`2_Tip_Auto`) now runs the flywheels from Play until it ends, at the table speed for the robot position, instead of spinning up from zero for each volley. The other autos are unchanged. **Not run on the robot.**
+
+## Top shooting spot moved (2026-12-14)
+
+TeleOp Circle (`OPPOSE_POSE`) and `2_Tip_Auto` `POINT3`: (60, 146) -> (65, 147). **Not run on the robot.**
+
+## Y pod offset sign, and positions moved to match (2026-12-14)
+
+`yPodOffset` 4.32 -> -3.8. This rests on the readings in "Robots Measurements.xlsx" (Y read about 16 in higher at heading 270 than at 90) and **has not been verified on the robot**. Test first: turn 180 degrees in place in TeleOp; X and Y should stay within 1-2 in.
+
+Positions tuned under the old offset were moved so the robot goes to the same physical places:
+
+| Value | Old | New |
+|---|---|---|
+| TeleOp Circle `OPPOSE_POSE` | 65, 147 | 65, 131 |
+| TeleOp D-pad Left `TOP_ANGLE_SHOOT` | 29.5, 144.1 | 32, 128 |
+| TeleOp D-pad Right `BOTTOM_ANGLE_SHOOT` | 25.4, 17.3 | 30, 16 |
+| `POINT3` | 65, 147 | 65, 131 |
+| `POINT3` controls | 37, 122 / 35, 115 | 30, 110 / 31, 100 |
+| `POINT4` | 45, 57 | 37, 49 |
+| `POINT4` controls | 43, 115 / 31, 122 | 39, 100 / 24, 110 |
+| `POINT5` | 26, 57 | 18, 49 |
+| `PARK` | 17, 110 | 17, 94 |
+
+`POINT1`, `POINT2` and `SecondAuto` were not moved. To undo: set the offset back and restore the old values.

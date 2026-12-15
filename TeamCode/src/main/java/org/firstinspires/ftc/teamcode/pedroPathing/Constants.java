@@ -85,7 +85,9 @@ public final class Constants {
         c.name.set("pinpoint");
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
         c.xPodOffset.set(2.7130772748331387);
-        c.yPodOffset.set(4.317647378275714);
+        // Was 4.317647378275714: the sideways pod reading had the wrong sign (Y shifted about 16 in
+        // after a 180 degree turn). Verify with a turn in place; see CHANGES_Murali_Ravi.md.
+        c.yPodOffset.set(-3.8);
 //        c.xPodOffset.set(-3.86);
 //        c.yPodOffset.set(3.76);
         c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);

@@ -843,11 +843,11 @@ public final class RobotConstants {
         // TODO(team): replace with measured field poses after localization is tuned
         public static final Pose HOME_POSE = new Pose(0.0, 0.0, Math.toRadians(0.0));
         public static final Pose START_POSE = new Pose(56, 8, Math.toRadians(90.0));
-        public static final Pose OPPOSE_POSE = new Pose(60, 146, Math.toRadians(270.0));
+        public static final Pose OPPOSE_POSE = new Pose(65, 131, Math.toRadians(270.0));
         /** Shooting spot in the bottom half; Main TeleOp drives here with Gamepad 1 Square. */
         public static final Pose BOTTOM_SHOOT = new Pose(58, 14, Math.toRadians(90.0));
-        public static final Pose BOTTOM_ANGLE_SHOOT = new Pose(25.4, 17.3, Math.toRadians(55));
-        public static final Pose TOP_ANGLE_SHOOT = new Pose(29.5, 144.1, Math.toRadians(285));
+        public static final Pose BOTTOM_ANGLE_SHOOT = new Pose(30, 16, Math.toRadians(55));
+        public static final Pose TOP_ANGLE_SHOOT = new Pose(32, 128, Math.toRadians(285));
         public static final Pose PICKUP_POSE = new Pose(24.0, 0.0, Math.toRadians(0.0));
         public static final Pose SCORE_POSE = new Pose(24.0, 24.0, Math.toRadians(90.0));
         public static final Pose PARK_POSE = new Pose(48.0, 24.0, Math.toRadians(90.0));
@@ -905,30 +905,30 @@ public final class RobotConstants {
         @Sorter(sort = 25) public static double POINT2_SPEED = 0.5;
 
         // ---- Point 3: curve from point 2 (a shot is taken here) ----
-        @Sorter(sort = 30) public static double POINT3_X = 60;
-        @Sorter(sort = 31) public static double POINT3_Y = 146;
+        @Sorter(sort = 30) public static double POINT3_X = 65;
+        @Sorter(sort = 31) public static double POINT3_Y = 131;
         @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
         /** First Bezier control point of the point 2 -> point 3 curve. */
-        @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 37;
-        @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 122;
+        @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 30;
+        @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 110;
         /** Second Bezier control point of the point 2 -> point 3 curve. */
-        @Sorter(sort = 35) public static double POINT3_CONTROL2_X = 35;
-        @Sorter(sort = 36) public static double POINT3_CONTROL2_Y = 115;
+        @Sorter(sort = 35) public static double POINT3_CONTROL2_X = 31;
+        @Sorter(sort = 36) public static double POINT3_CONTROL2_Y = 100;
 
         // ---- Point 4: curve from point 3; also the start of the point 4 -> point 3 return ----
-        @Sorter(sort = 40) public static double POINT4_X = 45;
-        @Sorter(sort = 41) public static double POINT4_Y = 57;
+        @Sorter(sort = 40) public static double POINT4_X = 37;
+        @Sorter(sort = 41) public static double POINT4_Y = 49;
         @Sorter(sort = 42) public static double POINT4_HEADING_DEG = 180;
         /** First Bezier control point of the point 3 -> point 4 curve (last on the way back). */
-        @Sorter(sort = 43) public static double POINT4_CONTROL1_X = 43;
-        @Sorter(sort = 44) public static double POINT4_CONTROL1_Y = 115;
+        @Sorter(sort = 43) public static double POINT4_CONTROL1_X = 39;
+        @Sorter(sort = 44) public static double POINT4_CONTROL1_Y = 100;
         /** Second Bezier control point of the point 3 -> point 4 curve (first on the way back). */
-        @Sorter(sort = 45) public static double POINT4_CONTROL2_X = 31;
-        @Sorter(sort = 46) public static double POINT4_CONTROL2_Y = 122;
+        @Sorter(sort = 45) public static double POINT4_CONTROL2_X = 24;
+        @Sorter(sort = 46) public static double POINT4_CONTROL2_Y = 110;
 
         // ---- Point 5: straight line from point 4 and back ----
-        @Sorter(sort = 50) public static double POINT5_X = 26;
-        @Sorter(sort = 51) public static double POINT5_Y = 57;
+        @Sorter(sort = 50) public static double POINT5_X = 18;
+        @Sorter(sort = 51) public static double POINT5_Y = 49;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 
         // ---- Point 6: straight line from point 3 ----
@@ -940,7 +940,7 @@ public final class RobotConstants {
 
         // ---- Park: final straight line from point 6 ----
         @Sorter(sort = 70) public static double PARK_X = 17;
-        @Sorter(sort = 71) public static double PARK_Y = 110;
+        @Sorter(sort = 71) public static double PARK_Y = 94;
         @Sorter(sort = 72) public static double PARK_HEADING_DEG = 270;
     }
 }
