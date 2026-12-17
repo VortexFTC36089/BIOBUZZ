@@ -25,7 +25,7 @@ public class Auto_2_Tip_H extends LinearOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(8.5, 8, 90);
+    private final Pose start = poseFactory.of(57, 8, 90);
     private final Pose path1 = poseFactory.of(58, 14, 90);
     private final Pose point2 = poseFactory.of(72.6586, 17.617, 180);
     private final Pose point3 = poseFactory.of(12.9549, 9.4983, 179.5693);

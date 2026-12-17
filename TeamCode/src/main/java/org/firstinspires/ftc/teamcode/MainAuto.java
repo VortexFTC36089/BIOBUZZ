@@ -40,7 +40,7 @@ public class MainAuto extends LinearOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(8.5, 8, 90);
+    private final Pose start = poseFactory.of(57, 8, 90);
     /** Where the balls are shot from. */
     private final Pose shootSpot = poseFactory.of(59, 11, 90);
     /** Bezier control point of the shooting spot -> park curve (only X and Y are used). */

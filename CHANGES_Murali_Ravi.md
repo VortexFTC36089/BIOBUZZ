@@ -226,3 +226,7 @@ TeleOp default start (`Field.START_POSE`), `2_Tip_Auto` (`TestAutoPoints.START_X
 ## Bottom turret values also on the top half (2026-12-16)
 
 The field is a mirror image across Y = 72 (hive targets 59.25, 53 and 59.25, 91), so `TurretAngleTable` now also uses the measured bottom spots A to E on the top half, at the mirrored place (same X, Y = 144 - Y, heading mirrored, e.g. A: 58, 129, 270). Each gets the same correction in turret degrees as its bottom spot (about +4, +3, 0, +2, +5). `TurretAngleTable.TOP_MIRROR_SIGN` (Panels, live) sets it: 1 = same correction, -1 = opposite sign, 0 = off. RPM needed no change: it depends only on the distance to the hive, which is the same at mirrored spots. **Top side not run on the robot.** If the top misses to one side by about the correction, try -1.
+
+## Start position 57, 8 (2026-12-16)
+
+The start is now X 57, Y 8, heading 90 (was 8.5, 8) in TeleOp `Field.START_POSE`, `2_Tip_Auto` `TestAutoPoints.START_X`, `MainAuto` and `Auto_2_Tip_H`. `SecondAuto` is unchanged.
