@@ -571,6 +571,24 @@ public final class RobotConstants {
         public static double HOME_ANGLE_DEGREES = 0.0;
 
         /**
+         * Turret angle (degrees, chassis-relative: 0 = straight ahead, + = counterclockwise /
+         * left) the turret turns to and holds at the START of a run, when
+         * {@link #HOLD_START_ANGLE} is on. The hold ends at the first shot (the turret then
+         * tracks the hive) or when TeleOp's Gamepad 2 Dpad Down / Dpad Up is pressed.
+         * Changing it in Panels moves the turret only at the next start.
+         */
+        public static double START_ANGLE_DEGREES = 90.0;
+
+        /**
+         * True: at Play the turret turns to {@link #START_ANGLE_DEGREES} and holds it until
+         * the first shot. False: the turret tracks the hive from Play, as before. The turret
+         * must still be pointing straight forward at Init (that is where its zero is taken).
+         * In TeleOp the hold only happens when TeleOp is started on its own; straight after
+         * an autonomous the turret keeps tracking.
+         */
+        public static boolean HOLD_START_ANGLE = true;
+
+        /**
          * Whether soft rotation limits are enforced to prevent wire binding. {@code false}
          * means the turret spins without limit and always takes the shortest path to the
          * target. Set back to {@code true} if any cable can wrap around the turret.

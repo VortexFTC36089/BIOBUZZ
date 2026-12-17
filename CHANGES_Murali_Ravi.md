@@ -234,3 +234,7 @@ The start is now X 57, Y 8, heading 90 (was 8.5, 8) in TeleOp `Field.START_POSE`
 ## Start position 56, 8 (2026-12-16)
 
 The start is X 56, Y 8, heading 90 again (was 57, 8) in TeleOp `Field.START_POSE`, `2_Tip_Auto` `TestAutoPoints.START_X`, `MainAuto` and `Auto_2_Tip_H`. `SecondAuto` is unchanged.
+
+## Turret starts at 90 degrees (2026-12-16)
+
+At Play the turret now turns to 90 degrees (left of straight ahead) and holds there, instead of tracking the hive straight away. It starts tracking at the first shot. In `MainAuto` (`Auto_Bottom`), `2_Tip_Auto` and `SecondAuto` the hold ends when `shootBalls()` starts. In TeleOp it applies only when TeleOp is started on its own (straight after an autonomous the turret keeps tracking), and ends at the first R1 shot, or Gamepad 2 Dpad Down (track) / Dpad Up (home angle). New live values in `RobotConstants.Turret`: `START_ANGLE_DEGREES` (90) and `HOLD_START_ANGLE` (true; false = track from Play as before). The turret must still point straight forward at Init, because the zero is taken there. **Not run on the robot.**

@@ -284,6 +284,8 @@ public class TurretSubsystem {
 
     /** Chassis-relative angle (radians) held while in {@link TurretMode#HOME}. */
     private double homeAngleRad = Math.toRadians(RobotConstants.Turret.HOME_ANGLE_DEGREES);
+    /** True from {@link #holdStartAngle()} until any mode change or the release. */
+    private boolean holdingStartAngle = false;
 
 
     // Geometry
@@ -1254,7 +1256,38 @@ public class TurretSubsystem {
     }
 
 
+    /**
+     * Turns the turret to {@link RobotConstants.Turret#START_ANGLE_DEGREES} and holds it
+     * there (HOME mode) until {@link #releaseStartAngle()} or any other {@link #setMode}
+     * call. Does nothing while {@link RobotConstants.Turret#HOLD_START_ANGLE} is false.
+     * Call once at Play.
+     */
+    public void holdStartAngle() {
+        if (!RobotConstants.Turret.HOLD_START_ANGLE) {
+            return;
+        }
+        setHomeAngle(Math.toRadians(RobotConstants.Turret.START_ANGLE_DEGREES));
+        setMode(TurretMode.HOME);
+        holdingStartAngle = true;
+    }
+
+
+    /**
+     * Ends the hold from {@link #holdStartAngle()}: the held angle goes back to
+     * {@link RobotConstants.Turret#HOME_ANGLE_DEGREES} and the turret starts tracking the
+     * hive. Does nothing if the hold is not active (so it is safe to call before every shot).
+     */
+    public void releaseStartAngle() {
+        if (holdingStartAngle) {
+            setHomeAngle(Math.toRadians(RobotConstants.Turret.HOME_ANGLE_DEGREES));
+            setMode(TurretMode.TRACKING);
+        }
+    }
+
+
     public void setMode(TurretMode mode) {
+        // Any other mode request (Dpad buttons, align, ...) ends the start hold.
+        holdingStartAngle = false;
         if (this.mode != mode) {
             pidfController.reset();
             firstTargetSample = true;

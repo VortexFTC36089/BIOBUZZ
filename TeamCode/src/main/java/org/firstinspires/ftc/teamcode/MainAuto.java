@@ -115,7 +115,13 @@ public class MainAuto extends LinearOpMode {
     }
     public Command shootBalls() {
         return sequential(
-                instant(() -> outtake.outtakeFrom(follower.pose())),
+                instant(() -> {
+                    // The turret was held at its start angle; from the first shot on it tracks the hive.
+                    if (turret != null) {
+                        turret.releaseStartAngle();
+                    }
+                    outtake.outtakeFrom(follower.pose());
+                }),
                 race(
                         waitUntil(() -> outtake.atSpeed()),
                         waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
@@ -194,6 +200,10 @@ public class MainAuto extends LinearOpMode {
         }
         if (isStopRequested()) {
             return;
+        }
+        // Turn the turret to its start angle and hold it until the first shot.
+        if (turret != null) {
+            turret.holdStartAngle();
         }
         schedule(autoRoutine());
 

@@ -406,6 +406,12 @@ public class MainTeleOp extends OpMode {
         lastLoopNanos = System.nanoTime();
         aimedRumbleDone = false;
         notAimedTimer.reset();
+        // TeleOp started on its own (no autonomous zero was kept): turn the turret to its
+        // start angle and hold it until the first shot or Gamepad 2 Dpad Down / Up.
+        // Straight after an autonomous the turret keeps tracking instead.
+        if (turret != null && turretZeroKeptFrom == null) {
+            turret.holdStartAngle();
+        }
         // The autonomous pose has now been used. Clear it so a later practice
         // TeleOp does not silently start from an old autonomous end pose.
         blackboard.remove(RobotBlackboard.LAST_AUTO_POSE);
@@ -804,7 +810,13 @@ public class MainTeleOp extends OpMode {
     private Command shootBalls() {
         return sequential(
                 // Do not push balls into the closed gate while waiting.
-                instant(() -> intake.stop()),
+                instant(() -> {
+                    intake.stop();
+                    // The turret was held at its start angle; from the first shot it tracks.
+                    if (turret != null) {
+                        turret.releaseStartAngle();
+                    }
+                }),
                 race(
                         waitUntil(() -> outtake.atSpeed()),
                         waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
