@@ -238,3 +238,13 @@ The start is X 56, Y 8, heading 90 again (was 57, 8) in TeleOp `Field.START_POSE
 ## Turret starts at 90 degrees (2026-12-16)
 
 At Play the turret now turns to 90 degrees (left of straight ahead) and holds there, instead of tracking the hive straight away. It starts tracking at the first shot. In `MainAuto` (`Auto_Bottom`), `2_Tip_Auto` and `SecondAuto` the hold ends when `shootBalls()` starts. In TeleOp it applies only when TeleOp is started on its own (straight after an autonomous the turret keeps tracking), and ends at the first R1 shot, or Gamepad 2 Dpad Down (track) / Dpad Up (home angle). New live values in `RobotConstants.Turret`: `START_ANGLE_DEGREES` (90) and `HOLD_START_ANGLE` (true; false = track from Play as before). The turret must still point straight forward at Init, because the zero is taken there. **Not run on the robot.**
+
+## Solo TeleOp: one controller for testing (2026-12-17)
+
+New OpMode **Solo TeleOp** (TeleOp group): Main TeleOp's robot code with driving and the mechanisms on one controller, for testing with one person. FTC has no third gamepad, so `SoloGamepad.java` turns the one controller (paired as gamepad 1) into a made-up gamepad 1 and gamepad 2 every loop.
+
+Buttons (Xbox letters in brackets): the sticks drive and turn. As on gamepad 1, Dpad Up / Down change the speed, Dpad Left / Right drive to the top / bottom angle shot and Share resets the pose. Triangle (Y) drives to the top spot (`OPPOSE_POSE`) and Cross (A) to the bottom shooting spot (`BOTTOM_SHOOT`). Square (X) = intake, Circle (B) or L2 = transfer, R2 = shoot balls, L1 = outtake (the intake backwards), R1 = slow mode. The Main TeleOp jobs with no button in that list (align, flower servo, twitch, reverse transfer, gate, the four turret buttons) are on the touchpad held down + the button they have in Main TeleOp. A Cross press that starts while Options is held is ignored, so pairing the controller cannot start a drive. The full table is in `README.md`.
+
+Main TeleOp behaves as before. It now reads its buttons through `driverPad` / `operatorPad`, which are the real gamepad 1 and gamepad 2 there. A new button in `MainTeleOp` must also be added to `SoloGamepad`.
+
+The app builds, and the button mapping was checked on a PC with a fake controller. **Not run on the robot.** The touchpad jobs need the Driver Station to pass on the DualSense touchpad button, which is not confirmed: on the Solo TeleOp init screen the `Touchpad` line must change to `HELD` while it is pressed down. If it does not, change the one line in `SoloGamepad.shiftHeld()`.

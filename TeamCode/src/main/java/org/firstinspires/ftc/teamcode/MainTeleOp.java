@@ -36,6 +36,7 @@ import static com.pedropathing.ivy.groups.Groups.sequential;
  *
  * <p>Gamepad 1 drives; Gamepad 2 runs the scoring mechanisms. Bindings are
  * listed in {@link #init()} telemetry. Buttons use their PS5 DualSense names.
+ * {@link SoloTeleOp} is this same OpMode with both jobs on one controller.
  *
  * <p>Hardware: four mecanum motors and Pinpoint from {@link Constants}, plus
  * the intake, outtake, two-position servo, and two turret servos from
@@ -98,6 +99,16 @@ public class MainTeleOp extends OpMode {
     private IntakeSubsystem intake;
     private OuttakeSubsystem outtake;
     private Servo servo;
+
+    /**
+     * The controllers the buttons are read from: {@code driverPad} for every Gamepad 1
+     * button and {@code operatorPad} for every Gamepad 2 button. {@link #readGamepads()}
+     * sets them at the start of each loop. Here they are the real gamepad1 and gamepad2.
+     * {@link SoloTeleOp} fills both from one controller instead, so a new button read
+     * here must also be added to {@link SoloGamepad}.
+     */
+    protected Gamepad driverPad;
+    protected Gamepad operatorPad;
 
     private final ToggleButton fieldCentricToggle = new ToggleButton();
     private final ToggleButton homeToggle = new ToggleButton();
@@ -242,6 +253,9 @@ public class MainTeleOp extends OpMode {
         turretHeldByAlign = false;
         speedMultiplier = RobotConstants.Drive.DEFAULT_SPEED_MULTIPLIER;
 
+        // Not needed until loop(), but this way the two pads are never null.
+        readGamepads();
+
         writeInitTelemetry();
     }
 
@@ -350,7 +364,7 @@ public class MainTeleOp extends OpMode {
      * Called every init_loop because telemetry is cleared on each update.
      */
     private void writeInitTelemetry() {
-        telemetry.addLine("Main TeleOp ready");
+        telemetry.addLine(displayName() + " ready");
         telemetry.addData("Start pose", startPoseSource);
         telemetry.addData("Start X / Y / Heading", "%.1f in / %.1f in / %.1f deg",
                 startPose.x(), startPose.y(), Math.toDegrees(startPose.heading()));
@@ -370,17 +384,45 @@ public class MainTeleOp extends OpMode {
         } else {
             telemetry.addLine("Turret: DISABLED (TURRET_ENABLED = false)");
         }
+        addControlsHelp(FLOWER_SERVO_ENABLED, turret != null);
+        addGamepadStatus();
+        telemetry.update();
+    }
+
+    // ---- Controllers: the methods SoloTeleOp replaces to use one controller ----
+
+    /** Name shown at the top of the init screen. */
+    protected String displayName() {
+        return RobotConstants.OpModeNames.MAIN_TELEOP;
+    }
+
+    /**
+     * Picks the controllers this loop's buttons are read from. Called first thing in
+     * {@link #loop()}, before any button is read.
+     */
+    protected void readGamepads() {
+        driverPad = gamepad1;
+        operatorPad = gamepad2;
+    }
+
+    /**
+     * Init-screen list of what every button does.
+     *
+     * @param flowerServo   whether the flower servo is in use
+     * @param turretPresent whether the turret is in use
+     */
+    protected void addControlsHelp(boolean flowerServo, boolean turretPresent) {
         telemetry.addLine("G1: LX/LY drive, RX turn (robot-centric)");
         telemetry.addLine("G1: Dpad Up/Down = speed +/-  |  L1 hold = slow");
         telemetry.addLine("G1: Dpad Left = drive to top angle shot  |  Dpad Right = bottom angle shot");
         telemetry.addLine("G1: Square = drive to bottom shooting spot  |  Circle = drive to opposite pose  |  any stick cancels"
-                + (FLOWER_SERVO_ENABLED ? "  |  Cross = servo A/B  |  R2 hold = twitch flower" : ""));
+                + (flowerServo ? "  |  Cross = servo A/B  |  R2 hold = twitch flower" : ""));
         telemetry.addLine("G1: Triangle = align chassis to the hive on/off  |  turn stick cancels");
         telemetry.addLine("G2: Cross hold = intake  |  Triangle hold = reverse intake");
         telemetry.addLine("G2: Square hold = transfer  |  Circle hold = reverse transfer");
         telemetry.addLine("G2: L2 hold = open gate  |  R1 hold = shoot balls");
         telemetry.addLine("Outtake flywheels run the whole time after Play");
-        if (turret != null) {
+        if (turretPresent) {
             telemetry.addLine("Turret tracks the HIVE from Play on (top/bottom side picked from the robot's Y)");
             telemetry.addLine("G1 and G2 vibrate when the turret is aimed at the hive");
             telemetry.addLine("G2: Dpad Down = TRACK the hive");
@@ -388,9 +430,28 @@ public class MainTeleOp extends OpMode {
             telemetry.addLine("G2: Dpad Left/Right HOLD = move turret left/right by hand, stops where released"
                     + " (Dpad LEFT must turn it LEFT and make the angle go UP)");
         }
+    }
+
+    /**
+     * Shows whether the controllers this OpMode needs are connected. Used on the init
+     * screen and in every loop's telemetry.
+     */
+    protected void addGamepadStatus() {
         telemetry.addData("Gamepad 2", gamepad2.getGamepadId() == Gamepad.ID_UNASSOCIATED
                 ? "NOT CONNECTED (press Options+Circle on it)" : "connected");
-        telemetry.update();
+    }
+
+    /** Button that turns chassis align on, shown on the driving screen while it is off. */
+    protected String alignButtonName() {
+        return "G1 Triangle";
+    }
+
+    /**
+     * Extra line just above the turret readout on the driving screen. Nothing here: the
+     * turret readout already names this OpMode's buttons. {@link SoloTeleOp} uses it to
+     * say where those buttons are on its one controller.
+     */
+    protected void addTurretButtonNote() {
     }
 
     /**
@@ -424,22 +485,25 @@ public class MainTeleOp extends OpMode {
     @Override
     public void loop() {
         // ---- Read gamepad ----
+        // driverPad = Gamepad 1 and operatorPad = Gamepad 2 from here on.
+        readGamepads();
+
         // Gamepad stick signs:
         // forward = -left_y (up on the stick is negative in FTC),
         // strafe  = -left_x (left on the stick -> +Y left in Pedro),
         // turn    = -right_x (right on the stick -> clockwise / -heading).
-        double forward = -gamepad1.left_stick_y;
-        double strafe = -gamepad1.left_stick_x;
-        double turn = -gamepad1.right_stick_x;
+        double forward = -driverPad.left_stick_y;
+        double strafe = -driverPad.left_stick_x;
+        double turn = -driverPad.right_stick_x;
 
         // Adjust speed multiplier with D-pad Up (+10%) and D-pad Down (-10%).
-        if (speedUpToggle.update(gamepad1.dpad_up)) {
+        if (speedUpToggle.update(driverPad.dpad_up)) {
             speedMultiplier = Math.min(
                     RobotConstants.Drive.MAX_SPEED_MULTIPLIER,
                     speedMultiplier + RobotConstants.Drive.SPEED_STEP
             );
         }
-        if (speedDownToggle.update(gamepad1.dpad_down)) {
+        if (speedDownToggle.update(driverPad.dpad_down)) {
             speedMultiplier = Math.max(
                     RobotConstants.Drive.MIN_SPEED_MULTIPLIER,
                     speedMultiplier - RobotConstants.Drive.SPEED_STEP
@@ -457,7 +521,7 @@ public class MainTeleOp extends OpMode {
         // ---- Chassis align to the hive (Gamepad 1 Triangle toggles) ----
         // The left stick still drives while aligning; the turn stick hands control back.
         // Checked here, before speed scaling, like the cancel above.
-        if (alignToggle.update(gamepad1.triangle)) {
+        if (alignToggle.update(driverPad.triangle)) {
             if (aligning) {
                 stopAlign();
             } else {
@@ -468,7 +532,7 @@ public class MainTeleOp extends OpMode {
             stopAlign();
         }
 
-        boolean slowMode = gamepad1.left_bumper;
+        boolean slowMode = driverPad.left_bumper;
         double activeSpeed = slowMode ? RobotConstants.Drive.SLOW_MODE_MULTIPLIER : speedMultiplier;
         forward *= activeSpeed;
         strafe *= activeSpeed;
@@ -477,7 +541,7 @@ public class MainTeleOp extends OpMode {
         // Share (labeled Create on a PS5 controller) resets the Pinpoint pose to the
         // requested known position.
         // Cancel automation first so it cannot immediately drive away from the reset pose.
-        if (backToggle.update(gamepad1.share)) {
+        if (backToggle.update(driverPad.share)) {
             stopAlign();
             drivingToPose = false;
             follower.setPose(new Pose(1.5, 67.5, Math.toRadians(0.0)));
@@ -488,23 +552,23 @@ public class MainTeleOp extends OpMode {
         // ---- Optional drive-to-pose (each button needs its OWN edge detector) ----
         // A spot with its own RPM in ShotSpots also switches the flywheels to it.
         // Gamepad 1 D-pad Left/Right: drive to the top/bottom angle-shot pose.
-        if (topAngleShootToggle.update(gamepad1.dpad_left)) {
+        if (topAngleShootToggle.update(driverPad.dpad_left)) {
             stopAlign();
             startDriveToShot(ShotSpot.TOP_ANGLE_SHOOT);
         }
-        if (bottomAngleShootToggle.update(gamepad1.dpad_right)) {
+        if (bottomAngleShootToggle.update(driverPad.dpad_right)) {
             stopAlign();
             startDriveToShot(ShotSpot.BOTTOM_ANGLE_SHOOT);
         }
 
         // Gamepad 1 Square: drive to the bottom shooting spot.
-        if (homeToggle.update(gamepad1.square)) {
+        if (homeToggle.update(driverPad.square)) {
             stopAlign();
             startDriveToShot(ShotSpot.BOTTOM_SHOOT);
         }
 
         // Gamepad 1 Circle: drive to the opposite start pose.
-        if (opposeToggle.update(gamepad1.circle)) {
+        if (opposeToggle.update(driverPad.circle)) {
             stopAlign();
             startDriveToShot(ShotSpot.OPPOSE_POSE);
         }
@@ -525,10 +589,10 @@ public class MainTeleOp extends OpMode {
 
         // ---- Flower ramp servo (Gamepad 1 Cross toggles, R2 hold twitches) ----
         if (servo != null) {
-            if (servoToggle.update(gamepad1.cross)) {
+            if (servoToggle.update(driverPad.cross)) {
                 servoAtPositionB = !servoAtPositionB;
             }
-            if (gamepad1.right_trigger > RobotConstants.Intake.TRIGGER_DEADZONE) {
+            if (driverPad.right_trigger > RobotConstants.Intake.TRIGGER_DEADZONE) {
                 twitchFlower();
             } else {
                 flowerTwitching = false;
@@ -542,7 +606,7 @@ public class MainTeleOp extends OpMode {
         // ---- Shoot balls (Gamepad 2 R1, the right bumper) ----
         // Repeat the sequence while held. Face buttons and L2 are ignored while
         // shooting, and releasing R1 cancels the sequence and stops the feed.
-        boolean shootPressed = gamepad2.right_bumper;
+        boolean shootPressed = operatorPad.right_bumper;
         boolean shooting = isShootActive();
         if (shootPressed && !shooting) {
             activeShoot = com.pedropathing.ivy.groups.Groups.loop(shootBalls());
@@ -576,7 +640,7 @@ public class MainTeleOp extends OpMode {
         }
         if (!shooting) {
             updateIntakeFromGamepad();
-            outtake.setGateOpen(gamepad2.left_trigger > RobotConstants.Intake.TRIGGER_DEADZONE);
+            outtake.setGateOpen(operatorPad.left_trigger > RobotConstants.Intake.TRIGGER_DEADZONE);
         }
 
         // ---- Turret target / override selection ----
@@ -781,17 +845,17 @@ public class MainTeleOp extends OpMode {
      * Square hold = transfer, Circle hold = reverse transfer.
      */
     private void updateIntakeFromGamepad() {
-        if (gamepad2.triangle) {
+        if (operatorPad.triangle) {
             intake.reverse();
-        } else if (gamepad2.cross) {
+        } else if (operatorPad.cross) {
             intake.intake();
         } else {
             intake.stopIntake();
         }
 
-        if (gamepad2.square) {
+        if (operatorPad.square) {
             intake.transfer();
-        } else if (gamepad2.circle) {
+        } else if (operatorPad.circle) {
             intake.reverseTransfer();
         } else {
             intake.stopTransfer();
@@ -862,6 +926,8 @@ public class MainTeleOp extends OpMode {
     private void updateAimedRumble() {
         if (turret.isAimedAtTarget()) {
             if (!aimedRumbleDone) {
+                // The real controllers, not driverPad / operatorPad: in SoloTeleOp those
+                // two are made up and cannot vibrate.
                 gamepad1.rumble(AIMED_RUMBLE_MS);
                 gamepad2.rumble(AIMED_RUMBLE_MS);
                 aimedRumbleDone = true;
@@ -905,18 +971,19 @@ public class MainTeleOp extends OpMode {
     private void updateTurretFromGamepad() {
         // Read both edges every loop, even while jogging, so a button held through a jog
         // does not fire later by itself.
-        boolean forwardPressed = turretForwardToggle.update(gamepad2.dpad_up);
-        boolean hivePressed = turretHiveToggle.update(gamepad2.dpad_down);
+        boolean forwardPressed = turretForwardToggle.update(operatorPad.dpad_up);
+        boolean hivePressed = turretHiveToggle.update(operatorPad.dpad_down);
 
         // The operator's turret buttons win over chassis align: from now on it must not
         // hand the turret back to its old mode.
-        if (gamepad2.dpad_up || gamepad2.dpad_down || gamepad2.dpad_left || gamepad2.dpad_right) {
+        if (operatorPad.dpad_up || operatorPad.dpad_down
+                || operatorPad.dpad_left || operatorPad.dpad_right) {
             turretHeldByAlign = false;
         }
 
         // Manual move: held buttons, not edges. Left = +power (counterclockwise).
-        boolean jogLeft = gamepad2.dpad_left;
-        boolean jogRight = gamepad2.dpad_right;
+        boolean jogLeft = operatorPad.dpad_left;
+        boolean jogRight = operatorPad.dpad_right;
         if (jogLeft != jogRight) {
             turret.jog(jogLeft ? RobotConstants.Turret.JOG_POWER : -RobotConstants.Turret.JOG_POWER);
             turretJogging = true;
@@ -953,6 +1020,7 @@ public class MainTeleOp extends OpMode {
         // Turret first: its state, warnings and angles must be visible without
         // scrolling the Driver Station, because they show why it is or is not aiming.
         if (turret != null) {
+            addTurretButtonNote();
             turret.addTelemetry(telemetry);
             telemetry.addData("Turret target (in)", "(%.1f, %.1f), %.1f in away",
                     turret.getTargetX(), turret.getTargetY(), turret.getDistanceToTarget(pose));
@@ -966,7 +1034,7 @@ public class MainTeleOp extends OpMode {
                     chassisAligner.getErrorDegrees(),
                     chassisAligner.isAligned() ? " (ALIGNED)" : "");
         } else {
-            telemetry.addData("Chassis align", "OFF (G1 Triangle)");
+            telemetry.addData("Chassis align", "OFF (" + alignButtonName() + ")");
         }
         // Shown even while align is off, so a spot's calculated heading can be read.
         ChassisAlignTable.addTelemetry(telemetry, pose, aligning
@@ -1015,8 +1083,7 @@ public class MainTeleOp extends OpMode {
                 : flowerTwitching
                 ? "TWITCHING"
                 : (servoAtPositionB ? "POSITION_B" : "POSITION_A"));
-        telemetry.addData("Gamepad 2", gamepad2.getGamepadId() == Gamepad.ID_UNASSOCIATED
-                ? "NOT CONNECTED (press Options+Circle on it)" : "connected");
+        addGamepadStatus();
         telemetry.addData("Drive to pose", drivingToPose ? "FOLLOWING" : "OFF");
         telemetry.addData("Loop (ms)", loopMs);
         telemetry.update();

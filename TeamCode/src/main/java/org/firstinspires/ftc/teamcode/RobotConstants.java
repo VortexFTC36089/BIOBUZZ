@@ -64,6 +64,9 @@ public final class RobotConstants {
         /** Name of {@link MainTeleOp} on the Driver Station. */
         public static final String MAIN_TELEOP = "Main TeleOp";
 
+        /** Name of {@link SoloTeleOp}: Main TeleOp with both gamepads' jobs on one controller. */
+        public static final String SOLO_TELEOP = "Solo TeleOp";
+
         /**
          * The TeleOp the Driver Station switches to by itself when an autonomous ends.
          * CHANGE THIS ONE LINE to send both autonomous programs to a different TeleOp.
