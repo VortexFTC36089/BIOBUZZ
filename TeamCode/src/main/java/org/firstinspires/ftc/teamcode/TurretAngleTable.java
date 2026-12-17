@@ -24,7 +24,11 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
  * turns or drives; the robot does not have to be at the heading it was tuned at.
  *
  * <ul>
- *    <li>Only the 3 spots on the aimed side of the field are used.</li>
+ *    <li>Only the spots on the aimed side of the field are used: the 3 points below plus the
+ *        measured spots A to H of {@link ShooterSettings} that have a TURRET direction (field
+ *        degrees, from the measurement sheet; edit them in {@code ShooterSettings.java}).
+ *        The bottom spots are also used on the top half, mirrored (see
+ *        {@link #TOP_MIRROR_SIGN}).</li>
  *    <li>On a tuned spot, the turret goes to exactly the angle tuned there.</li>
  *    <li>Between spots the corrections are blended, nearer spots counting more. The blend
  *        never goes beyond the smallest or largest tuned correction.</li>
@@ -59,6 +63,16 @@ public final class TurretAngleTable {
     /** True makes a TRACKING turret hold {@link #TUNING_ANGLE_DEG} everywhere. */
     @Sorter(sort = 1) public static boolean TUNING_MODE = false;
     @Sorter(sort = 2) public static double TUNING_ANGLE_DEG = 0;
+
+    /**
+     * The field is a mirror image across the middle line (Y = 72), so the measured spots of
+     * {@link ShooterSettings} on the bottom half are also used on the top half, at the mirrored
+     * place (same X, Y = 144 - Y, heading mirrored). This is how much of each bottom correction
+     * the top half gets: 1 = the same correction in turret degrees (right if the bottom error
+     * comes from the robot, e.g. the turret zero), -1 = the opposite sign (right if it comes
+     * from the field, e.g. a hive position), 0 = none. Test it live in Panels.
+     */
+    @Sorter(sort = 3) public static double TOP_MIRROR_SIGN = 1;
 
     // ---- Tuned spots. X and Y are Pedro field inches. ----
     // A point is ignored until its TUNED is true (0 degrees is a real angle).
@@ -160,20 +174,88 @@ public final class TurretAngleTable {
         return Double.isNaN(result) || Double.isInfinite(result) ? 0.0 : result;
     }
 
-    /** The tuned spots of one half as {x, y, heading, angle}; null where not tuned. */
+    /**
+     * The tuned spots of one half as {x, y, heading, angle}; null where not tuned. These are
+     * the 3 points of this file plus the measured spots of {@link ShooterSettings} that have a
+     * TURRET direction and lie on this half.
+     */
     private static double[][] points(boolean top) {
-        if (top) {
-            return new double[][] {
-                    point(TOP1_TUNED, TOP1_X, TOP1_Y, TOP1_HEADING_DEG, TOP1_ANGLE_DEG),
-                    point(TOP2_TUNED, TOP2_X, TOP2_Y, TOP2_HEADING_DEG, TOP2_ANGLE_DEG),
-                    point(TOP3_TUNED, TOP3_X, TOP3_Y, TOP3_HEADING_DEG, TOP3_ANGLE_DEG),
-            };
-        }
-        return new double[][] {
-                point(BOTTOM1_TUNED, BOTTOM1_X, BOTTOM1_Y, BOTTOM1_HEADING_DEG, BOTTOM1_ANGLE_DEG),
-                point(BOTTOM2_TUNED, BOTTOM2_X, BOTTOM2_Y, BOTTOM2_HEADING_DEG, BOTTOM2_ANGLE_DEG),
-                point(BOTTOM3_TUNED, BOTTOM3_X, BOTTOM3_Y, BOTTOM3_HEADING_DEG, BOTTOM3_ANGLE_DEG),
+        double[][] own = top
+                ? new double[][] {
+                        point(TOP1_TUNED, TOP1_X, TOP1_Y, TOP1_HEADING_DEG, TOP1_ANGLE_DEG),
+                        point(TOP2_TUNED, TOP2_X, TOP2_Y, TOP2_HEADING_DEG, TOP2_ANGLE_DEG),
+                        point(TOP3_TUNED, TOP3_X, TOP3_Y, TOP3_HEADING_DEG, TOP3_ANGLE_DEG),
+                }
+                : new double[][] {
+                        point(BOTTOM1_TUNED, BOTTOM1_X, BOTTOM1_Y, BOTTOM1_HEADING_DEG, BOTTOM1_ANGLE_DEG),
+                        point(BOTTOM2_TUNED, BOTTOM2_X, BOTTOM2_Y, BOTTOM2_HEADING_DEG, BOTTOM2_ANGLE_DEG),
+                        point(BOTTOM3_TUNED, BOTTOM3_X, BOTTOM3_Y, BOTTOM3_HEADING_DEG, BOTTOM3_ANGLE_DEG),
+                };
+        double[][] spots = {
+                spot(top, ShooterSettings.A_X, ShooterSettings.A_Y, ShooterSettings.A_HEADING, ShooterSettings.A_TURRET),
+                spot(top, ShooterSettings.B_X, ShooterSettings.B_Y, ShooterSettings.B_HEADING, ShooterSettings.B_TURRET),
+                spot(top, ShooterSettings.C_X, ShooterSettings.C_Y, ShooterSettings.C_HEADING, ShooterSettings.C_TURRET),
+                spot(top, ShooterSettings.D_X, ShooterSettings.D_Y, ShooterSettings.D_HEADING, ShooterSettings.D_TURRET),
+                spot(top, ShooterSettings.E_X, ShooterSettings.E_Y, ShooterSettings.E_HEADING, ShooterSettings.E_TURRET),
+                spot(top, ShooterSettings.F_X, ShooterSettings.F_Y, ShooterSettings.F_HEADING, ShooterSettings.F_TURRET),
+                spot(top, ShooterSettings.G_X, ShooterSettings.G_Y, ShooterSettings.G_HEADING, ShooterSettings.G_TURRET),
+                spot(top, ShooterSettings.H_X, ShooterSettings.H_Y, ShooterSettings.H_HEADING, ShooterSettings.H_TURRET),
         };
+        double[][] mirrored = !top ? new double[0][] : new double[][] {
+                mirroredSpot(ShooterSettings.A_X, ShooterSettings.A_Y, ShooterSettings.A_HEADING, ShooterSettings.A_TURRET),
+                mirroredSpot(ShooterSettings.B_X, ShooterSettings.B_Y, ShooterSettings.B_HEADING, ShooterSettings.B_TURRET),
+                mirroredSpot(ShooterSettings.C_X, ShooterSettings.C_Y, ShooterSettings.C_HEADING, ShooterSettings.C_TURRET),
+                mirroredSpot(ShooterSettings.D_X, ShooterSettings.D_Y, ShooterSettings.D_HEADING, ShooterSettings.D_TURRET),
+                mirroredSpot(ShooterSettings.E_X, ShooterSettings.E_Y, ShooterSettings.E_HEADING, ShooterSettings.E_TURRET),
+                mirroredSpot(ShooterSettings.F_X, ShooterSettings.F_Y, ShooterSettings.F_HEADING, ShooterSettings.F_TURRET),
+                mirroredSpot(ShooterSettings.G_X, ShooterSettings.G_Y, ShooterSettings.G_HEADING, ShooterSettings.G_TURRET),
+                mirroredSpot(ShooterSettings.H_X, ShooterSettings.H_Y, ShooterSettings.H_HEADING, ShooterSettings.H_TURRET),
+        };
+        double[][] all = new double[own.length + spots.length + mirrored.length][];
+        System.arraycopy(own, 0, all, 0, own.length);
+        System.arraycopy(spots, 0, all, own.length, spots.length);
+        System.arraycopy(mirrored, 0, all, own.length + spots.length, mirrored.length);
+        return all;
+    }
+
+    /**
+     * A bottom-half spot of {@link ShooterSettings} mirrored to the top half, as
+     * {x, y, heading, turret angle}, or null when it has no TURRET value, lies on the top half
+     * or {@link #TOP_MIRROR_SIGN} is 0. The top angle is the angle calculated at the mirrored
+     * place plus the bottom spot's correction times {@link #TOP_MIRROR_SIGN}.
+     */
+    private static double[] mirroredSpot(double x, double y, double headingDegrees,
+                                         double fieldDegrees) {
+        double sideY = RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
+        if (TOP_MIRROR_SIGN == 0 || Double.isNaN(fieldDegrees) || y >= sideY) {
+            return null;
+        }
+        double tunedAngle = AngleUnit.normalizeDegrees(fieldDegrees - headingDegrees);
+        double bottomCalculated = Math.toDegrees(
+                calculatedAngle(x, y, Math.toRadians(headingDegrees), false));
+        double correction = AngleUnit.normalizeDegrees(tunedAngle - bottomCalculated)
+                * TOP_MIRROR_SIGN;
+
+        double mirroredY = 2.0 * sideY - y;
+        double mirroredHeading = AngleUnit.normalizeDegrees(-headingDegrees);
+        double topCalculated = Math.toDegrees(
+                calculatedAngle(x, mirroredY, Math.toRadians(mirroredHeading), true));
+        return new double[] {x, mirroredY, mirroredHeading,
+                AngleUnit.normalizeDegrees(topCalculated + correction)};
+    }
+
+    /**
+     * A measured spot of {@link ShooterSettings} as {x, y, heading, turret angle on the robot},
+     * or null when it has no TURRET value or lies on the other half of the field. The sheet
+     * gives the direction in field degrees; the turret angle is that minus the heading.
+     */
+    private static double[] spot(boolean top, double x, double y, double headingDegrees,
+                                 double fieldDegrees) {
+        if (Double.isNaN(fieldDegrees) || (y >= RobotConstants.Turret.SIDE_SWITCH_Y_INCHES) != top) {
+            return null;
+        }
+        return new double[] {x, y, headingDegrees,
+                AngleUnit.normalizeDegrees(fieldDegrees - headingDegrees)};
     }
 
     private static double[] point(boolean tuned, double x, double y,
@@ -218,7 +300,7 @@ public final class TurretAngleTable {
         } else if (!ENABLED) {
             telemetry.addData("Turret table", "OFF (calculated %.1f deg)", calculated);
         } else {
-            telemetry.addData("Turret table", "%s: calculated %.1f %+.1f correction (%d of 3 points)",
+            telemetry.addData("Turret table", "%s: calculated %.1f %+.1f correction (%d tuned points)",
                     top ? "TOP" : "BOTTOM", calculated, correctionDegrees(pose, top), tuned);
         }
     }

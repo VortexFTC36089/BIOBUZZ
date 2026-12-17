@@ -208,3 +208,21 @@ Positions tuned under the old offset were moved so the robot goes to the same ph
 ## One file for shooting values (2026-12-14)
 
 `ShooterSettings.java` now holds every RPM and P value. `ShooterRPMTable`, `OuttakeControllerConfig` and `RobotConstants` start from it, so Panels looks as before. No value changed.
+
+## Turret angles for spots A to E (2026-12-16)
+
+`ShooterSettings.java` now has a `TURRET` value for each measured spot, taken from the "Turret angle" column of the measurement sheet (bottom side, heading 90): A 92, B 63, C 46, D 120, E 153. It is a field direction in degrees (turret angle plus robot heading). `NOT_MEASURED` means no value.
+
+`TurretAngleTable` adds these spots to its own 3 points per half. For each spot the correction is the sheet direction minus the heading, minus the angle the code calculates there (about +4, +3, 0, +2, +5 degrees). Between spots the corrections are blended, nearer spots counting more; a spot is used only for its own half of the field (Y of 72 or more = top). The top half has no measured spots yet, so it uses the calculated angle only. **Not run on the robot.**
+
+To switch it off: set `TurretAngleTable.ENABLED` to false, or set the `TURRET` values to `NOT_MEASURED`.
+
+## Start position 8.5, 8 (2026-12-16)
+
+TeleOp default start (`Field.START_POSE`), `2_Tip_Auto` (`TestAutoPoints.START_X`), `Auto_Bottom` (`MainAuto`) and `Auto_2_Tip_H` start at X 8.5, Y 8, heading 90 (was 56, 8, 90). `SecondAuto` (top side, 45, 148, 270) was not changed.
+
+`2_Tip_Auto`: the line to `POINT1` started at `start` although the robot is at the shooting spot by then. With the start 50 in away that would have sent the robot back to the start first, so it now starts at the shooting spot. **Not run on the robot.**
+
+## Bottom turret values also on the top half (2026-12-16)
+
+The field is a mirror image across Y = 72 (hive targets 59.25, 53 and 59.25, 91), so `TurretAngleTable` now also uses the measured bottom spots A to E on the top half, at the mirrored place (same X, Y = 144 - Y, heading mirrored, e.g. A: 58, 129, 270). Each gets the same correction in turret degrees as its bottom spot (about +4, +3, 0, +2, +5). `TurretAngleTable.TOP_MIRROR_SIGN` (Panels, live) sets it: 1 = same correction, -1 = opposite sign, 0 = off. RPM needed no change: it depends only on the distance to the hive, which is the same at mirrored spots. **Top side not run on the robot.** If the top misses to one side by about the correction, try -1.

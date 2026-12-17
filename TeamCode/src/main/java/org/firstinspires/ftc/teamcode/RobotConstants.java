@@ -842,7 +842,7 @@ public final class RobotConstants {
     public static final class Field {
         // TODO(team): replace with measured field poses after localization is tuned
         public static final Pose HOME_POSE = new Pose(0.0, 0.0, Math.toRadians(0.0));
-        public static final Pose START_POSE = new Pose(56, 8, Math.toRadians(90.0));
+        public static final Pose START_POSE = new Pose(8.5, 8, Math.toRadians(90.0));
         public static final Pose OPPOSE_POSE = new Pose(65, 131, Math.toRadians(270.0));
         /** Shooting spot in the bottom half; Main TeleOp drives here with Gamepad 1 Square. */
         public static final Pose BOTTOM_SHOOT = new Pose(58, 14, Math.toRadians(90.0));
@@ -882,7 +882,7 @@ public final class RobotConstants {
         // one too, or it is listed at the bottom.
 
         // ---- Start pose (the pose the follower and the turret start from) ----
-        @Sorter(sort = 0) public static double START_X = 56;
+        @Sorter(sort = 0) public static double START_X = 8.5;
         @Sorter(sort = 1) public static double START_Y = 8;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 

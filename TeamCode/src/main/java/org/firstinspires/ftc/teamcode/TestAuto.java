@@ -157,7 +157,7 @@ public class TestAuto extends LinearOpMode {
                 runIntakeAndTransfer(),
                 // Starts from the shooting spot, where the robot is now.
                 // Slowed. Pedro applies the limit only while it follows this one path.
-                follow(follower, Paths.line(start, point1).linear(start, point1)),
+                follow(follower, Paths.line(shootSpot, point1).linear(shootSpot, point1)),
                 // Slowed. Pedro applies the limit only while it follows this one path.
                 follow(follower, Paths.curve(point1, point2Control1, point2).constant(point2)
                         .with(Constants.foresightConfig.maxPathSpeed.at(Range.clip(

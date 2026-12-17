@@ -16,16 +16,24 @@ public final class ShooterSettings {
     // that scores there. P is how hard the motors push back to that speed (volts per RPM of
     // error, both wheels). The robot blends between spots by its distance to the hive.
     // An RPM or P of 0 means "not measured" and is ignored.
+    //
+    // TURRET is the direction the turret pointed when the balls scored, in field degrees (the
+    // "Turret angle" column of the measurement sheet). It equals the turret angle on the robot
+    // plus the robot heading. The code works out the same direction from the pose; the
+    // difference is the correction that TurretAngleTable applies at and near this spot. A spot
+    // on the robot's own half of the field is used for that half only (Y of 72 or more = top).
+    // NOT_MEASURED means no turret correction from this spot.
     // ------------------------------------------------------------------------------------------
-    public static final double A_X = 58, A_Y = 15, A_HEADING = 90, A_RPM = 1922, A_P = 0.02;
-    public static final double B_X = 34, B_Y = 14, B_HEADING = 90, B_RPM = 1815, B_P = 0.02;
-    public static final double C_X = 15, C_Y = 12, C_HEADING = 90, C_RPM = 1824, C_P = 0.02;
-    public static final double D_X = 83, D_Y = 12, D_HEADING = 90, D_RPM = 1862, D_P = 0.02;
-    public static final double E_X = 128, E_Y = 15, E_HEADING = 90, E_RPM = 1890, E_P = 0.02;
+    public static final double NOT_MEASURED = Double.NaN;
+    public static final double A_X = 58, A_Y = 15, A_HEADING = 90, A_RPM = 1922, A_P = 0.02, A_TURRET = 92;
+    public static final double B_X = 34, B_Y = 14, B_HEADING = 90, B_RPM = 1815, B_P = 0.02, B_TURRET = 63;
+    public static final double C_X = 15, C_Y = 12, C_HEADING = 90, C_RPM = 1824, C_P = 0.02, C_TURRET = 46;
+    public static final double D_X = 83, D_Y = 12, D_HEADING = 90, D_RPM = 1862, D_P = 0.02, D_TURRET = 120;
+    public static final double E_X = 128, E_Y = 15, E_HEADING = 90, E_RPM = 1890, E_P = 0.02, E_TURRET = 153;
     // Spares for new spots.
-    public static final double F_X = 0, F_Y = 0, F_HEADING = 0, F_RPM = 0, F_P = 0;
-    public static final double G_X = 0, G_Y = 0, G_HEADING = 0, G_RPM = 0, G_P = 0;
-    public static final double H_X = 0, H_Y = 0, H_HEADING = 0, H_RPM = 0, H_P = 0;
+    public static final double F_X = 0, F_Y = 0, F_HEADING = 0, F_RPM = 0, F_P = 0, F_TURRET = NOT_MEASURED;
+    public static final double G_X = 0, G_Y = 0, G_HEADING = 0, G_RPM = 0, G_P = 0, G_TURRET = NOT_MEASURED;
+    public static final double H_X = 0, H_Y = 0, H_HEADING = 0, H_RPM = 0, H_P = 0, H_TURRET = NOT_MEASURED;
 
     // ------------------------------------------------------------------------------------------
     // LIMITS AND BACKUP
