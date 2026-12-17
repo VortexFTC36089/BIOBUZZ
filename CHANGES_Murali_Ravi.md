@@ -230,3 +230,7 @@ The field is a mirror image across Y = 72 (hive targets 59.25, 53 and 59.25, 91)
 ## Start position 57, 8 (2026-12-16)
 
 The start is now X 57, Y 8, heading 90 (was 8.5, 8) in TeleOp `Field.START_POSE`, `2_Tip_Auto` `TestAutoPoints.START_X`, `MainAuto` and `Auto_2_Tip_H`. `SecondAuto` is unchanged.
+
+## Start position 56, 8 (2026-12-16)
+
+The start is X 56, Y 8, heading 90 again (was 57, 8) in TeleOp `Field.START_POSE`, `2_Tip_Auto` `TestAutoPoints.START_X`, `MainAuto` and `Auto_2_Tip_H`. `SecondAuto` is unchanged.
