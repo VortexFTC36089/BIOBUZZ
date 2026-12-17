@@ -25,11 +25,11 @@ public final class ShooterSettings {
     // NOT_MEASURED means no turret correction from this spot.
     // ------------------------------------------------------------------------------------------
     public static final double NOT_MEASURED = Double.NaN;
-    public static final double A_X = 58, A_Y = 15, A_HEADING = 90, A_RPM = 1645, A_P = 0.025, A_TURRET = 92;
-    public static final double B_X = 34, B_Y = 14, B_HEADING = 90, B_RPM = 1635, B_P = 0.024, B_TURRET = 52.6;
-    public static final double C_X = 15, C_Y = 12, C_HEADING = 90, C_RPM = 1650, C_P = 0.024, C_TURRET = 48;
-    public static final double D_X = 83, D_Y = 12, D_HEADING = 90, D_RPM = 1635, D_P = 0.024, D_TURRET = 118;
-    public static final double E_X = 128, E_Y = 15, E_HEADING = 90, E_RPM = 1750, E_P = 0.024, E_TURRET = 150;
+    public static final double A_X = 58, A_Y = 15, A_HEADING = 90, A_RPM = 1645, A_P = 0.0245, A_TURRET = 92;
+    public static final double B_X = 34, B_Y = 14, B_HEADING = 90, B_RPM = 1635, B_P = 0.0245, B_TURRET = 52.6;
+    public static final double C_X = 15, C_Y = 12, C_HEADING = 90, C_RPM = 1650, C_P = 0.0245, C_TURRET = 48;
+    public static final double D_X = 83, D_Y = 12, D_HEADING = 90, D_RPM = 1635, D_P = 0.0245, D_TURRET = 118;
+    public static final double E_X = 128, E_Y = 15, E_HEADING = 90, E_RPM = 1750, E_P = 0.0245, E_TURRET = 150;
     // Spares for new spots.
     public static final double F_X = 0, F_Y = 0, F_HEADING = 0, F_RPM = 0, F_P = 0, F_TURRET = NOT_MEASURED;
     public static final double G_X = 0, G_Y = 0, G_HEADING = 0, G_RPM = 0, G_P = 0, G_TURRET = NOT_MEASURED;
@@ -39,7 +39,7 @@ public final class ShooterSettings {
     // LIMITS AND BACKUP
     // ------------------------------------------------------------------------------------------
     /** The spots above never ask for less or more than this. */
-    public static final double MIN_RPM = 1000, MAX_RPM = 3000;
+    public static final double MIN_RPM = 1635, MAX_RPM = 3000;
     /** Used only if the spots cannot give a speed. */
     public static final double BACKUP_RPM = 1850;
     /** Second speed in the flywheel tuning OpMode. */
