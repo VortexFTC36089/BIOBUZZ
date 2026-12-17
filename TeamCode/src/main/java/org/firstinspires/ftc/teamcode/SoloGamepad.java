@@ -19,9 +19,9 @@ import com.qualcomm.robotcore.hardware.Gamepad;
  *   <li>Left stick = drive, right stick = turn, Share = reset pose</li>
  *   <li>Dpad Up / Down = speed + / -</li>
  *   <li>Dpad Left / Right = drive to the top / bottom angle shot</li>
- *   <li>Triangle (Y) = drive to the top spot, Cross (A) = drive to the bottom shooting spot</li>
- *   <li>Square (X) hold = intake, L1 hold = outtake (the intake backwards)</li>
- *   <li>Circle (B) hold, or L2 hold = transfer</li>
+ *   <li>Triangle (Y) = drive to the top spot, Circle (B) = drive to the bottom shooting spot</li>
+ *   <li>Cross (A) hold = intake, L1 hold = outtake (the intake backwards)</li>
+ *   <li>Square (X) hold, or L2 hold = transfer</li>
  *   <li>R2 hold = shoot balls</li>
  *   <li>R1 hold = slow mode</li>
  * </ul>
@@ -95,7 +95,6 @@ public class SoloGamepad {
         driver.right_stick_x = pad.right_stick_x;     // right stick: turn
         driver.share = pad.share;                     // Share: reset pose
         driver.left_bumper = pad.right_bumper;        // R1: slow mode
-        operator.cross = pad.square;                  // Square (X): intake
         operator.triangle = pad.left_bumper;          // L1: outtake (the intake backwards)
 
         // ---- Two jobs each: normal() is the plain press, shifted() is with the touchpad ----
@@ -103,17 +102,22 @@ public class SoloGamepad {
         driver.circle = triangle.normal();            // Triangle (Y): drive to the top spot
         driver.triangle = triangle.shifted();         // + touchpad: align chassis to the hive
 
-        // Options + Cross is how the Driver Station makes this controller gamepad 1. That
-        // Cross press must not send the robot driving, so it is ignored.
-        cross.update(pad.cross, shift, pad.options);
-        driver.square = cross.normal();               // Cross (A): drive to the bottom shooting spot
+        // Options + Cross and Options + Circle are how the Driver Station makes a controller
+        // gamepad 1 or gamepad 2. Those presses must not run anything, above all not the
+        // drive on Circle, so a Cross or Circle press that starts with Options held is ignored.
+        boolean pairing = pad.options;
+
+        circle.update(pad.circle, shift, pairing);
+        driver.square = circle.normal();              // Circle (B): drive to the bottom shooting spot
+        operator.circle = circle.shifted();           // + touchpad: reverse transfer
+
+        cross.update(pad.cross, shift, pairing);
+        operator.cross = cross.normal();              // Cross (A): intake
         driver.cross = cross.shifted();               // + touchpad: flower servo A/B
 
-        circle.update(pad.circle, shift);
         leftTrigger.update(leftTriggerHeld, shift);
-        // Circle (B) or L2: transfer
-        operator.square = circle.normal() || leftTrigger.normal();
-        operator.circle = circle.shifted();           // + touchpad, Circle: reverse transfer
+        // Square (X) or L2: transfer. Square has no touchpad job, so it always transfers.
+        operator.square = pad.square || leftTrigger.normal();
         // + touchpad, L2: open the gate
         operator.left_trigger = leftTrigger.shifted() ? pad.left_trigger : 0f;
 
@@ -143,8 +147,8 @@ public class SoloGamepad {
      * One real button that has a normal job and a job with the touchpad held.
      *
      * <p>The job is picked at the moment the button goes down and kept until it is let
-     * go. Without that, pressing the touchpad while holding Circle for transfer would
-     * turn the transfer backwards in the middle of the hold.
+     * go. Without that, pressing the touchpad while holding Cross for intake would stop
+     * the intake and flip the flower servo in the middle of the hold.
      */
     private static final class TwoJobButton {
 

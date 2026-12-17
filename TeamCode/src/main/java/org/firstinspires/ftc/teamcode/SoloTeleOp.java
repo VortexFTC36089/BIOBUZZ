@@ -39,11 +39,11 @@ public class SoloTeleOp extends MainTeleOp {
         telemetry.addLine("LX/LY drive, RX turn (robot-centric)  |  Share = reset pose");
         telemetry.addLine("Dpad Up/Down = speed +/-  |  R1 hold = slow");
         telemetry.addLine("Triangle (Y) = drive to top spot (opposite pose)"
-                + "  |  Cross (A) = drive to bottom shooting spot");
+                + "  |  Circle (B) = drive to bottom shooting spot");
         telemetry.addLine("Dpad Left = drive to top angle shot  |  Dpad Right = bottom angle shot"
                 + "  |  any stick cancels");
-        telemetry.addLine("Square (X) hold = intake  |  L1 hold = outtake (intake backwards)");
-        telemetry.addLine("Circle (B) hold or L2 hold = transfer  |  R2 hold = shoot balls");
+        telemetry.addLine("Cross (A) hold = intake  |  L1 hold = outtake (intake backwards)");
+        telemetry.addLine("Square (X) hold or L2 hold = transfer  |  R2 hold = shoot balls");
         telemetry.addLine("OTHER JOBS: hold the TOUCHPAD down, then press:");
         telemetry.addLine("  Triangle = align chassis to the hive on/off (turn stick cancels)"
                 + (flowerServo ? "  |  Cross = servo A/B  |  R2 hold = twitch flower" : ""));

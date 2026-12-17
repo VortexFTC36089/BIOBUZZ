@@ -159,15 +159,15 @@ FTC has no third gamepad (an OpMode only gets `gamepad1` and `gamepad2`), so `So
 | Dpad Up / Down | Drive speed +10% / -10% |
 | Dpad Left / Right | Drive to the top / bottom angle shot (`Field.TOP_ANGLE_SHOOT` / `BOTTOM_ANGLE_SHOOT`) |
 | Triangle (Y) | Drive to the top spot `Field.OPPOSE_POSE` (gamepad 1 Circle in Main TeleOp) |
-| Cross (A) | Drive to the bottom shooting spot `Field.BOTTOM_SHOOT` (gamepad 1 Square in Main TeleOp) |
-| Square (X), hold | Intake |
+| Circle (B) | Drive to the bottom shooting spot `Field.BOTTOM_SHOOT` (gamepad 1 Square in Main TeleOp) |
+| Cross (A), hold | Intake |
 | L1 (left bumper), hold | Outtake: the intake backwards |
-| Circle (B) or L2 (left trigger), hold | Transfer |
+| Square (X) or L2 (left trigger), hold | Transfer |
 | R2 (right trigger), hold | Shoot balls: the automatic sequence that is on gamepad 2 R1 in Main TeleOp |
 | R1 (right bumper), hold | Slow mode |
 | Share (Create) | Reset the pose to (1.5, 67.5, 0°) |
 
-Triangle, Cross and Dpad Left / Right make the robot drive by itself on one press. Moving a stick cancels.
+Triangle, Circle and Dpad Left / Right make the robot drive by itself on one press. Moving a stick cancels.
 
 The other Main TeleOp jobs are still there: **hold the touchpad down**, then press the button the job has in Main TeleOp.
 
@@ -181,11 +181,11 @@ The other Main TeleOp jobs are still there: **hold the touchpad down**, then pre
 | Dpad Up / Down | Turret straight ahead / track the hive |
 | Dpad Left / Right (hold) | Move the turret left / right by hand |
 
-A press keeps the job it started with until the button is let go, so pressing or releasing the touchpad in the middle of a hold changes nothing. To feed by hand, hold Circle first, then hold the touchpad and pull L2.
+A press keeps the job it started with until the button is let go, so pressing or releasing the touchpad in the middle of a hold changes nothing. Square has no touchpad job, so it always transfers: to feed by hand, hold Square, hold the touchpad and pull L2.
 
 The turret lines on the driving screen name the Main TeleOp buttons ("Dpad Left/Right moves it"). In Solo TeleOp those need the touchpad; Dpad Left / Right alone drive the robot.
 
-A Cross press that starts while Options is held is ignored, so pairing the controller (Options + Cross) while Solo TeleOp is running does not send the robot to the bottom spot.
+A Cross or Circle press that starts while Options is held is ignored, so pairing a controller (Options + Cross or Options + Circle) while Solo TeleOp is running does not run the intake or send the robot to the bottom spot.
 
 Check the touchpad once on your controller: on the Solo TeleOp init screen the `Touchpad` line must change to `HELD` while the touchpad is pressed down. If it does not, pick another button in `SoloGamepad.shiftHeld()`.
 
