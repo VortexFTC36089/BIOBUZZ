@@ -248,3 +248,7 @@ Buttons (Xbox letters in brackets): the sticks drive and turn. As on gamepad 1, 
 Main TeleOp behaves as before. It now reads its buttons through `driverPad` / `operatorPad`, which are the real gamepad 1 and gamepad 2 there. A new button in `MainTeleOp` must also be added to `SoloGamepad`.
 
 The app builds, and the button mapping was checked on a PC with a fake controller. **Not run on the robot.** The touchpad jobs need the Driver Station to pass on the DualSense touchpad button, which is not confirmed: on the Solo TeleOp init screen the `Touchpad` line must change to `HELD` while it is pressed down. If it does not, change the one line in `SoloGamepad.shiftHeld()`.
+
+## Turret start hold off by default, global angle on the init screen (2026-12-17)
+
+The 90 degree start was meant as a FIELD angle: with the robot facing the hive (heading 90) a turret pointing straight ahead already reads 90 on `TURRET GLOBAL ANGLE`. The earlier start hold turned the turret 90 degrees LEFT of the robot (field angle 180), so `Turret.HOLD_START_ANGLE` is now false (the turret tracks the hive from Play; the hold code stays and can be switched on in Panels). TeleOp's init screen also shows `Turret GLOBAL angle (live)` (turret angle + start heading). **Not run on the robot.**

@@ -371,6 +371,10 @@ public class MainTeleOp extends OpMode {
         if (turret != null) {
             addEncoderPortCheck();
             telemetry.addData("Turret measuredAngleDeg (live)", "%.1f", turret.getCurrentAngleDegrees());
+            // Field angle the turret points at, from the start heading (90 = facing the hive).
+            double globalDeg = (turret.getCurrentAngleDegrees() + Math.toDegrees(startPose.heading())) % 360.0;
+            telemetry.addData("Turret GLOBAL angle (live)", "%.1f deg on field (turret + start heading)",
+                    globalDeg < 0.0 ? globalDeg + 360.0 : globalDeg);
             telemetry.addData("Turret ticks since zero (live)", turret.getTicksSinceZero());
             telemetry.addLine(turretZeroKeptFrom != null
                     ? "  Turret zero KEPT from " + turretZeroKeptFrom + ": a non-zero angle is correct."

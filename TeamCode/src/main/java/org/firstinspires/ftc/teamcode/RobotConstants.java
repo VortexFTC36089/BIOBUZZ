@@ -583,13 +583,16 @@ public final class RobotConstants {
         public static double START_ANGLE_DEGREES = 90.0;
 
         /**
-         * True: at Play the turret turns to {@link #START_ANGLE_DEGREES} and holds it until
-         * the first shot. False: the turret tracks the hive from Play, as before. The turret
+         * True: at Play the turret turns to {@link #START_ANGLE_DEGREES} on the ROBOT (90 = left of
+         * straight ahead, NOT a field angle) and holds it until the first shot. False (default):
+         * the turret tracks the hive from Play. With the robot facing the hive at the start
+         * (heading 90), a turret pointing straight ahead already reads 90 as a FIELD angle (the
+         * "TURRET GLOBAL ANGLE" line). The turret
          * must still be pointing straight forward at Init (that is where its zero is taken).
          * In TeleOp the hold only happens when TeleOp is started on its own; straight after
          * an autonomous the turret keeps tracking.
          */
-        public static boolean HOLD_START_ANGLE = true;
+        public static boolean HOLD_START_ANGLE = false;
 
         /**
          * Whether soft rotation limits are enforced to prevent wire binding. {@code false}
