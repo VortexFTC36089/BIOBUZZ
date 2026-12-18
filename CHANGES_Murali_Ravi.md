@@ -253,6 +253,6 @@ The app builds, and the button mapping was checked on a PC with a fake controlle
 
 The 90 degree start was meant as a FIELD angle: with the robot facing the hive (heading 90) a turret pointing straight ahead already reads 90 on `TURRET GLOBAL ANGLE`. The earlier start hold turned the turret 90 degrees LEFT of the robot (field angle 180), so `Turret.HOLD_START_ANGLE` is now false (the turret tracks the hive from Play; the hold code stays and can be switched on in Panels). TeleOp's init screen also shows `Turret GLOBAL angle (live)` (turret angle + start heading). **Not run on the robot.**
 
-## Turret directions of spots A to H in Panels (2026-12-17)
+## Turret directions read from ShooterSettings again (2026-12-17)
 
-`ShooterRPMTable` (Panels) now has `POINT1_TURRET_DEG` to `POINT8_TURRET_DEG`, starting from the `A_TURRET` to `H_TURRET` values of `ShooterSettings` (field degrees; 0 or NaN = not measured). `TurretAngleTable` now reads each spot's X, Y, heading and turret direction from these Panels values instead of straight from `ShooterSettings`, so one spot's RPM, P and turret angle are edited together and take effect live. Panels edits are lost when the app restarts: copy the final numbers into `ShooterSettings.java`. **Not run on the robot.**
+`TurretAngleTable` reads the turret directions of spots A to H (`A_TURRET` to `H_TURRET`) straight from `ShooterSettings.java` again, and the `POINTn_TURRET_DEG` values added to `ShooterRPMTable` in the previous commit are removed. They are not in Panels: change them in `ShooterSettings.java`. **Not run on the robot.**

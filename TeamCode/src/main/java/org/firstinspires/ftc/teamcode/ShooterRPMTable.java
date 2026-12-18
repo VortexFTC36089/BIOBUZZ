@@ -74,8 +74,6 @@ public final class ShooterRPMTable {
     public static double POINT1_HEADING_DEG = ShooterSettings.A_HEADING;
     public static double POINT1_RPM = ShooterSettings.A_RPM;
     public static double POINT1_KP = ShooterSettings.A_P;
-    /** Spot A: the field direction the turret points (degrees) when it scores. 0 or NaN = not measured. */
-    public static double POINT1_TURRET_DEG = ShooterSettings.A_TURRET;
 
     // Point 2: Measured spot B (two runs: 1800-1880 and 1790-1825).
     public static double POINT2_X = ShooterSettings.B_X;
@@ -83,8 +81,6 @@ public final class ShooterRPMTable {
     public static double POINT2_HEADING_DEG = ShooterSettings.B_HEADING;
     public static double POINT2_RPM = ShooterSettings.B_RPM;
     public static double POINT2_KP = ShooterSettings.B_P;
-    /** Spot B: the field direction the turret points (degrees) when it scores. 0 or NaN = not measured. */
-    public static double POINT2_TURRET_DEG = ShooterSettings.B_TURRET;
 
     // Point 3: Measured spot C.
     public static double POINT3_X = ShooterSettings.C_X;
@@ -92,8 +88,6 @@ public final class ShooterRPMTable {
     public static double POINT3_HEADING_DEG = ShooterSettings.C_HEADING;
     public static double POINT3_RPM = ShooterSettings.C_RPM;
     public static double POINT3_KP = ShooterSettings.C_P;
-    /** Spot C: the field direction the turret points (degrees) when it scores. 0 or NaN = not measured. */
-    public static double POINT3_TURRET_DEG = ShooterSettings.C_TURRET;
 
     // Point 4: Measured spot D.
     public static double POINT4_X = ShooterSettings.D_X;
@@ -101,8 +95,6 @@ public final class ShooterRPMTable {
     public static double POINT4_HEADING_DEG = ShooterSettings.D_HEADING;
     public static double POINT4_RPM = ShooterSettings.D_RPM;
     public static double POINT4_KP = ShooterSettings.D_P;
-    /** Spot D: the field direction the turret points (degrees) when it scores. 0 or NaN = not measured. */
-    public static double POINT4_TURRET_DEG = ShooterSettings.D_TURRET;
 
     // Point 5: Measured spot E (the farthest).
     public static double POINT5_X = ShooterSettings.E_X;
@@ -110,8 +102,6 @@ public final class ShooterRPMTable {
     public static double POINT5_HEADING_DEG = ShooterSettings.E_HEADING;
     public static double POINT5_RPM = ShooterSettings.E_RPM;
     public static double POINT5_KP = ShooterSettings.E_P;
-    /** Spot E: the field direction the turret points (degrees) when it scores. 0 or NaN = not measured. */
-    public static double POINT5_TURRET_DEG = ShooterSettings.E_TURRET;
 
     // Point 6: Spare.
     public static double POINT6_X = ShooterSettings.F_X;
@@ -119,8 +109,6 @@ public final class ShooterRPMTable {
     public static double POINT6_HEADING_DEG = ShooterSettings.F_HEADING;
     public static double POINT6_RPM = ShooterSettings.F_RPM;
     public static double POINT6_KP = ShooterSettings.F_P;
-    /** Spot F: the field direction the turret points (degrees) when it scores. 0 or NaN = not measured. */
-    public static double POINT6_TURRET_DEG = ShooterSettings.F_TURRET;
 
     // Point 7: Spare.
     public static double POINT7_X = ShooterSettings.G_X;
@@ -128,8 +116,6 @@ public final class ShooterRPMTable {
     public static double POINT7_HEADING_DEG = ShooterSettings.G_HEADING;
     public static double POINT7_RPM = ShooterSettings.G_RPM;
     public static double POINT7_KP = ShooterSettings.G_P;
-    /** Spot G: the field direction the turret points (degrees) when it scores. 0 or NaN = not measured. */
-    public static double POINT7_TURRET_DEG = ShooterSettings.G_TURRET;
 
     // Point 8: Spare.
     public static double POINT8_X = ShooterSettings.H_X;
@@ -137,8 +123,6 @@ public final class ShooterRPMTable {
     public static double POINT8_HEADING_DEG = ShooterSettings.H_HEADING;
     public static double POINT8_RPM = ShooterSettings.H_RPM;
     public static double POINT8_KP = ShooterSettings.H_P;
-    /** Spot H: the field direction the turret points (degrees) when it scores. 0 or NaN = not measured. */
-    public static double POINT8_TURRET_DEG = ShooterSettings.H_TURRET;
 
     /** The table never asks for less than this, whatever the points say. */
     public static double MIN_RPM = ShooterSettings.MIN_RPM;

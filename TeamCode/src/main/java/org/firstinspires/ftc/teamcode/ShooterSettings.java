@@ -26,10 +26,10 @@ public final class ShooterSettings {
     // ------------------------------------------------------------------------------------------
     public static final double NOT_MEASURED = Double.NaN;
     public static final double A_X = 58, A_Y = 15, A_HEADING = 90, A_RPM = 1645, A_P = 0.0245, A_TURRET = 90;
-    public static final double B_X = 34, B_Y = 14, B_HEADING = 90, B_RPM = 1635, B_P = 0.0245, B_TURRET = 52.6;
-    public static final double C_X = 15, C_Y = 12, C_HEADING = 90, C_RPM = 1650, C_P = 0.0245, C_TURRET = 48;
+    public static final double B_X = 34, B_Y = 14, B_HEADING = 90, B_RPM = 1635, B_P = 0.0245, B_TURRET = 62;
+    public static final double C_X = 15, C_Y = 12, C_HEADING = 90, C_RPM = 1650, C_P = 0.0245, C_TURRET = 44.5;
     public static final double D_X = 83, D_Y = 12, D_HEADING = 90, D_RPM = 1635, D_P = 0.0245, D_TURRET = 118;
-    public static final double E_X = 128, E_Y = 15, E_HEADING = 90, E_RPM = 1750, E_P = 0.0245, E_TURRET = 150;
+    public static final double E_X = 128, E_Y = 15, E_HEADING = 90, E_RPM = 1750, E_P = 0.0245, E_TURRET = 149;
     // Spares for new spots.
     public static final double F_X = 0, F_Y = 0, F_HEADING = 0, F_RPM = 0, F_P = 0, F_TURRET = NOT_MEASURED;
     public static final double G_X = 0, G_Y = 0, G_HEADING = 0, G_RPM = 0, G_P = 0, G_TURRET = NOT_MEASURED;

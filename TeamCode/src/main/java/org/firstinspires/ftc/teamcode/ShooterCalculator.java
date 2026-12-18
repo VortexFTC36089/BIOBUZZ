@@ -60,7 +60,7 @@ public final class ShooterCalculator {
      * Launch angle above horizontal (degrees): the 90 degree vertical exit is deflected by
      * the 22 degree plate (measured from vertical), giving 46 degrees.
      */
-    public static final double LAUNCH_ANGLE_DEG = 46.0;
+    public static final double LAUNCH_ANGLE_DEG = 74.0;
 
     /** Vertical rise from the release point to the target center (44.10511811 in). */
     public static final double DELTA_Z_IN = HIVE_TARGET_HEIGHT_IN - RELEASE_HEIGHT_IN;
