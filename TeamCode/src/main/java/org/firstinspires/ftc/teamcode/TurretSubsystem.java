@@ -1492,6 +1492,8 @@ public class TurretSubsystem {
      * </ul>
      */
     public void addTelemetry(Telemetry telemetry) {
+        // First line on the screen: the live angle, also while the turret is jogged by hand.
+        telemetry.addData("TURRET ANGLE", "%.1f deg (%s)", getCurrentAngleDegrees(), mode);
         telemetry.addData("Turret", getStatusText());
         if (encoderFault && directionFault) {
             telemetry.addLine(String.format(
