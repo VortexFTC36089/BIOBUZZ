@@ -25,8 +25,9 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
  *
  * <ul>
  *    <li>Only the spots on the aimed side of the field are used: the 3 points below plus the
- *        measured spots A to H of {@link ShooterSettings} that have a TURRET direction (field
- *        degrees, from the measurement sheet; edit them in {@code ShooterSettings.java}).
+ *        measured spots 1 to 8 of {@link ShooterRPMTable} (A to H in ShooterSettings) that have a
+ *        TURRET direction (field degrees, from the measurement sheet; edit them in Panels,
+ *        {@code ShooterRPMTable}, or in {@code ShooterSettings.java}).
  *        The bottom spots are also used on the top half, mirrored (see
  *        {@link #TOP_MIRROR_SIGN}).</li>
  *    <li>On a tuned spot, the turret goes to exactly the angle tuned there.</li>
@@ -192,24 +193,24 @@ public final class TurretAngleTable {
                         point(BOTTOM3_TUNED, BOTTOM3_X, BOTTOM3_Y, BOTTOM3_HEADING_DEG, BOTTOM3_ANGLE_DEG),
                 };
         double[][] spots = {
-                spot(top, ShooterSettings.A_X, ShooterSettings.A_Y, ShooterSettings.A_HEADING, ShooterSettings.A_TURRET),
-                spot(top, ShooterSettings.B_X, ShooterSettings.B_Y, ShooterSettings.B_HEADING, ShooterSettings.B_TURRET),
-                spot(top, ShooterSettings.C_X, ShooterSettings.C_Y, ShooterSettings.C_HEADING, ShooterSettings.C_TURRET),
-                spot(top, ShooterSettings.D_X, ShooterSettings.D_Y, ShooterSettings.D_HEADING, ShooterSettings.D_TURRET),
-                spot(top, ShooterSettings.E_X, ShooterSettings.E_Y, ShooterSettings.E_HEADING, ShooterSettings.E_TURRET),
-                spot(top, ShooterSettings.F_X, ShooterSettings.F_Y, ShooterSettings.F_HEADING, ShooterSettings.F_TURRET),
-                spot(top, ShooterSettings.G_X, ShooterSettings.G_Y, ShooterSettings.G_HEADING, ShooterSettings.G_TURRET),
-                spot(top, ShooterSettings.H_X, ShooterSettings.H_Y, ShooterSettings.H_HEADING, ShooterSettings.H_TURRET),
+                spot(top, ShooterRPMTable.POINT1_X, ShooterRPMTable.POINT1_Y, ShooterRPMTable.POINT1_HEADING_DEG, ShooterRPMTable.POINT1_TURRET_DEG),
+                spot(top, ShooterRPMTable.POINT2_X, ShooterRPMTable.POINT2_Y, ShooterRPMTable.POINT2_HEADING_DEG, ShooterRPMTable.POINT2_TURRET_DEG),
+                spot(top, ShooterRPMTable.POINT3_X, ShooterRPMTable.POINT3_Y, ShooterRPMTable.POINT3_HEADING_DEG, ShooterRPMTable.POINT3_TURRET_DEG),
+                spot(top, ShooterRPMTable.POINT4_X, ShooterRPMTable.POINT4_Y, ShooterRPMTable.POINT4_HEADING_DEG, ShooterRPMTable.POINT4_TURRET_DEG),
+                spot(top, ShooterRPMTable.POINT5_X, ShooterRPMTable.POINT5_Y, ShooterRPMTable.POINT5_HEADING_DEG, ShooterRPMTable.POINT5_TURRET_DEG),
+                spot(top, ShooterRPMTable.POINT6_X, ShooterRPMTable.POINT6_Y, ShooterRPMTable.POINT6_HEADING_DEG, ShooterRPMTable.POINT6_TURRET_DEG),
+                spot(top, ShooterRPMTable.POINT7_X, ShooterRPMTable.POINT7_Y, ShooterRPMTable.POINT7_HEADING_DEG, ShooterRPMTable.POINT7_TURRET_DEG),
+                spot(top, ShooterRPMTable.POINT8_X, ShooterRPMTable.POINT8_Y, ShooterRPMTable.POINT8_HEADING_DEG, ShooterRPMTable.POINT8_TURRET_DEG),
         };
         double[][] mirrored = !top ? new double[0][] : new double[][] {
-                mirroredSpot(ShooterSettings.A_X, ShooterSettings.A_Y, ShooterSettings.A_HEADING, ShooterSettings.A_TURRET),
-                mirroredSpot(ShooterSettings.B_X, ShooterSettings.B_Y, ShooterSettings.B_HEADING, ShooterSettings.B_TURRET),
-                mirroredSpot(ShooterSettings.C_X, ShooterSettings.C_Y, ShooterSettings.C_HEADING, ShooterSettings.C_TURRET),
-                mirroredSpot(ShooterSettings.D_X, ShooterSettings.D_Y, ShooterSettings.D_HEADING, ShooterSettings.D_TURRET),
-                mirroredSpot(ShooterSettings.E_X, ShooterSettings.E_Y, ShooterSettings.E_HEADING, ShooterSettings.E_TURRET),
-                mirroredSpot(ShooterSettings.F_X, ShooterSettings.F_Y, ShooterSettings.F_HEADING, ShooterSettings.F_TURRET),
-                mirroredSpot(ShooterSettings.G_X, ShooterSettings.G_Y, ShooterSettings.G_HEADING, ShooterSettings.G_TURRET),
-                mirroredSpot(ShooterSettings.H_X, ShooterSettings.H_Y, ShooterSettings.H_HEADING, ShooterSettings.H_TURRET),
+                mirroredSpot(ShooterRPMTable.POINT1_X, ShooterRPMTable.POINT1_Y, ShooterRPMTable.POINT1_HEADING_DEG, ShooterRPMTable.POINT1_TURRET_DEG),
+                mirroredSpot(ShooterRPMTable.POINT2_X, ShooterRPMTable.POINT2_Y, ShooterRPMTable.POINT2_HEADING_DEG, ShooterRPMTable.POINT2_TURRET_DEG),
+                mirroredSpot(ShooterRPMTable.POINT3_X, ShooterRPMTable.POINT3_Y, ShooterRPMTable.POINT3_HEADING_DEG, ShooterRPMTable.POINT3_TURRET_DEG),
+                mirroredSpot(ShooterRPMTable.POINT4_X, ShooterRPMTable.POINT4_Y, ShooterRPMTable.POINT4_HEADING_DEG, ShooterRPMTable.POINT4_TURRET_DEG),
+                mirroredSpot(ShooterRPMTable.POINT5_X, ShooterRPMTable.POINT5_Y, ShooterRPMTable.POINT5_HEADING_DEG, ShooterRPMTable.POINT5_TURRET_DEG),
+                mirroredSpot(ShooterRPMTable.POINT6_X, ShooterRPMTable.POINT6_Y, ShooterRPMTable.POINT6_HEADING_DEG, ShooterRPMTable.POINT6_TURRET_DEG),
+                mirroredSpot(ShooterRPMTable.POINT7_X, ShooterRPMTable.POINT7_Y, ShooterRPMTable.POINT7_HEADING_DEG, ShooterRPMTable.POINT7_TURRET_DEG),
+                mirroredSpot(ShooterRPMTable.POINT8_X, ShooterRPMTable.POINT8_Y, ShooterRPMTable.POINT8_HEADING_DEG, ShooterRPMTable.POINT8_TURRET_DEG),
         };
         double[][] all = new double[own.length + spots.length + mirrored.length][];
         System.arraycopy(own, 0, all, 0, own.length);
@@ -227,7 +228,7 @@ public final class TurretAngleTable {
     private static double[] mirroredSpot(double x, double y, double headingDegrees,
                                          double fieldDegrees) {
         double sideY = RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
-        if (TOP_MIRROR_SIGN == 0 || Double.isNaN(fieldDegrees) || y >= sideY) {
+        if (TOP_MIRROR_SIGN == 0 || notMeasured(fieldDegrees) || y >= sideY) {
             return null;
         }
         double tunedAngle = AngleUnit.normalizeDegrees(fieldDegrees - headingDegrees);
@@ -251,11 +252,16 @@ public final class TurretAngleTable {
      */
     private static double[] spot(boolean top, double x, double y, double headingDegrees,
                                  double fieldDegrees) {
-        if (Double.isNaN(fieldDegrees) || (y >= RobotConstants.Turret.SIDE_SWITCH_Y_INCHES) != top) {
+        if (notMeasured(fieldDegrees) || (y >= RobotConstants.Turret.SIDE_SWITCH_Y_INCHES) != top) {
             return null;
         }
         return new double[] {x, y, headingDegrees,
                 AngleUnit.normalizeDegrees(fieldDegrees - headingDegrees)};
+    }
+
+    /** A turret direction of NaN or 0 means the spot has not been measured. */
+    private static boolean notMeasured(double fieldDegrees) {
+        return Double.isNaN(fieldDegrees) || fieldDegrees == 0.0;
     }
 
     private static double[] point(boolean tuned, double x, double y,

@@ -25,7 +25,7 @@ public final class ShooterSettings {
     // NOT_MEASURED means no turret correction from this spot.
     // ------------------------------------------------------------------------------------------
     public static final double NOT_MEASURED = Double.NaN;
-    public static final double A_X = 58, A_Y = 15, A_HEADING = 90, A_RPM = 1645, A_P = 0.0245, A_TURRET = 92;
+    public static final double A_X = 58, A_Y = 15, A_HEADING = 90, A_RPM = 1645, A_P = 0.0245, A_TURRET = 90;
     public static final double B_X = 34, B_Y = 14, B_HEADING = 90, B_RPM = 1635, B_P = 0.0245, B_TURRET = 52.6;
     public static final double C_X = 15, C_Y = 12, C_HEADING = 90, C_RPM = 1650, C_P = 0.0245, C_TURRET = 48;
     public static final double D_X = 83, D_Y = 12, D_HEADING = 90, D_RPM = 1635, D_P = 0.0245, D_TURRET = 118;
