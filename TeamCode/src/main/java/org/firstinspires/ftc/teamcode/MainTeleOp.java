@@ -65,34 +65,127 @@ public class MainTeleOp extends OpMode {
     private static final boolean FLOWER_SERVO_ENABLED = true;
 
     /**
-     * A drive-to-pose spot with its own flywheel RPM and Kp, set in
-     * {@link RobotConstants.ShotSpots}. The values are read every loop so Panels edits
-     * apply right away.
+     * A shooting spot with its own flywheel RPM, Kp and turret direction, set in
+     * {@link RobotConstants.ShotSpots}: the four drive-to-pose spots, then the measured spots
+     * of {@link ShooterSettings} (A to H on the bottom half, TOP_A to TOP_E on the top half).
+     * The values are read every loop so Panels edits apply right away.
      */
     private enum ShotSpot {
         BOTTOM_ANGLE_SHOOT(RobotConstants.Field.BOTTOM_ANGLE_SHOOT,
                 () -> RobotConstants.ShotSpots.BOTTOM_ANGLE_SHOOT_RPM,
-                () -> RobotConstants.ShotSpots.BOTTOM_ANGLE_SHOOT_KP),
+                () -> RobotConstants.ShotSpots.BOTTOM_ANGLE_SHOOT_KP,
+                () -> RobotConstants.ShotSpots.BOTTOM_ANGLE_SHOOT_TURRET),
         TOP_ANGLE_SHOOT(RobotConstants.Field.TOP_ANGLE_SHOOT,
                 () -> RobotConstants.ShotSpots.TOP_ANGLE_SHOOT_RPM,
-                () -> RobotConstants.ShotSpots.TOP_ANGLE_SHOOT_KP),
+                () -> RobotConstants.ShotSpots.TOP_ANGLE_SHOOT_KP,
+                () -> RobotConstants.ShotSpots.TOP_ANGLE_SHOOT_TURRET),
         BOTTOM_SHOOT(RobotConstants.Field.BOTTOM_SHOOT,
                 () -> RobotConstants.ShotSpots.BOTTOM_SHOOT_RPM,
-                () -> RobotConstants.ShotSpots.BOTTOM_SHOOT_KP),
+                () -> RobotConstants.ShotSpots.BOTTOM_SHOOT_KP,
+                () -> RobotConstants.ShotSpots.BOTTOM_SHOOT_TURRET),
         OPPOSE_POSE(RobotConstants.Field.OPPOSE_POSE,
                 () -> RobotConstants.ShotSpots.OPPOSE_POSE_RPM,
-                () -> RobotConstants.ShotSpots.OPPOSE_POSE_KP);
+                () -> RobotConstants.ShotSpots.OPPOSE_POSE_KP,
+                () -> RobotConstants.ShotSpots.OPPOSE_POSE_TURRET),
+        A(ShooterSettings.A_X, ShooterSettings.A_Y, ShooterSettings.A_HEADING,
+                () -> RobotConstants.ShotSpots.A_RPM,
+                () -> RobotConstants.ShotSpots.A_KP,
+                () -> RobotConstants.ShotSpots.A_TURRET),
+        B(ShooterSettings.B_X, ShooterSettings.B_Y, ShooterSettings.B_HEADING,
+                () -> RobotConstants.ShotSpots.B_RPM,
+                () -> RobotConstants.ShotSpots.B_KP,
+                () -> RobotConstants.ShotSpots.B_TURRET),
+        C(ShooterSettings.C_X, ShooterSettings.C_Y, ShooterSettings.C_HEADING,
+                () -> RobotConstants.ShotSpots.C_RPM,
+                () -> RobotConstants.ShotSpots.C_KP,
+                () -> RobotConstants.ShotSpots.C_TURRET),
+        D(ShooterSettings.D_X, ShooterSettings.D_Y, ShooterSettings.D_HEADING,
+                () -> RobotConstants.ShotSpots.D_RPM,
+                () -> RobotConstants.ShotSpots.D_KP,
+                () -> RobotConstants.ShotSpots.D_TURRET),
+        E(ShooterSettings.E_X, ShooterSettings.E_Y, ShooterSettings.E_HEADING,
+                () -> RobotConstants.ShotSpots.E_RPM,
+                () -> RobotConstants.ShotSpots.E_KP,
+                () -> RobotConstants.ShotSpots.E_TURRET),
+        F(ShooterSettings.F_X, ShooterSettings.F_Y, ShooterSettings.F_HEADING,
+                () -> RobotConstants.ShotSpots.F_RPM,
+                () -> RobotConstants.ShotSpots.F_KP,
+                () -> RobotConstants.ShotSpots.F_TURRET),
+        G(ShooterSettings.G_X, ShooterSettings.G_Y, ShooterSettings.G_HEADING,
+                () -> RobotConstants.ShotSpots.G_RPM,
+                () -> RobotConstants.ShotSpots.G_KP,
+                () -> RobotConstants.ShotSpots.G_TURRET),
+        H(ShooterSettings.H_X, ShooterSettings.H_Y, ShooterSettings.H_HEADING,
+                () -> RobotConstants.ShotSpots.H_RPM,
+                () -> RobotConstants.ShotSpots.H_KP,
+                () -> RobotConstants.ShotSpots.H_TURRET),
+        TOP_A(ShooterSettings.TOP_A_X, ShooterSettings.TOP_A_Y, ShooterSettings.TOP_A_HEADING,
+                () -> RobotConstants.ShotSpots.TOP_A_RPM,
+                () -> RobotConstants.ShotSpots.TOP_A_KP,
+                () -> RobotConstants.ShotSpots.TOP_A_TURRET),
+        TOP_B(ShooterSettings.TOP_B_X, ShooterSettings.TOP_B_Y, ShooterSettings.TOP_B_HEADING,
+                () -> RobotConstants.ShotSpots.TOP_B_RPM,
+                () -> RobotConstants.ShotSpots.TOP_B_KP,
+                () -> RobotConstants.ShotSpots.TOP_B_TURRET),
+        TOP_C(ShooterSettings.TOP_C_X, ShooterSettings.TOP_C_Y, ShooterSettings.TOP_C_HEADING,
+                () -> RobotConstants.ShotSpots.TOP_C_RPM,
+                () -> RobotConstants.ShotSpots.TOP_C_KP,
+                () -> RobotConstants.ShotSpots.TOP_C_TURRET),
+        TOP_D(ShooterSettings.TOP_D_X, ShooterSettings.TOP_D_Y, ShooterSettings.TOP_D_HEADING,
+                () -> RobotConstants.ShotSpots.TOP_D_RPM,
+                () -> RobotConstants.ShotSpots.TOP_D_KP,
+                () -> RobotConstants.ShotSpots.TOP_D_TURRET),
+        TOP_E(ShooterSettings.TOP_E_X, ShooterSettings.TOP_E_Y, ShooterSettings.TOP_E_HEADING,
+                () -> RobotConstants.ShotSpots.TOP_E_RPM,
+                () -> RobotConstants.ShotSpots.TOP_E_KP,
+                () -> RobotConstants.ShotSpots.TOP_E_TURRET);
 
         final Pose pose;
         final DoubleSupplier rpm;
         final DoubleSupplier kp;
+        /** Direction the turret points when the balls score, field degrees; NaN = not set. */
+        final DoubleSupplier turret;
 
-        ShotSpot(Pose pose, DoubleSupplier rpm, DoubleSupplier kp) {
+        ShotSpot(Pose pose, DoubleSupplier rpm, DoubleSupplier kp, DoubleSupplier turret) {
             this.pose = pose;
             this.rpm = rpm;
             this.kp = kp;
+            this.turret = turret;
+        }
+
+        ShotSpot(double x, double y, double headingDegrees,
+                 DoubleSupplier rpm, DoubleSupplier kp, DoubleSupplier turret) {
+            this(new Pose(x, y, Math.toRadians(headingDegrees)), rpm, kp, turret);
+        }
+
+        /** @return true when the spot has its own RPM (0 means "use the table") */
+        boolean hasRpm() {
+            return rpm.getAsDouble() > 0.0;
+        }
+
+        /** @return true when the spot has its own turret direction */
+        boolean hasTurret() {
+            return !Double.isNaN(turret.getAsDouble());
+        }
+
+        /** @return true when the spot is on the top half, where the top hive side is the target */
+        boolean isTop() {
+            return pose.y() >= RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
+        }
+
+        /** @return the spot's turret correction in degrees (see {@link TurretAngleTable}), or NaN */
+        double turretCorrectionDegrees() {
+            return TurretAngleTable.spotCorrectionDegrees(pose.x(), pose.y(),
+                    Math.toDegrees(pose.heading()), turret.getAsDouble());
         }
     }
+
+    /**
+     * A near spot is kept this much (inches) past
+     * {@link RobotConstants.ShotSpots#RELEASE_DISTANCE_INCHES}, so a robot parked on the edge
+     * does not switch between the spot and the tables every loop.
+     */
+    private static final double NEAR_SPOT_KEEP_INCHES = 1.0;
 
     private Follower follower;
     private TurretSubsystem turret;
@@ -154,10 +247,12 @@ public class MainTeleOp extends OpMode {
     private double fieldCentricOffsetRad;
     private boolean drivingToPose;
     /**
-     * Spot whose RPM and Kp the flywheels use while the calculator is switched off, or
-     * {@code null} to use the table. Ignored while the calculator is in use.
+     * Spot picked with a drive-to-pose button, or {@code null}. Its RPM and Kp are used from
+     * the button press on, while the calculator is switched off.
      */
     private ShotSpot shotSpot;
+    /** Spot with values of its own that the robot is near right now, or {@code null}. */
+    private ShotSpot nearSpot;
     /** Last {@link ShooterCalculator} result, for telemetry. */
     private double calculatorDistanceInches;
     private double calculatorRpm;
@@ -249,6 +344,7 @@ public class MainTeleOp extends OpMode {
 
         drivingToPose = false;
         shotSpot = null;
+        nearSpot = null;
         aligning = false;
         turretHeldByAlign = false;
         speedMultiplier = RobotConstants.Drive.DEFAULT_SPEED_MULTIPLIER;
@@ -627,18 +723,20 @@ public class MainTeleOp extends OpMode {
         // Flywheels stay on for the whole TeleOp, including during shoot. Their RPM
         // follows the distance to the hive from ShooterCalculator physics. With the
         // calculator switched off it follows the measured ShooterRPMTable instead, except
-        // at a shot spot picked with a drive-to-pose button that has its own RPM set.
+        // near a shot spot (or after its drive-to-pose button) that has its own RPM set.
         if (shotSpot != null && !drivingToPose
                 && follower.pose().distance(shotSpot.pose)
                 > RobotConstants.ShotSpots.RELEASE_DISTANCE_INCHES) {
             shotSpot = null;
         }
+        nearSpot = findNearSpot(follower.pose());
+        ShotSpot flywheelSpot = flywheelSpot();
         if (usingShooterCalculator()) {
             // Shot spots do not change the flywheels while the calculator is in use.
             outtake.outtakeAt(calculatorRpmFor(follower.pose()),
                     RobotConstants.Outtake.SHOOTER_CALCULATOR_KP);
-        } else if (usingShotSpot()) {
-            outtake.outtakeAt(shotSpot.rpm.getAsDouble(), shotSpot.kp.getAsDouble());
+        } else if (flywheelSpot != null) {
+            outtake.outtakeAt(flywheelSpot.rpm.getAsDouble(), flywheelSpot.kp.getAsDouble());
         } else {
             outtake.outtakeFrom(follower.pose());
         }
@@ -650,6 +748,10 @@ public class MainTeleOp extends OpMode {
         // ---- Turret target / override selection ----
         if (turret != null) {
             updateTurretFromGamepad();
+            // Near a shot spot with its own turret direction: that spot's correction alone.
+            ShotSpot turretSpot = turretSpot();
+            turret.setSpotCorrectionDegrees(turretSpot != null
+                    ? turretSpot.turretCorrectionDegrees() : Double.NaN);
         }
 
         // ---- Hardware write ----
@@ -729,10 +831,64 @@ public class MainTeleOp extends OpMode {
         drivingToPose = true;
     }
 
-    /** True when the picked shot spot has its own RPM; with 0 the table is used. */
-    private boolean usingShotSpot() {
-        return shotSpot != null && shotSpot.rpm.getAsDouble() > 0.0
-                && !ShooterRPMTable.TUNING_MODE;
+    /**
+     * The spot the robot is near, out of the spots that have an RPM or a turret direction of
+     * their own: the nearest one within {@link RobotConstants.ShotSpots#RELEASE_DISTANCE_INCHES}.
+     * Once near a spot, that spot is kept until the robot is {@link #NEAR_SPOT_KEEP_INCHES}
+     * farther away than that.
+     *
+     * @return the spot, or {@code null} when none is near or
+     *         {@link RobotConstants.ShotSpots#USE_WHEN_NEAR} is off
+     */
+    private ShotSpot findNearSpot(Pose pose) {
+        if (!RobotConstants.ShotSpots.USE_WHEN_NEAR) {
+            return null;
+        }
+        double radius = RobotConstants.ShotSpots.RELEASE_DISTANCE_INCHES;
+        if (nearSpot != null && (nearSpot.hasRpm() || nearSpot.hasTurret())
+                && pose.distance(nearSpot.pose) <= radius + NEAR_SPOT_KEEP_INCHES) {
+            return nearSpot;
+        }
+        ShotSpot nearest = null;
+        double nearestDistance = radius;
+        for (ShotSpot spot : ShotSpot.values()) {
+            if (!spot.hasRpm() && !spot.hasTurret()) {
+                continue;
+            }
+            double distance = pose.distance(spot.pose);
+            if (distance <= nearestDistance) {
+                nearest = spot;
+                nearestDistance = distance;
+            }
+        }
+        return nearest;
+    }
+
+    /**
+     * The spot whose RPM and Kp the flywheels use: the spot picked with a drive-to-pose
+     * button if it has an RPM, otherwise the spot the robot is near if that has one.
+     *
+     * @return the spot, or {@code null} when the table sets the RPM
+     */
+    private ShotSpot flywheelSpot() {
+        if (ShooterRPMTable.TUNING_MODE) {
+            return null;
+        }
+        if (shotSpot != null && shotSpot.hasRpm()) {
+            return shotSpot;
+        }
+        return nearSpot != null && nearSpot.hasRpm() ? nearSpot : null;
+    }
+
+    /**
+     * The spot whose turret correction the turret uses: the spot the robot is near, if it
+     * has a turret direction and lies on the half of the field the turret is aiming at.
+     *
+     * @return the spot, or {@code null} when {@link TurretAngleTable} sets the correction
+     */
+    private ShotSpot turretSpot() {
+        return turret != null && nearSpot != null && nearSpot.hasTurret()
+                && nearSpot.isTop() == turret.isAimingAtTopSide() ? nearSpot : null;
     }
 
     /** True when the flywheel RPM comes from {@link ShooterCalculator} rather than the table. */
@@ -872,8 +1028,9 @@ public class MainTeleOp extends OpMode {
      * intake and transfer, then stop the feed and close the gate. The
      * flywheels are left running.
      *
-     * <p>Both waits have a timeout, so a slow flywheel or a turret that never
-     * settles delays the shot but cannot block it forever.
+     * <p>The readiness wait has a timeout of the longer subsystem limit, so a
+     * slow flywheel or a turret that never settles delays the shot but cannot
+     * block it forever.
      */
     private Command shootBalls() {
         return sequential(
@@ -886,12 +1043,9 @@ public class MainTeleOp extends OpMode {
                     }
                 }),
                 race(
-                        waitUntil(() -> outtake.atSpeed()),
-                        waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
-                ),
-                race(
-                        waitUntil(() -> turretReadyToShoot()),
-                        waitMs(RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS)
+                        waitUntil(() -> outtake.atSpeed() && turretReadyToShoot()),
+                        waitMs(Math.max(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS,
+                                RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS))
                 ),
                 instant(() -> outtake.setGateOpen(true)),
                 waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
@@ -1029,6 +1183,11 @@ public class MainTeleOp extends OpMode {
             telemetry.addData("Turret target (in)", "(%.1f, %.1f), %.1f in away",
                     turret.getTargetX(), turret.getTargetY(), turret.getDistanceToTarget(pose));
             TurretAngleTable.addTelemetry(telemetry, pose, turret.isAimingAtTopSide());
+            ShotSpot turretSpot = turretSpot();
+            if (turretSpot != null && !TurretAngleTable.isTuning()) {
+                telemetry.addData("Turret shot spot", "%s: %+.1f correction (replaces the table's)",
+                        turretSpot, turretSpot.turretCorrectionDegrees());
+            }
         } else {
             telemetry.addData("Turret", "DISABLED (TURRET_ENABLED = false)");
         }
@@ -1065,9 +1224,9 @@ public class MainTeleOp extends OpMode {
                             : "from calculator");
             telemetry.addData("Shooter Kp", "L %.5f / R %.5f (fixed)",
                     outtake.getLeftKp(), outtake.getRightKp());
-        } else if (usingShotSpot()) {
+        } else if (flywheelSpot() != null) {
             telemetry.addData("Shooter spot", "%s: %.0f RPM, Kp L %.5f / R %.5f",
-                    shotSpot, outtake.getTargetRpm(), outtake.getLeftKp(), outtake.getRightKp());
+                    flywheelSpot(), outtake.getTargetRpm(), outtake.getLeftKp(), outtake.getRightKp());
         } else {
             ShooterRPMTable.addTelemetry(telemetry, pose);
         }

@@ -48,10 +48,10 @@ public final class ShooterCalculator {
     // ---------------------------------------------------------------- Shooter geometry
 
     /** Height above the floor where the POLLEN leaves the flywheel (inches). */
-    public static final double SHOOTER_EXIT_HEIGHT_IN = 10.94488189;
+    public static final double SHOOTER_EXIT_HEIGHT_IN = 11;
 
     /** Vertical gap S between the flywheel exit and the deflector plate (inches). */
-    public static final double DEFLECTOR_GAP_IN = 4.5;
+    public static final double DEFLECTOR_GAP_IN = 4;
 
     /** Height above the floor where the POLLEN leaves the deflector plate (15.44488189 in). */
     public static final double RELEASE_HEIGHT_IN = SHOOTER_EXIT_HEIGHT_IN + DEFLECTOR_GAP_IN;

@@ -26,14 +26,33 @@ public final class ShooterSettings {
     // ------------------------------------------------------------------------------------------
     public static final double NOT_MEASURED = Double.NaN;
     public static final double A_X = 58, A_Y = 15, A_HEADING = 90, A_RPM = 1645, A_P = 0.0245, A_TURRET = 90;
-    public static final double B_X = 34, B_Y = 14, B_HEADING = 90, B_RPM = 1635, B_P = 0.0245, B_TURRET = 62;
-    public static final double C_X = 15, C_Y = 12, C_HEADING = 90, C_RPM = 1650, C_P = 0.0245, C_TURRET = 44.5;
-    public static final double D_X = 83, D_Y = 12, D_HEADING = 90, D_RPM = 1635, D_P = 0.0245, D_TURRET = 118;
-    public static final double E_X = 128, E_Y = 15, E_HEADING = 90, E_RPM = 1750, E_P = 0.0245, E_TURRET = 149;
+    public static final double B_X = 34, B_Y = 14, B_HEADING = 90, B_RPM = 1640, B_P = 0.0245, B_TURRET = 65.2;
+    public static final double C_X = 15, C_Y = 12, C_HEADING = 90, C_RPM = 1665, C_P = 0.0265, C_TURRET = 44.5;
+    public static final double D_X = 83, D_Y = 12, D_HEADING = 90, D_RPM = 1625, D_P = 0.0245, D_TURRET = 118;
+    public static final double E_X = 128, E_Y = 15, E_HEADING = 90, E_RPM = 1775, E_P = 0.0245, E_TURRET = 149;
     // Spares for new spots.
     public static final double F_X = 0, F_Y = 0, F_HEADING = 0, F_RPM = 0, F_P = 0, F_TURRET = NOT_MEASURED;
     public static final double G_X = 0, G_Y = 0, G_HEADING = 0, G_RPM = 0, G_P = 0, G_TURRET = NOT_MEASURED;
     public static final double H_X = 0, H_Y = 0, H_HEADING = 0, H_RPM = 0, H_P = 0, H_TURRET = NOT_MEASURED;
+
+    // ------------------------------------------------------------------------------------------
+    // TOP HALF COPIES of spots A to E (Y of 72 or more). NOT MEASURED YET: each one is the bottom
+    // spot mirrored across the middle line of the field (Y = 72). The manual (TU13, section 9.6)
+    // puts the HIVE Structure in the center of the 144 x 144 inch FIELD with one CELL of our HIVE
+    // on each side of that line, so the top half is the mirror image of the bottom half:
+    //
+    //     X the same, Y = 144 - Y, HEADING = 360 - HEADING, TURRET = 360 - TURRET,
+    //     RPM and P the same.
+    //
+    // The top half uses only these spots, so tuning one does not change the bottom half. Tune
+    // them on the robot the same way as A to E and put the numbers here. If every top RPM (or
+    // every top P) is 0, the top half uses the bottom spots for that value instead.
+    // ------------------------------------------------------------------------------------------
+    public static final double TOP_A_X = 58, TOP_A_Y = 129, TOP_A_HEADING = 270, TOP_A_RPM = 1645, TOP_A_P = 0.0245, TOP_A_TURRET = 270;
+    public static final double TOP_B_X = 34, TOP_B_Y = 130, TOP_B_HEADING = 270, TOP_B_RPM = 1640, TOP_B_P = 0.0245, TOP_B_TURRET = 294.8;
+    public static final double TOP_C_X = 15, TOP_C_Y = 132, TOP_C_HEADING = 270, TOP_C_RPM = 1665, TOP_C_P = 0.0265, TOP_C_TURRET = 315.5;
+    public static final double TOP_D_X = 83, TOP_D_Y = 132, TOP_D_HEADING = 270, TOP_D_RPM = 1625, TOP_D_P = 0.0245, TOP_D_TURRET = 242;
+    public static final double TOP_E_X = 128, TOP_E_Y = 129, TOP_E_HEADING = 270, TOP_E_RPM = 1775, TOP_E_P = 0.0245, TOP_E_TURRET = 211;
 
     // ------------------------------------------------------------------------------------------
     // LIMITS AND BACKUP
@@ -51,13 +70,14 @@ public final class ShooterSettings {
     public static final double RPM_TOLERANCE = 50;
 
     // ------------------------------------------------------------------------------------------
-    // OPTIONAL: one fixed speed for a drive-to-spot button (Gamepad 1). RPM 0 = use the spots
-    // above, which is the normal setting.
+    // OPTIONAL: one fixed speed and turret direction for a drive-to-spot button (Gamepad 1).
+    // RPM 0 and TURRET NOT_MEASURED = use the spots above, which is the normal setting.
+    // TURRET is in field degrees, like the spots above.
     // ------------------------------------------------------------------------------------------
-    public static final double SQUARE_RPM = 0, SQUARE_P = 0.02;
-    public static final double CIRCLE_RPM = 0, CIRCLE_P = 0.02;
-    public static final double DPAD_LEFT_RPM = 0, DPAD_LEFT_P = 0.02;
-    public static final double DPAD_RIGHT_RPM = 0, DPAD_RIGHT_P = 0.02;
+    public static final double SQUARE_RPM = 0, SQUARE_P = 0.02, SQUARE_TURRET = NOT_MEASURED;
+    public static final double CIRCLE_RPM = 0, CIRCLE_P = 0.02, CIRCLE_TURRET = NOT_MEASURED;
+    public static final double DPAD_LEFT_RPM = 0, DPAD_LEFT_P = 0.02, DPAD_LEFT_TURRET = NOT_MEASURED;
+    public static final double DPAD_RIGHT_RPM = 0, DPAD_RIGHT_P = 0.02, DPAD_RIGHT_TURRET = NOT_MEASURED;
 
     // ------------------------------------------------------------------------------------------
     // FLYWHEEL MOTOR TUNING. Change only when retuning the motors. KS and KV give the base

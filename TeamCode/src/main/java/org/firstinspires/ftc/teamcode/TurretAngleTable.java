@@ -27,8 +27,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
  *    <li>Only the spots on the aimed side of the field are used: the 3 points below plus the
  *        measured spots A to H of {@link ShooterSettings} that have a TURRET direction (field
  *        degrees, from the measurement sheet; edit them in {@code ShooterSettings.java}).
- *        The bottom spots are also used on the top half, mirrored (see
- *        {@link #TOP_MIRROR_SIGN}).</li>
+ *        The top half has its own copies of the bottom spots there (TOP_A to TOP_E).</li>
  *    <li>On a tuned spot, the turret goes to exactly the angle tuned there.</li>
  *    <li>Between spots the corrections are blended, nearer spots counting more. The blend
  *        never goes beyond the smallest or largest tuned correction.</li>
@@ -65,14 +64,18 @@ public final class TurretAngleTable {
     @Sorter(sort = 2) public static double TUNING_ANGLE_DEG = 0;
 
     /**
-     * The field is a mirror image across the middle line (Y = 72), so the measured spots of
-     * {@link ShooterSettings} on the bottom half are also used on the top half, at the mirrored
-     * place (same X, Y = 144 - Y, heading mirrored). This is how much of each bottom correction
-     * the top half gets: 1 = the same correction in turret degrees (right if the bottom error
-     * comes from the robot, e.g. the turret zero), -1 = the opposite sign (right if it comes
-     * from the field, e.g. a hive position), 0 = none. Test it live in Panels.
+     * 0 (default): the top half uses its own spots, the TOP_A to TOP_E copies in
+     * {@link ShooterSettings}. Those are the bottom spots mirrored across the middle line
+     * (Y = 72), which is the same as -1 here, and each one can be tuned on its own.
+     *
+     * <p>Not 0: the bottom spots A to H are ALSO placed on the top half at the mirrored place
+     * (same X, Y = 144 - Y, heading mirrored), on top of the TOP spots, and this is how much
+     * of each bottom correction they carry: 1 = the same correction in turret degrees (right
+     * if the bottom error comes from the robot, e.g. the turret zero), -1 = the opposite sign
+     * (right if it comes from the field, e.g. a hive position). Use it only with the TURRET
+     * of the TOP spots set to NOT_MEASURED, otherwise both count. Test it live in Panels.
      */
-    @Sorter(sort = 3) public static double TOP_MIRROR_SIGN = 1;
+    @Sorter(sort = 3) public static double TOP_MIRROR_SIGN = 0;
 
     // ---- Tuned spots. X and Y are Pedro field inches. ----
     // A point is ignored until its TUNED is true (0 degrees is a real angle).
@@ -146,6 +149,28 @@ public final class TurretAngleTable {
         return AngleUnit.normalizeRadians(calculatedRadians + correction);
     }
 
+    /**
+     * The correction (degrees) of ONE spot on its own: the turret angle tuned there minus the
+     * angle calculated there. Main TeleOp uses it while the robot is near a shot spot, in
+     * place of the blend of all the spots.
+     *
+     * @param x              spot X, Pedro field inches
+     * @param y              spot Y, Pedro field inches (72 or more is the top half)
+     * @param headingDegrees field heading the robot had when the spot was tuned
+     * @param fieldDegrees   direction the turret pointed when the balls scored, field degrees
+     * @return the correction, or NaN when {@code fieldDegrees} is NaN (not measured)
+     */
+    public static double spotCorrectionDegrees(double x, double y, double headingDegrees,
+                                               double fieldDegrees) {
+        if (Double.isNaN(fieldDegrees)) {
+            return Double.NaN;
+        }
+        boolean top = y >= RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
+        double calculated = Math.toDegrees(
+                calculatedAngle(x, y, Math.toRadians(headingDegrees), top));
+        return AngleUnit.normalizeDegrees(fieldDegrees - headingDegrees - calculated);
+    }
+
     /** @return the blended correction (degrees) at a pose, 0 if that side has no tuned spot */
     public static double correctionDegrees(Pose pose, boolean top) {
         double weightedSum = 0.0;
@@ -200,6 +225,11 @@ public final class TurretAngleTable {
                 spot(top, ShooterSettings.F_X, ShooterSettings.F_Y, ShooterSettings.F_HEADING, ShooterSettings.F_TURRET),
                 spot(top, ShooterSettings.G_X, ShooterSettings.G_Y, ShooterSettings.G_HEADING, ShooterSettings.G_TURRET),
                 spot(top, ShooterSettings.H_X, ShooterSettings.H_Y, ShooterSettings.H_HEADING, ShooterSettings.H_TURRET),
+                spot(top, ShooterSettings.TOP_A_X, ShooterSettings.TOP_A_Y, ShooterSettings.TOP_A_HEADING, ShooterSettings.TOP_A_TURRET),
+                spot(top, ShooterSettings.TOP_B_X, ShooterSettings.TOP_B_Y, ShooterSettings.TOP_B_HEADING, ShooterSettings.TOP_B_TURRET),
+                spot(top, ShooterSettings.TOP_C_X, ShooterSettings.TOP_C_Y, ShooterSettings.TOP_C_HEADING, ShooterSettings.TOP_C_TURRET),
+                spot(top, ShooterSettings.TOP_D_X, ShooterSettings.TOP_D_Y, ShooterSettings.TOP_D_HEADING, ShooterSettings.TOP_D_TURRET),
+                spot(top, ShooterSettings.TOP_E_X, ShooterSettings.TOP_E_Y, ShooterSettings.TOP_E_HEADING, ShooterSettings.TOP_E_TURRET),
         };
         double[][] mirrored = !top ? new double[0][] : new double[][] {
                 mirroredSpot(ShooterSettings.A_X, ShooterSettings.A_Y, ShooterSettings.A_HEADING, ShooterSettings.A_TURRET),

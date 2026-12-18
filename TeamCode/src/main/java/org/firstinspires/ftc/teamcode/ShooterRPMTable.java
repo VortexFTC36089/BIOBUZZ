@@ -22,6 +22,10 @@ import java.util.Locale;
  * is where the shot starts. The pivot's place on the field depends on which way the robot
  * faces, which is why every point has a heading.
  *
+ * <p>Each half of the field has its own curve, made from the spots on that half (Y of 72 or
+ * more is the top half, which shoots at the top hive side). A half with no tuned spot uses
+ * the other half's spots.
+ *
  * <p>Closer than the nearest tuned spot, or farther than the farthest one, the value at
  * that end is held. It never guesses beyond what was tuned, so tune the nearest and the
  * farthest spots you shoot from.
@@ -124,6 +128,43 @@ public final class ShooterRPMTable {
     public static double POINT8_RPM = ShooterSettings.H_RPM;
     public static double POINT8_KP = ShooterSettings.H_P;
 
+    // Points 9 to 13: the top half copies of spots A to E (see ShooterSettings).
+
+    // Point 9: Top copy of spot A.
+    public static double POINT9_X = ShooterSettings.TOP_A_X;
+    public static double POINT9_Y = ShooterSettings.TOP_A_Y;
+    public static double POINT9_HEADING_DEG = ShooterSettings.TOP_A_HEADING;
+    public static double POINT9_RPM = ShooterSettings.TOP_A_RPM;
+    public static double POINT9_KP = ShooterSettings.TOP_A_P;
+
+    // Point 10: Top copy of spot B.
+    public static double POINT10_X = ShooterSettings.TOP_B_X;
+    public static double POINT10_Y = ShooterSettings.TOP_B_Y;
+    public static double POINT10_HEADING_DEG = ShooterSettings.TOP_B_HEADING;
+    public static double POINT10_RPM = ShooterSettings.TOP_B_RPM;
+    public static double POINT10_KP = ShooterSettings.TOP_B_P;
+
+    // Point 11: Top copy of spot C.
+    public static double POINT11_X = ShooterSettings.TOP_C_X;
+    public static double POINT11_Y = ShooterSettings.TOP_C_Y;
+    public static double POINT11_HEADING_DEG = ShooterSettings.TOP_C_HEADING;
+    public static double POINT11_RPM = ShooterSettings.TOP_C_RPM;
+    public static double POINT11_KP = ShooterSettings.TOP_C_P;
+
+    // Point 12: Top copy of spot D.
+    public static double POINT12_X = ShooterSettings.TOP_D_X;
+    public static double POINT12_Y = ShooterSettings.TOP_D_Y;
+    public static double POINT12_HEADING_DEG = ShooterSettings.TOP_D_HEADING;
+    public static double POINT12_RPM = ShooterSettings.TOP_D_RPM;
+    public static double POINT12_KP = ShooterSettings.TOP_D_P;
+
+    // Point 13: Top copy of spot E (the farthest).
+    public static double POINT13_X = ShooterSettings.TOP_E_X;
+    public static double POINT13_Y = ShooterSettings.TOP_E_Y;
+    public static double POINT13_HEADING_DEG = ShooterSettings.TOP_E_HEADING;
+    public static double POINT13_RPM = ShooterSettings.TOP_E_RPM;
+    public static double POINT13_KP = ShooterSettings.TOP_E_P;
+
     /** The table never asks for less than this, whatever the points say. */
     public static double MIN_RPM = ShooterSettings.MIN_RPM;
     /** The table never asks for more than this, whatever the points say. */
@@ -177,7 +218,7 @@ public final class ShooterRPMTable {
      * and pivot offset as the turret, in {@link RobotConstants.Turret}.
      */
     public static double distanceToHive(double x, double y, double headingRadians) {
-        boolean top = y >= RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
+        boolean top = isTopHalf(y);
         double offsetX = RobotConstants.Turret.OFFSET_X_INCHES;
         double offsetY = RobotConstants.Turret.OFFSET_Y_INCHES;
         double cosH = Math.cos(headingRadians);
@@ -193,17 +234,27 @@ public final class ShooterRPMTable {
         return Math.hypot(hiveX - pivotX, hiveY - pivotY);
     }
 
-    /** The RPM curve through the tuned points as they are right now. */
-    public static Curve rpmCurve() {
-        return curveFor(RPM_COLUMN, RobotConstants.Outtake.TARGET_RPM);
+    /** @return true when a field Y is on the top half, where the top hive side is the target */
+    private static boolean isTopHalf(double y) {
+        return y >= RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
     }
 
-    /** The Kp curve. Its {@code pointCount} is 0 when no point has a Kp. */
-    public static Curve kpCurve() {
-        return curveFor(KP_COLUMN, 0.0);
+    /** The RPM curve of one half of the field, through its tuned points as they are right now. */
+    public static Curve rpmCurve(boolean top) {
+        return curveFor(RPM_COLUMN, RobotConstants.Outtake.TARGET_RPM, top);
     }
 
-    private static Curve curveFor(int column, double fallback) {
+    /** The Kp curve of one half of the field. Its {@code pointCount} is 0 when no point has a Kp. */
+    public static Curve kpCurve(boolean top) {
+        return curveFor(KP_COLUMN, 0.0, top);
+    }
+
+    /**
+     * The curve of one half of the field, from the points on that half only. A half with no
+     * tuned point uses the other half's points: the curve goes by distance to the hive, and
+     * the two hive sides are mirror images of each other.
+     */
+    private static Curve curveFor(int column, double fallback, boolean top) {
         double[][] table = {
                 {POINT1_X, POINT1_Y, POINT1_RPM, POINT1_KP, POINT1_HEADING_DEG},
                 {POINT2_X, POINT2_Y, POINT2_RPM, POINT2_KP, POINT2_HEADING_DEG},
@@ -213,18 +264,33 @@ public final class ShooterRPMTable {
                 {POINT6_X, POINT6_Y, POINT6_RPM, POINT6_KP, POINT6_HEADING_DEG},
                 {POINT7_X, POINT7_Y, POINT7_RPM, POINT7_KP, POINT7_HEADING_DEG},
                 {POINT8_X, POINT8_Y, POINT8_RPM, POINT8_KP, POINT8_HEADING_DEG},
+                {POINT9_X, POINT9_Y, POINT9_RPM, POINT9_KP, POINT9_HEADING_DEG},
+                {POINT10_X, POINT10_Y, POINT10_RPM, POINT10_KP, POINT10_HEADING_DEG},
+                {POINT11_X, POINT11_Y, POINT11_RPM, POINT11_KP, POINT11_HEADING_DEG},
+                {POINT12_X, POINT12_Y, POINT12_RPM, POINT12_KP, POINT12_HEADING_DEG},
+                {POINT13_X, POINT13_Y, POINT13_RPM, POINT13_KP, POINT13_HEADING_DEG},
         };
+        Curve curve = curveFromHalf(table, column, top);
+        if (curve == null) {
+            curve = curveFromHalf(table, column, !top);
+        }
+        return curve != null
+                ? curve : new Curve(new double[] {0.0}, new double[] {fallback}, 0);
+    }
+
+    /** @return the curve through the tuned points on one half, or null when it has none */
+    private static Curve curveFromHalf(double[][] table, int column, boolean top) {
         double[][] tuned = new double[table.length][];
         int count = 0;
         for (double[] point : table) {
-            if (point[column] > 0.0) {
+            if (point[column] > 0.0 && isTopHalf(point[1]) == top) {
                 double distance = distanceToHive(point[0], point[1],
                         Math.toRadians(point[HEADING_COLUMN]));
                 tuned[count++] = new double[] {distance, point[column]};
             }
         }
         if (count == 0) {
-            return new Curve(new double[] {0.0}, new double[] {fallback}, 0);
+            return null;
         }
         Arrays.sort(tuned, 0, count, (first, second) -> Double.compare(first[0], second[0]));
 
@@ -256,7 +322,7 @@ public final class ShooterRPMTable {
             return clip(TUNING_RPM, MIN_RPM, MAX_RPM);
         }
         double distance = distanceToHive(pose.x(), pose.y(), pose.heading());
-        double rpm = clip(rpmCurve().valueAt(distance), MIN_RPM, MAX_RPM);
+        double rpm = clip(rpmCurve(isTopHalf(pose.y())).valueAt(distance), MIN_RPM, MAX_RPM);
         // A bad pose must not reach the flywheels.
         return Double.isNaN(rpm) || Double.isInfinite(rpm)
                 ? RobotConstants.Outtake.TARGET_RPM : rpm;
@@ -275,7 +341,7 @@ public final class ShooterRPMTable {
             kp = TUNING_KP;
         } else {
             double distance = distanceToHive(pose.x(), pose.y(), pose.heading());
-            kp = kpCurve().valueAt(distance);
+            kp = kpCurve(isTopHalf(pose.y())).valueAt(distance);
         }
         // Only a usable gain may reach the controller (NaN fails this comparison too).
         return kp > 0.0 && !Double.isInfinite(kp) ? kp : 0.0;
@@ -298,8 +364,10 @@ public final class ShooterRPMTable {
                     OuttakeControllerConfig.RIGHT_KP_VOLTS_PER_RPM);
         }
 
-        telemetry.addData("RPM table", describe(rpmCurve(), "%.0f"));
-        telemetry.addData("Kp table", describe(kpCurve(), "%.3f"));
+        boolean top = isTopHalf(pose.y());
+        String half = top ? "TOP" : "BOTTOM";
+        telemetry.addData("RPM table (" + half + ")", describe(rpmCurve(top), "%.0f"));
+        telemetry.addData("Kp table (" + half + ")", describe(kpCurve(top), "%.3f"));
     }
 
     private static String describe(Curve curve, String valueFormat) {

@@ -34,7 +34,7 @@ public class TestAuto extends LinearOpMode {
      * While {@code false} the turret servos are never touched and only the encoder is read,
      * so TeleOp knows the turret's real angle afterwards.
      */
-    private static final boolean TURRET_ENABLED = true;
+    private static final boolean TURRET_ENABLED = false;
 
     private Follower follower;
     private IntakeSubsystem intake;
@@ -172,7 +172,7 @@ public class TestAuto extends LinearOpMode {
                 runIntakeAndTransfer(),
                 waitMs(750),
                 follow(follower, Paths.line(point4, point5).linear(point4, point5)),
-                waitMs(2000),
+                waitMs(1500),
                 follow(follower, Paths.line(point5, point4).linear(point5, point4)),
                 stopIntakeAndTransfer(),
                 waitMs(200),
@@ -251,7 +251,7 @@ public class TestAuto extends LinearOpMode {
      */
     public Command TrackShootBalls() {
         return sequential(
-                instant(() -> outtake.outtake()),
+                instant(() -> setShooterTarget(follower.pose())),
                 race(
                         waitUntil(() -> outtake.atSpeed()),
                         waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
@@ -276,22 +276,10 @@ public class TestAuto extends LinearOpMode {
     }
     public Command shootBalls() {
         return sequential(
-                instant(() -> {
-                    // The turret was held at its start angle; from the first shot on it tracks the hive.
-                    if (turret != null) {
-                        turret.releaseStartAngle();
-                    }
-                    outtake.outtakeFrom(follower.pose());
-                }),
+                instant(() -> setShooterTarget(follower.pose())),
                 race(
                         waitUntil(() -> outtake.atSpeed()),
                         waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
-                ),
-                // Do not fire while the turret is still swinging to the hive.
-                race(
-                        waitUntil(() -> turret == null
-                                || turret.isAimedAtTarget() || turret.hasEncoderFault()),
-                        waitMs(RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS)
                 ),
                 instant(() -> outtake.setGateOpen(true)),
                 waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
@@ -300,12 +288,37 @@ public class TestAuto extends LinearOpMode {
                     intake.transfer();
                 }),
                 waitMs(RobotConstants.Auto.FEED_TIME_MS),
-                // The flywheels keep running for the next volley; only the gate closes.
                 instant(() -> {
                     intake.stop();
                     outtake.setGateOpen(false);
                 })
         );
+    }
+
+    /**
+     * Keeps the flywheel target current with the robot's position. The calculator is
+     * used when enabled, with the measured table as a fallback for invalid shots.
+     */
+    private void setShooterTarget(Pose pose) {
+        if (!RobotConstants.Outtake.USE_SHOOTER_CALCULATOR || ShooterRPMTable.TUNING_MODE) {
+            outtake.outtakeFrom(pose);
+            return;
+        }
+
+        boolean isRedAlliance =
+                pose.y() < RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
+        double rpm = ShooterCalculator.calculateRPM(
+                pose.x(),
+                pose.y(),
+                isRedAlliance,
+                RobotConstants.Outtake.FLYWHEEL_DIAMETER_INCHES,
+                RobotConstants.Outtake.SHOT_EFFICIENCY);
+        if (!(rpm > 0.0) || Double.isInfinite(rpm) || Double.isNaN(rpm)) {
+            rpm = ShooterRPMTable.rpmFor(pose);
+        } else {
+            rpm = Range.clip(rpm, ShooterRPMTable.MIN_RPM, ShooterRPMTable.MAX_RPM);
+        }
+        outtake.outtakeAt(rpm, RobotConstants.Outtake.SHOOTER_CALCULATOR_KP);
     }
 
     @Override
@@ -392,9 +405,8 @@ public class TestAuto extends LinearOpMode {
                 if (turret != null) {
                     turret.update(follower.pose());
                 }
-                // Flywheels run the whole auto, at the table speed for where the robot is
-                // now, so they are already up to speed when it reaches a shooting spot.
-                outtake.outtakeFrom(follower.pose());
+                // Flywheels track the robot's current shot target throughout the auto.
+                setShooterTarget(follower.pose());
             }
             Scheduler.execute();
             // Apply whatever the commands requested this loop to the hardware.

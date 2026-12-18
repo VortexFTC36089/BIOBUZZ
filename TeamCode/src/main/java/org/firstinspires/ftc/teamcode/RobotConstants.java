@@ -258,7 +258,7 @@ public final class RobotConstants {
          * Kp (volts per RPM of error, both wheels) used at every distance while the
          * calculator sets the RPM. 0 uses the Kp values in {@link OuttakeControllerConfig}.
          */
-        public static double SHOOTER_CALCULATOR_KP = 0.031;
+        public static double SHOOTER_CALCULATOR_KP = 0.0245;
         /** Flywheel diameter in inches, used by {@link ShooterCalculator}. */
         public static double FLYWHEEL_DIAMETER_INCHES = 2.834645669;
         /**
@@ -275,7 +275,7 @@ public final class RobotConstants {
          */
         public static final String GATE_SERVO = "outtake_gate";
         // TODO(team): set both gate positions on the robot (0.0 to 1.0)
-        public static double GATE_CLOSED_POSITION = .58;
+        public static double GATE_CLOSED_POSITION = .6;
         public static double GATE_OPEN_POSITION = .72;
     }
 
@@ -397,7 +397,7 @@ public final class RobotConstants {
          * Dpad Left / Right. Also the quickest direction check: Dpad LEFT must turn the
          * turret LEFT (counterclockwise from above) and make measuredAngleDeg go UP.
          */
-        public static double JOG_POWER = 0.34;
+        public static double JOG_POWER = 0.33;
 
         /**
          * Direction monitor: a commanded power at or above this (either sign) is expected
@@ -758,40 +758,125 @@ public final class RobotConstants {
     }
 
     /**
-     * Optional flywheel RPM and Kp (P value, volts per RPM of error, both wheels) for each
-     * shooting spot Main TeleOp drives to. An RPM of 0 uses {@link ShooterRPMTable}, like
-     * everywhere else. A positive RPM replaces the table after that spot's button, until the robot is farther than
-     * {@link #RELEASE_DISTANCE_INCHES} from that spot and no longer driving to it.
-     * {@code ShooterRPMTable.TUNING_MODE} overrides them.
+     * The shooting spots of Main TeleOp, each with its own flywheel RPM, Kp (P value, volts
+     * per RPM of error, both wheels) and turret direction. While the robot is within
+     * {@link #RELEASE_DISTANCE_INCHES} of a spot, the flywheels run at exactly that spot's RPM
+     * and Kp and the turret uses exactly that spot's correction, instead of the values
+     * {@link ShooterRPMTable} and {@link TurretAngleTable} blend from all the spots.
      *
-     * <p>A Kp of 0 uses the Kp values in {@link OuttakeControllerConfig}.
+     * <p>The spots are the measured spots of {@link ShooterSettings} (A to H on the bottom
+     * half, TOP_A to TOP_E on the top half) and the four drive-to-pose buttons of Gamepad 1.
+     * The X, Y and heading of a measured spot are set in {@link ShooterSettings}.
      *
-     * <p>Tunable from Panels (RobotConstants > ShotSpots). Panels edits are NOT saved
-     * to this file and are lost when the Robot Controller app restarts: when a value is
-     * right, copy it here.
+     * <ul>
+     *    <li>RPM: 0 means the spot has no RPM of its own and {@link ShooterRPMTable} is used.
+     *        A spot's RPM is used as it is, without the table's MIN_RPM and MAX_RPM.</li>
+     *    <li>KP: 0 uses the Kp values in {@link OuttakeControllerConfig}.</li>
+     *    <li>TURRET: the direction the turret points when the balls score from the spot, in
+     *        field degrees (turret angle on the robot plus robot heading). Off the exact
+     *        spot the turret keeps aiming at the hive and only the spot's correction is kept,
+     *        so it does not matter which way the robot faces. NaN (NOT_MEASURED) means the
+     *        spot has no direction of its own and {@link TurretAngleTable} is used.</li>
+     * </ul>
+     *
+     * <p>A drive-to-pose button also switches the flywheels to its spot's RPM as soon as it is
+     * pressed, until the robot is farther than {@link #RELEASE_DISTANCE_INCHES} from that spot
+     * and no longer driving to it. {@code ShooterRPMTable.TUNING_MODE} and
+     * {@code TurretAngleTable.TUNING_MODE} override the spots.
+     *
+     * <p>Tunable from Panels (RobotConstants > ShotSpots). The measured spots start from
+     * {@link ShooterSettings}, and so do {@link ShooterRPMTable}'s points: a Panels edit here
+     * changes the value used near the spot, not the table's. Panels edits are NOT saved to
+     * this file and are lost when the Robot Controller app restarts: when a value is right,
+     * copy it into {@link ShooterSettings}.
      */
     @Configurable
     public static final class ShotSpots {
-        // All 0: the measured ShooterRPMTable is used. Set a value only to override it.
+        /**
+         * True uses a spot's values whenever the robot is near it. False uses a spot only
+         * after its drive-to-pose button, and only its RPM and Kp (as before).
+         */
+        public static boolean USE_WHEN_NEAR = true;
+
+        /** How far (inches) from a spot the robot can be and still use its values. */
+        public static double RELEASE_DISTANCE_INCHES = 5.0;
+
+        // ---- Drive-to-pose buttons. RPM 0 and TURRET NaN: the measured spots are used. ----
 
         /** Gamepad 1 Dpad Right: {@link Field#BOTTOM_ANGLE_SHOOT}. */
         public static double BOTTOM_ANGLE_SHOOT_RPM = ShooterSettings.DPAD_RIGHT_RPM;
         public static double BOTTOM_ANGLE_SHOOT_KP = ShooterSettings.DPAD_RIGHT_P;
+        public static double BOTTOM_ANGLE_SHOOT_TURRET = ShooterSettings.DPAD_RIGHT_TURRET;
 
         /** Gamepad 1 Dpad Left: {@link Field#TOP_ANGLE_SHOOT}. */
         public static double TOP_ANGLE_SHOOT_RPM = ShooterSettings.DPAD_LEFT_RPM;
         public static double TOP_ANGLE_SHOOT_KP = ShooterSettings.DPAD_LEFT_P;
+        public static double TOP_ANGLE_SHOOT_TURRET = ShooterSettings.DPAD_LEFT_TURRET;
 
         /** Gamepad 1 Square: {@link Field#BOTTOM_SHOOT}. */
         public static double BOTTOM_SHOOT_RPM = ShooterSettings.SQUARE_RPM;
         public static double BOTTOM_SHOOT_KP = ShooterSettings.SQUARE_P;
+        public static double BOTTOM_SHOOT_TURRET = ShooterSettings.SQUARE_TURRET;
 
         /** Gamepad 1 Circle: {@link Field#OPPOSE_POSE}. */
         public static double OPPOSE_POSE_RPM = ShooterSettings.CIRCLE_RPM;
         public static double OPPOSE_POSE_KP = ShooterSettings.CIRCLE_P;
+        public static double OPPOSE_POSE_TURRET = ShooterSettings.CIRCLE_TURRET;
 
-        /** How far (inches) from the spot the robot can be and still use its RPM and Kp. */
-        public static double RELEASE_DISTANCE_INCHES = 5.0;
+        // ---- Measured spots of ShooterSettings: A to H (bottom half, F to H are spares) ----
+        // ---- and TOP_A to TOP_E (top half).                                              ----
+
+        public static double A_RPM = ShooterSettings.A_RPM;
+        public static double A_KP = ShooterSettings.A_P;
+        public static double A_TURRET = ShooterSettings.A_TURRET;
+
+        public static double B_RPM = ShooterSettings.B_RPM;
+        public static double B_KP = ShooterSettings.B_P;
+        public static double B_TURRET = ShooterSettings.B_TURRET;
+
+        public static double C_RPM = ShooterSettings.C_RPM;
+        public static double C_KP = ShooterSettings.C_P;
+        public static double C_TURRET = ShooterSettings.C_TURRET;
+
+        public static double D_RPM = ShooterSettings.D_RPM;
+        public static double D_KP = ShooterSettings.D_P;
+        public static double D_TURRET = ShooterSettings.D_TURRET;
+
+        public static double E_RPM = ShooterSettings.E_RPM;
+        public static double E_KP = ShooterSettings.E_P;
+        public static double E_TURRET = ShooterSettings.E_TURRET;
+
+        public static double F_RPM = ShooterSettings.F_RPM;
+        public static double F_KP = ShooterSettings.F_P;
+        public static double F_TURRET = ShooterSettings.F_TURRET;
+
+        public static double G_RPM = ShooterSettings.G_RPM;
+        public static double G_KP = ShooterSettings.G_P;
+        public static double G_TURRET = ShooterSettings.G_TURRET;
+
+        public static double H_RPM = ShooterSettings.H_RPM;
+        public static double H_KP = ShooterSettings.H_P;
+        public static double H_TURRET = ShooterSettings.H_TURRET;
+
+        public static double TOP_A_RPM = ShooterSettings.TOP_A_RPM;
+        public static double TOP_A_KP = ShooterSettings.TOP_A_P;
+        public static double TOP_A_TURRET = ShooterSettings.TOP_A_TURRET;
+
+        public static double TOP_B_RPM = ShooterSettings.TOP_B_RPM;
+        public static double TOP_B_KP = ShooterSettings.TOP_B_P;
+        public static double TOP_B_TURRET = ShooterSettings.TOP_B_TURRET;
+
+        public static double TOP_C_RPM = ShooterSettings.TOP_C_RPM;
+        public static double TOP_C_KP = ShooterSettings.TOP_C_P;
+        public static double TOP_C_TURRET = ShooterSettings.TOP_C_TURRET;
+
+        public static double TOP_D_RPM = ShooterSettings.TOP_D_RPM;
+        public static double TOP_D_KP = ShooterSettings.TOP_D_P;
+        public static double TOP_D_TURRET = ShooterSettings.TOP_D_TURRET;
+
+        public static double TOP_E_RPM = ShooterSettings.TOP_E_RPM;
+        public static double TOP_E_KP = ShooterSettings.TOP_E_P;
+        public static double TOP_E_TURRET = ShooterSettings.TOP_E_TURRET;
     }
 
     /**
@@ -844,7 +929,7 @@ public final class RobotConstants {
     public static final class Auto {
         /** Longest time to wait for the flywheels to reach speed before shooting anyway. */
         // TODO(team): tune on the robot
-        public static final double SPIN_UP_TIMEOUT_MS = 3000.0;
+        public static final double SPIN_UP_TIMEOUT_MS = 2000.0;
 
         /** Time given to the gate servo to finish opening before balls are fed. */
         // TODO(team): tune on the robot
@@ -852,7 +937,7 @@ public final class RobotConstants {
 
         /** How long the intake and transfer run to feed every ball into the flywheels. */
         // TODO(team): tune on the robot (long enough for all balls to leave)
-        public static final double FEED_TIME_MS = 700.0;
+        public static final double FEED_TIME_MS = 1000.0;
     }
 
     /**
@@ -916,12 +1001,13 @@ public final class RobotConstants {
         @Sorter(sort = 12) public static double POINT1_HEADING_DEG = 180;
 
         // ---- Point 2: curve from point 1, heading held at the point 2 heading ----
-        @Sorter(sort = 20) public static double POINT2_X = 18;
-        @Sorter(sort = 21) public static double POINT2_Y = 12;
-        @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 180;
+        @Sorter(sort = 20) public static double POINT2_X = 14;
+        @Sorter(sort = 21) public static double POINT2_Y = 7;
+        @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 185;
         /** Bezier control point of the point 1 -> point 2 curve. */
         @Sorter(sort = 23) public static double POINT2_CONTROL1_X = 80;
-        @Sorter(sort = 24) public static double POINT2_CONTROL1_Y = 20;
+        @Sorter(sort = 24) public static double POINT2_CONTROL1_Y = 15
+                ;
         /**
          * Speed limit for the point 1 -> point 2 curve only, as a fraction of the robot's
          * top speed: 0.3 is 70% slower, 1 is no limit. Kept between 0.1 and 1.
@@ -930,7 +1016,7 @@ public final class RobotConstants {
 
         // ---- Point 3: curve from point 2 (a shot is taken here) ----
         @Sorter(sort = 30) public static double POINT3_X = 65;
-        @Sorter(sort = 31) public static double POINT3_Y = 131;
+        @Sorter(sort = 31) public static double POINT3_Y = 127;
         @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
         /** First Bezier control point of the point 2 -> point 3 curve. */
         @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 30;
@@ -951,7 +1037,7 @@ public final class RobotConstants {
         @Sorter(sort = 46) public static double POINT4_CONTROL2_Y = 110;
 
         // ---- Point 5: straight line from point 4 and back ----
-        @Sorter(sort = 50) public static double POINT5_X = 18;
+        @Sorter(sort = 50) public static double POINT5_X = 16.5;
         @Sorter(sort = 51) public static double POINT5_Y = 49;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 
