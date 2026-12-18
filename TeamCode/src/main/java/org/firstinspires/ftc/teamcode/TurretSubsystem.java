@@ -342,6 +342,8 @@ public class TurretSubsystem {
 
 
     private double currentAngleRad = 0.0;
+    /** Robot heading from the last {@link #update(Pose)}, to turn the turret angle into a field angle. */
+    private double robotHeadingRad = 0.0;
     private double targetGlobalAngleRad = 0.0;
     private double relativeTargetAngleRad = 0.0;
     private double angleErrorRad = 0.0;
@@ -639,6 +641,7 @@ public class TurretSubsystem {
     public void update(Pose currentPose) {
         applyLiveConfig();
         currentAngleRad = readAngleRadians();
+        robotHeadingRad = currentPose.heading();
         monitorTurret();
 
 
@@ -1442,6 +1445,17 @@ public class TurretSubsystem {
 
 
     /**
+     * @return where the turret actually points on the field (degrees, 0 to 360): the measured
+     *         turret angle plus the robot heading from the last {@link #update(Pose)}. Compare
+     *         it with the "Turret angle" field directions in ShooterSettings.
+     */
+    public double getActualGlobalDegrees() {
+        double degrees = Math.toDegrees(currentAngleRad + robotHeadingRad) % 360.0;
+        return degrees < 0.0 ? degrees + 360.0 : degrees;
+    }
+
+
+    /**
      * @return field angle (degrees) from the turret pivot to the target, as of the last
      *         {@link #update(Pose)} in TRACKING mode. This is the number that must change
      *         when the robot translates.
@@ -1493,7 +1507,9 @@ public class TurretSubsystem {
      */
     public void addTelemetry(Telemetry telemetry) {
         // First line on the screen: the live angle, also while the turret is jogged by hand.
-        telemetry.addData("TURRET ANGLE", "%.1f deg (%s)", getCurrentAngleDegrees(), mode);
+        telemetry.addData("TURRET ANGLE", "%.1f deg on robot (%s)", getCurrentAngleDegrees(), mode);
+        telemetry.addData("TURRET GLOBAL ANGLE", "%.1f deg on field (turret + robot heading)",
+                getActualGlobalDegrees());
         telemetry.addData("Turret", getStatusText());
         if (encoderFault && directionFault) {
             telemetry.addLine(String.format(
