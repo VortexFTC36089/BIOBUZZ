@@ -655,6 +655,10 @@ public class TurretSubsystem {
         // the operator's way to move the turret when the encoder is not working.
         if (mode == TurretMode.MANUAL) {
             onTarget = false;
+            // Nothing is being aimed at while jogging, so the "target" angles shown on the
+            // Driver Station follow where the turret points now (robot angle and field angle).
+            relativeTargetAngleRad = AngleUnit.normalizeRadians(currentAngleRad);
+            targetGlobalAngleRad = AngleUnit.normalizeRadians(currentAngleRad + robotHeadingRad);
             double power = manualPower;
             if (useSoftLimits) {
                 if ((currentAngleRad >= maxAngleRadians && power > 0.0)
