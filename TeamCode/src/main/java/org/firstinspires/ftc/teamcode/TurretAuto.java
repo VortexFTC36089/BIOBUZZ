@@ -49,7 +49,7 @@ public class TurretAuto extends LinearOpMode {
     // are not final. Control points only use X and Y (a Bezier control point has no heading).
     private Pose start;
     private final Pose shootSpot = poseFactory.of(58, 15, 90);
-    private final Pose somth = poseFactory.of(54.5, 118.5, 90);
+    private final Pose somth = poseFactory.of(54.5, 114.5, 90);
     private final Pose somth1 = poseFactory.of(55,96, 0);
     private final Pose somth2 = poseFactory.of(47.5,124.89, 90);
     public static final Pose TOP_ANGLE_SHOOT = new Pose(29.5, 144.1, Math.toRadians(285));
@@ -170,7 +170,6 @@ public class TurretAuto extends LinearOpMode {
                 shootBalls(),
                 follow(follower, Paths.curve(point3, point4Control1, point4Control2, point4).linear(point3, point4)),
                 flowerPositionC(),
-                setShotEfficiency(1.35),
                 runIntakeAndTransfer(),
                 waitMs(750),
                 follow(follower, Paths.line(point4, point5).linear(point4, point5)),
@@ -180,10 +179,13 @@ public class TurretAuto extends LinearOpMode {
                 waitMs(200),
                 flowerPositionA(),
                 // Same curve driven backwards, so the control points are in reverse order.
-                follow(follower, Paths.curve(point4, point4Control2, point4Control1, somth).linear(point4, somth)),
-                flowerPositionC(),
+                follow(follower, Paths.curve(point4, point4Control2, point4Control1, point3).linear(point4, point3)),
                 shootBalls(),
                 runIntakeAndTransfer(),
+                follow(follower, Paths.line(point3, somth).linear(point3, somth)),
+                setShotEfficiency(1.35),
+                waitMs(100),
+                flowerPositionC(),
                 follow(follower, Paths.line(point3, point6).linear(point5, point6)),
                 stopIntakeAndTransfer(),
                 waitMs(200),
