@@ -23,12 +23,14 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
 /**
  * 2_TIP_TURRET_AUTO: the turret aims at the hive for the whole auto and every shot waits for
- * the flywheels to be at speed (and the turret on target).
+ * the flywheels to be at speed (and the turret on target). The one exception is the shot at
+ * point 3: there the turret is turned to 0 (straight ahead on the robot) for the shot, and
+ * goes back to tracking the hive when the shot is done.
  *
  * <p>All points and waits are in {@link RobotConstants.Auto2TipTurretConfig} (Panels).
  *
  * <p>Order: shoot at the start, curve to point 1 and into the corner (point 2), shoot at point 3
- * (the TOP_ANGLE_SHOOT spot),
+ * (the TOP_ANGLE_SHOOT spot) with the turret straight ahead,
  * ramp down and intake to points 4 and 5, feed through the open gate at point 5, back to point 6, curve to point 7 (ramp down,
  * intake), into the wall at point 8 and back to point 9, then shoot at point 10 with the ramp
  * down.
@@ -141,11 +143,16 @@ public class Auto2TipTurret extends LinearOpMode {
                 follow(follower, path1()),
                 follow(follower, path2()),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),
-                // To point 3 (the TOP_ANGLE_SHOOT spot) and shoot.
+                // To point 3 (the TOP_ANGLE_SHOOT spot). Once there, turn the turret to 0
+                // (straight ahead on the robot), shoot, then track the hive again. The turret
+                // turns during the wait below, and shootBalls() waits for it to arrive.
+                turretStraightAhead(),
                 follow(follower, path3()),
+
                 stopIntakeAndTransfer(),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_STOP_MS),
                 shootBalls(),
+                turretTrackHive(),
                 // Next: ramp down, intake and transfer running, to point 4, then point 5.
                 flowerPositionDown(),
                 runIntakeAndTransfer(),
@@ -204,9 +211,48 @@ public class Auto2TipTurret extends LinearOpMode {
     }
 
     /**
+     * Stops tracking the hive and turns the turret to 0: straight ahead on the robot, the
+     * way it pointed when its zero was taken. It holds that until {@link #turretTrackHive()}.
+     * The shot is then aimed by the robot's heading alone.
+     */
+    public Command turretStraightAhead() {
+        return instant(() -> {
+            if (turret != null) {
+                turret.setHomeAngle(0.0);
+                turret.setMode(TurretSubsystem.TurretMode.HOME);
+            }
+        });
+    }
+
+    /** Makes the turret track the hive again after {@link #turretStraightAhead()}. */
+    public Command turretTrackHive() {
+        return instant(() -> {
+            if (turret != null) {
+                turret.setMode(TurretSubsystem.TurretMode.TRACKING);
+            }
+        });
+    }
+
+    /**
+     * @return true when a shot does not have to wait for the turret any longer: there is no
+     *         turret, a fault has stopped it (waiting will not move it), it is tracking and
+     *         on the hive, or it is holding a fixed angle ({@link #turretStraightAhead()})
+     *         and has reached it
+     */
+    private boolean turretReadyToShoot() {
+        if (turret == null || turret.hasEncoderFault()) {
+            return true;
+        }
+        return turret.getMode() == TurretSubsystem.TurretMode.HOME
+                ? turret.isOnTarget()
+                : turret.isAimedAtTarget();
+    }
+
+    /**
      * Shoots the balls held by the robot: waits until both flywheels are at speed (or
      * {@link RobotConstants.Auto#SPIN_UP_TIMEOUT_MS} passes), waits until the turret is on
-     * the hive (or {@link RobotConstants.Turret#AIM_WAIT_TIMEOUT_MS} passes), opens the gate,
+     * the hive, or at the angle it was told to hold (or
+     * {@link RobotConstants.Turret#AIM_WAIT_TIMEOUT_MS} passes), opens the gate,
      * feeds for {@link RobotConstants.Auto#FEED_TIME_MS}, then closes the gate. The flywheels
      * keep tracking the robot's position (see the loop in {@link #runOpMode()}).
      */
@@ -223,10 +269,9 @@ public class Auto2TipTurret extends LinearOpMode {
                         waitUntil(() -> outtake.atSpeed()),
                         waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
                 ),
-                // Do not fire while the turret is still swinging to the hive.
+                // Do not fire while the turret is still swinging to where it has to point.
                 race(
-                        waitUntil(() -> turret == null
-                                || turret.isAimedAtTarget() || turret.hasEncoderFault()),
+                        waitUntil(() -> turretReadyToShoot()),
                         waitMs(RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS)
                 ),
                 instant(() -> outtake.setGateOpen(true)),

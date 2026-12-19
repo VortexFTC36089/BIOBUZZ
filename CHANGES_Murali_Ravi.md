@@ -256,3 +256,7 @@ The 90 degree start was meant as a FIELD angle: with the robot facing the hive (
 ## Turret directions read from ShooterSettings again (2026-12-17)
 
 `TurretAngleTable` reads the turret directions of spots A to H (`A_TURRET` to `H_TURRET`) straight from `ShooterSettings.java` again, and the `POINTn_TURRET_DEG` values added to `ShooterRPMTable` in the previous commit are removed. They are not in Panels: change them in `ShooterSettings.java`. **Not run on the robot.**
+
+## 2_TIP_TURRET_AUTO: turret straight ahead for the point 3 shot (2026-12-19)
+
+At point 3 (the TOP_ANGLE_SHOOT spot) `Auto2TipTurret` now turns the turret to 0 (straight ahead on the robot) as soon as it arrives, shoots, and then puts the turret back to tracking the hive. `shootBalls()` waits for the turret to reach 0 (at most `Turret.AIM_WAIT_TIMEOUT_MS`), the same way it waits for the turret to be on the hive at the other shots. The other shots are unchanged. With the turret at 0 this shot is aimed by the robot heading alone (`POINT3_HEADING_DEG`): while tracking, the turret pointed about 16 degrees left of straight ahead at this spot. The app builds, and the turret steps were checked on a PC against the real turret code with a made-up turret. **Not run on the robot.**
