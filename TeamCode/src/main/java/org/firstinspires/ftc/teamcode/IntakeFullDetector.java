@@ -74,6 +74,23 @@ public class IntakeFullDetector {
 
     /** {@link #update(boolean, double)} with the loop time passed in. */
     boolean update(boolean pullingIn, double measuredAmps, double dtSeconds) {
+        return update(pullingIn, measuredAmps, dtSeconds,
+                RobotConstants.Intake.FULL_CURRENT_AMPS,
+                RobotConstants.Intake.FULL_HOLD_MS,
+                RobotConstants.Intake.FULL_STARTUP_IGNORE_MS);
+    }
+
+    /**
+     * {@link #update(boolean, double, double)} with the three settings passed in instead of
+     * read from {@link RobotConstants.Intake}. {@link IntakeFullTuning} uses it to try out
+     * settings on recorded currents.
+     *
+     * @param level           current, in amps, that counts as full (FULL_CURRENT_AMPS)
+     * @param holdMs          time the current must stay at the level (FULL_HOLD_MS)
+     * @param startupIgnoreMs time after the start that does not count (FULL_STARTUP_IGNORE_MS)
+     */
+    boolean update(boolean pullingIn, double measuredAmps, double dtSeconds,
+                   double level, double holdMs, double startupIgnoreMs) {
         if (!pullingIn) {
             watching = false;
             full = false;
@@ -102,8 +119,7 @@ public class IntakeFullDetector {
         // Move the smoothed current toward the new reading, further the longer the loop took.
         amps += (measuredAmps - amps) * (1.0 - Math.exp(-dt / SMOOTHING_SECONDS));
 
-        double level = RobotConstants.Intake.FULL_CURRENT_AMPS;
-        if (runSeconds * 1000.0 < RobotConstants.Intake.FULL_STARTUP_IGNORE_MS || !(level > 0.0)) {
+        if (runSeconds * 1000.0 < startupIgnoreMs || !(level > 0.0)) {
             // The motor is still getting up to speed (or the level is not a usable number):
             // nothing counts yet.
             high = false;
@@ -120,7 +136,7 @@ public class IntakeFullDetector {
             highSeconds = high ? highSeconds + dt : 0.0;
             high = true;
             longestHighSeconds = Math.max(longestHighSeconds, highSeconds);
-            if (highSeconds * 1000.0 >= RobotConstants.Intake.FULL_HOLD_MS) {
+            if (highSeconds * 1000.0 >= holdMs) {
                 full = true;
             }
         } else {

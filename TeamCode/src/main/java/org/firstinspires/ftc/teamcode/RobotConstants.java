@@ -223,6 +223,21 @@ public final class RobotConstants {
         public static boolean FULL_BUZZ_ENABLED = true;
 
         /**
+         * Intake lock in Main TeleOp and Solo TeleOp. True: from the moment the intake
+         * counts as full (the same moment the controllers buzz), the intake button does
+         * nothing, so a 5th ball cannot be picked up. The button works again when the balls
+         * start leaving: the shoot button is pressed, the gate is opened by hand, or the
+         * intake is reversed.
+         *
+         * <p>False: the controllers still buzz, and the intake button always works. Set it
+         * to false if the intake locks with fewer than 4 balls on board and
+         * {@link #FULL_CURRENT_AMPS} cannot be fixed in time. It has no effect while
+         * {@link #FULL_BUZZ_ENABLED} is false, because then nothing tells when the intake is
+         * full.
+         */
+        public static boolean FULL_LOCK_ENABLED = true;
+
+        /**
          * Intake motor current, in amps, that counts as "full". It belongs between the
          * current with 3 balls on board and the current with 4.
          *

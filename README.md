@@ -140,7 +140,7 @@ Do **not** press gamepad 1 **Square** or **Circle** (drive to a pose) or run For
 | Triangle (hold) | Reverse intake |
 | Square (hold) | Run transfer motor |
 | Circle (hold) | Reverse transfer motor |
-| (none, automatic) | Both controllers buzz once when the intake is full (4 balls). See **Intake-full buzz** below |
+| (none, automatic) | Both controllers buzz once when the intake is full (4 balls), and the intake button then does nothing until a shot starts. See **Intake-full buzz** and **Intake lock** below |
 | (none, automatic) | Outtake motors run from Play until Stop, at the speed `ShooterRPMTable` gives for the distance to the hive |
 | L2 (hold) | Open outtake gate (closes on release; ignored while R1 shoot is running) |
 | R1 (hold) | Run `shootBalls` over and over while held (wait up to `Auto.SPIN_UP_TIMEOUT_MS` for the flywheels → wait up to `Turret.AIM_WAIT_TIMEOUT_MS` for the turret to be aimed, only while it is tracking → open gate → feed → close gate). Releasing stops the feed |
@@ -195,7 +195,18 @@ The turret is the goBILDA Gear-Driven Turret (2.75:1 Ratio, 105mm ID) driven by 
 
 **Intake-full buzz.** In Main TeleOp and Solo TeleOp both controllers buzz once when the intake is full: 4 balls, the most a robot may hold (G407). There is no ball sensor. With 4 balls on board the last one cannot move on, so the intake motor strains against it and pulls more current, and `IntakeFullDetector` watches that current. It buzzes when the current has stayed at or above `Intake.FULL_CURRENT_AMPS` for `Intake.FULL_HOLD_MS` without a break. The current is only watched while the intake is pulling in with the gate closed and no shot running, and the first `Intake.FULL_STARTUP_IGNORE_MS` after the intake starts are ignored (a motor pulls a burst of current while it gets up to speed). It buzzes again only after the intake button was let go or the current dropped. It cannot count balls: anything that holds the intake back for that long, such as a ball stuck in the rollers, buzzes too.
 
-`FULL_CURRENT_AMPS` (4.0), `FULL_HOLD_MS` (300) and `FULL_STARTUP_IGNORE_MS` (400) are guesses until measured on the robot:
+`FULL_CURRENT_AMPS` (4.0), `FULL_HOLD_MS` (300) and `FULL_STARTUP_IGNORE_MS` (400) are guesses until measured on the robot. The quick way is the OpMode **Test: Intake Full Tuner**, which measures the current and works the three values out:
+
+1. Robot standing still and empty, 4 balls next to it, gamepad 1. Set `Transfer runs with the intake` (Square) to the way you intake in a match.
+2. Press Cross with no ball near the intake. The intake runs by itself for 3 seconds and stops.
+3. Put one ball touching the intake and press Cross. Do the same for balls 2, 3 and 4. With the 4th ball the intake strains for the whole 3 seconds: that is the current the robot has to recognise.
+4. The screen shows each run (`settled` current and `peak`) and, after the 4-ball run, the three values with what they were measured from. It has already checked them against every run with the real detector.
+5. R1 puts the values to use until the robot app restarts, so you can try them in Main TeleOp straight away. Type them into `RobotConstants.java` (class `Intake`) to keep them.
+6. For a better result take all balls out (Triangle hold reverses the intake) and do the five runs again: every run counts. Circle deletes the last run, Back/Share deletes all.
+
+If the screen says `CANNOT TELL 4 BALLS FROM 3`, the 4th ball does not strain the intake enough for this to work: set `Intake.FULL_BUZZ_ENABLED` to false. The tuner measures current, not RPM: the code does not read an encoder on the intake motor, and the current needs none. It goes up exactly when the motor is slowed down.
+
+By hand, in Main TeleOp, the same thing is:
 
 1. Run Main TeleOp and hold the intake button. The Driver Station shows `Intake current`.
 2. Feed 3 balls one at a time, then read the current while the intake keeps running.
@@ -206,6 +217,14 @@ The turret is the goBILDA Gear-Driven Turret (2.75:1 Ratio, 105mm ID) driven by 
 7. Copy the values into `RobotConstants.java`. Panels edits are lost when the Robot Controller app restarts.
 
 Reading the current takes a few milliseconds of each loop while the intake is pulling in. `Intake.FULL_BUZZ_ENABLED` = false turns the buzz and the reading off.
+
+**Intake lock.** From the moment the controllers buzz for a full intake, the intake button does nothing, so a 5th ball cannot be picked up. The Driver Station shows `Intake lock: LOCKED`. The button works again as soon as the balls start leaving:
+
+- the shoot button is pressed (gamepad 2 R1), or
+- the gate is opened by hand (gamepad 2 L2), or
+- the intake is reversed (gamepad 2 Triangle).
+
+Then the count starts over: the intake runs until the detector reports full again. Transfer, reverse intake and the shoot sequence are never locked. Like the buzz, the lock cannot count balls, so a ball stuck in the rollers locks the intake too; reverse the intake to free it. If the intake locks with fewer than 4 balls on board, `FULL_CURRENT_AMPS` is too low (see the steps above). `Intake.FULL_LOCK_ENABLED` = false in Panels frees the intake right away and keeps the buzz.
 
 **After autonomous.** Both autos are annotated with `preselectTeleOp`, so when an autonomous ends the Driver Station switches to the TeleOp by itself and a driver only has to press Init and Play (code cannot press those). Check this once on your own Driver Station: run an autonomous, let it end, and confirm the TeleOp is selected. Which TeleOp it switches to is one line: `RobotConstants.OpModeNames.TELEOP_AFTER_AUTO`. Every OpMode needs its own name for this to work, which is why the two autos are called "AutoPath Bottom" and "AutoPath Top".
 

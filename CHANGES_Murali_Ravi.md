@@ -270,3 +270,13 @@ There is no ball sensor. With 4 balls on board the last one cannot move on, so t
 The Main TeleOp screen has two new lines, `Intake current` and `Intake full`, with the numbers needed to set the values. The steps are in `README.md` under **Intake-full buzz**.
 
 **The three numbers are guesses, and nothing was run on the robot.** Whether the 4th ball raises the current enough to tell it apart from 3 balls is not known until it is measured. The app builds. The detector was checked on a PC with made-up currents (start-up burst, balls passing, a jam, noisy readings, stalled loops), and Main TeleOp's buzz code was run on a PC against a made-up intake motor, gate and controllers.
+
+## Intake locks when it is full (2026-12-19)
+
+In Main TeleOp and Solo TeleOp the intake button now does nothing from the moment the intake is full (4 balls, the same moment the controllers buzz). It works again when the shoot button is pressed, the gate is opened by hand, or the intake is reversed; then the intake runs until the detector reports full again. Transfer, reverse intake and the shoot sequence are never locked. The Main TeleOp screen has a new `Intake lock` line. `Intake.FULL_LOCK_ENABLED` = false (live in Panels) turns the lock off and keeps the buzz.
+
+The lock uses the same detector as the buzz, so it is only as good as `Intake.FULL_CURRENT_AMPS`, which is still a guess: too low and the intake locks with fewer than 4 balls, too high and it never locks.
+
+A new OpMode, **Test: Intake Full Tuner** (`IntakeFullTuner.java`, math in `IntakeFullTuning.java`), finds the three values. It runs the intake for 3 seconds with 0, 1, 2, 3 and 4 balls, records the current, and shows `FULL_CURRENT_AMPS` (halfway between the 3-ball and 4-ball current), `FULL_HOLD_MS` (longer than any ball took to pass) and `FULL_STARTUP_IGNORE_MS` (longer than the start-up burst), checked against every run with the real detector. If the 4th ball does not raise the current enough it says so. The steps are in `README.md` under **Intake-full buzz**. `IntakeFullDetector` got a second `update` that takes the three values as arguments, which the tuner uses; its behaviour in TeleOp is unchanged. The app builds, and the math and the OpMode were run on a PC with made-up currents. **Not run on the robot.**
+
+This change also repairs `MainTeleOp.java` on `Leauge-Meet_Test`. The "changes made" commit had put back an older `MainTeleOp.java`, from before the three commits pulled from `Murali&Ravi` that day. It did not compile against their `RobotConstants`, `TurretAngleTable` and `TurretSubsystem`, and it had dropped the intake-full buzz. `MainTeleOp.java` is now their version plus the buzz and the lock.

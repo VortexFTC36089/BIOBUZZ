@@ -65,127 +65,34 @@ public class MainTeleOp extends OpMode {
     private static final boolean FLOWER_SERVO_ENABLED = true;
 
     /**
-     * A shooting spot with its own flywheel RPM, Kp and turret direction, set in
-     * {@link RobotConstants.ShotSpots}: the four drive-to-pose spots, then the measured spots
-     * of {@link ShooterSettings} (A to H on the bottom half, TOP_A to TOP_E on the top half).
-     * The values are read every loop so Panels edits apply right away.
+     * A drive-to-pose spot with its own flywheel RPM and Kp, set in
+     * {@link RobotConstants.ShotSpots}. The values are read every loop so Panels edits
+     * apply right away.
      */
     private enum ShotSpot {
         BOTTOM_ANGLE_SHOOT(RobotConstants.Field.BOTTOM_ANGLE_SHOOT,
                 () -> RobotConstants.ShotSpots.BOTTOM_ANGLE_SHOOT_RPM,
-                () -> RobotConstants.ShotSpots.BOTTOM_ANGLE_SHOOT_KP,
-                () -> RobotConstants.ShotSpots.BOTTOM_ANGLE_SHOOT_TURRET),
+                () -> RobotConstants.ShotSpots.BOTTOM_ANGLE_SHOOT_KP),
         TOP_ANGLE_SHOOT(RobotConstants.Field.TOP_ANGLE_SHOOT,
                 () -> RobotConstants.ShotSpots.TOP_ANGLE_SHOOT_RPM,
-                () -> RobotConstants.ShotSpots.TOP_ANGLE_SHOOT_KP,
-                () -> RobotConstants.ShotSpots.TOP_ANGLE_SHOOT_TURRET),
+                () -> RobotConstants.ShotSpots.TOP_ANGLE_SHOOT_KP),
         BOTTOM_SHOOT(RobotConstants.Field.BOTTOM_SHOOT,
                 () -> RobotConstants.ShotSpots.BOTTOM_SHOOT_RPM,
-                () -> RobotConstants.ShotSpots.BOTTOM_SHOOT_KP,
-                () -> RobotConstants.ShotSpots.BOTTOM_SHOOT_TURRET),
+                () -> RobotConstants.ShotSpots.BOTTOM_SHOOT_KP),
         OPPOSE_POSE(RobotConstants.Field.OPPOSE_POSE,
                 () -> RobotConstants.ShotSpots.OPPOSE_POSE_RPM,
-                () -> RobotConstants.ShotSpots.OPPOSE_POSE_KP,
-                () -> RobotConstants.ShotSpots.OPPOSE_POSE_TURRET),
-        A(ShooterSettings.A_X, ShooterSettings.A_Y, ShooterSettings.A_HEADING,
-                () -> RobotConstants.ShotSpots.A_RPM,
-                () -> RobotConstants.ShotSpots.A_KP,
-                () -> RobotConstants.ShotSpots.A_TURRET),
-        B(ShooterSettings.B_X, ShooterSettings.B_Y, ShooterSettings.B_HEADING,
-                () -> RobotConstants.ShotSpots.B_RPM,
-                () -> RobotConstants.ShotSpots.B_KP,
-                () -> RobotConstants.ShotSpots.B_TURRET),
-        C(ShooterSettings.C_X, ShooterSettings.C_Y, ShooterSettings.C_HEADING,
-                () -> RobotConstants.ShotSpots.C_RPM,
-                () -> RobotConstants.ShotSpots.C_KP,
-                () -> RobotConstants.ShotSpots.C_TURRET),
-        D(ShooterSettings.D_X, ShooterSettings.D_Y, ShooterSettings.D_HEADING,
-                () -> RobotConstants.ShotSpots.D_RPM,
-                () -> RobotConstants.ShotSpots.D_KP,
-                () -> RobotConstants.ShotSpots.D_TURRET),
-        E(ShooterSettings.E_X, ShooterSettings.E_Y, ShooterSettings.E_HEADING,
-                () -> RobotConstants.ShotSpots.E_RPM,
-                () -> RobotConstants.ShotSpots.E_KP,
-                () -> RobotConstants.ShotSpots.E_TURRET),
-        F(ShooterSettings.F_X, ShooterSettings.F_Y, ShooterSettings.F_HEADING,
-                () -> RobotConstants.ShotSpots.F_RPM,
-                () -> RobotConstants.ShotSpots.F_KP,
-                () -> RobotConstants.ShotSpots.F_TURRET),
-        G(ShooterSettings.G_X, ShooterSettings.G_Y, ShooterSettings.G_HEADING,
-                () -> RobotConstants.ShotSpots.G_RPM,
-                () -> RobotConstants.ShotSpots.G_KP,
-                () -> RobotConstants.ShotSpots.G_TURRET),
-        H(ShooterSettings.H_X, ShooterSettings.H_Y, ShooterSettings.H_HEADING,
-                () -> RobotConstants.ShotSpots.H_RPM,
-                () -> RobotConstants.ShotSpots.H_KP,
-                () -> RobotConstants.ShotSpots.H_TURRET),
-        TOP_A(ShooterSettings.TOP_A_X, ShooterSettings.TOP_A_Y, ShooterSettings.TOP_A_HEADING,
-                () -> RobotConstants.ShotSpots.TOP_A_RPM,
-                () -> RobotConstants.ShotSpots.TOP_A_KP,
-                () -> RobotConstants.ShotSpots.TOP_A_TURRET),
-        TOP_B(ShooterSettings.TOP_B_X, ShooterSettings.TOP_B_Y, ShooterSettings.TOP_B_HEADING,
-                () -> RobotConstants.ShotSpots.TOP_B_RPM,
-                () -> RobotConstants.ShotSpots.TOP_B_KP,
-                () -> RobotConstants.ShotSpots.TOP_B_TURRET),
-        TOP_C(ShooterSettings.TOP_C_X, ShooterSettings.TOP_C_Y, ShooterSettings.TOP_C_HEADING,
-                () -> RobotConstants.ShotSpots.TOP_C_RPM,
-                () -> RobotConstants.ShotSpots.TOP_C_KP,
-                () -> RobotConstants.ShotSpots.TOP_C_TURRET),
-        TOP_D(ShooterSettings.TOP_D_X, ShooterSettings.TOP_D_Y, ShooterSettings.TOP_D_HEADING,
-                () -> RobotConstants.ShotSpots.TOP_D_RPM,
-                () -> RobotConstants.ShotSpots.TOP_D_KP,
-                () -> RobotConstants.ShotSpots.TOP_D_TURRET),
-        TOP_E(ShooterSettings.TOP_E_X, ShooterSettings.TOP_E_Y, ShooterSettings.TOP_E_HEADING,
-                () -> RobotConstants.ShotSpots.TOP_E_RPM,
-                () -> RobotConstants.ShotSpots.TOP_E_KP,
-                () -> RobotConstants.ShotSpots.TOP_E_TURRET);
+                () -> RobotConstants.ShotSpots.OPPOSE_POSE_KP);
 
         final Pose pose;
         final DoubleSupplier rpm;
         final DoubleSupplier kp;
-        /** Direction the turret points when the balls score, field degrees; NaN = not set. */
-        final DoubleSupplier turret;
 
-        ShotSpot(Pose pose, DoubleSupplier rpm, DoubleSupplier kp, DoubleSupplier turret) {
+        ShotSpot(Pose pose, DoubleSupplier rpm, DoubleSupplier kp) {
             this.pose = pose;
             this.rpm = rpm;
             this.kp = kp;
-            this.turret = turret;
-        }
-
-        ShotSpot(double x, double y, double headingDegrees,
-                 DoubleSupplier rpm, DoubleSupplier kp, DoubleSupplier turret) {
-            this(new Pose(x, y, Math.toRadians(headingDegrees)), rpm, kp, turret);
-        }
-
-        /** @return true when the spot has its own RPM (0 means "use the table") */
-        boolean hasRpm() {
-            return rpm.getAsDouble() > 0.0;
-        }
-
-        /** @return true when the spot has its own turret direction */
-        boolean hasTurret() {
-            return !Double.isNaN(turret.getAsDouble());
-        }
-
-        /** @return true when the spot is on the top half, where the top hive side is the target */
-        boolean isTop() {
-            return pose.y() >= RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
-        }
-
-        /** @return the spot's turret correction in degrees (see {@link TurretAngleTable}), or NaN */
-        double turretCorrectionDegrees() {
-            return TurretAngleTable.spotCorrectionDegrees(pose.x(), pose.y(),
-                    Math.toDegrees(pose.heading()), turret.getAsDouble());
         }
     }
-
-    /**
-     * A near spot is kept this much (inches) past
-     * {@link RobotConstants.ShotSpots#RELEASE_DISTANCE_INCHES}, so a robot parked on the edge
-     * does not switch between the spot and the tables every loop.
-     */
-    private static final double NEAR_SPOT_KEEP_INCHES = 1.0;
 
     private Follower follower;
     private TurretSubsystem turret;
@@ -224,17 +131,18 @@ public class MainTeleOp extends OpMode {
     /** True while Gamepad 2 Dpad Left/Right was jogging the turret on the last loop. */
     private boolean turretJogging;
 
-    /** Length of the vibration on both gamepads when the turret becomes aimed at the hive. */
-    private static final int AIMED_RUMBLE_MS = 300;
+    /** Length of the vibration on both gamepads when the intake becomes full (4 balls). */
+    private static final int INTAKE_FULL_RUMBLE_MS = 500;
+    /** Watches the intake motor current and tells when the intake is full. */
+    private final IntakeFullDetector intakeFull = new IntakeFullDetector();
+    /** How many times the gamepads have vibrated for a full intake since Init. */
+    private int intakeFullBuzzCount;
     /**
-     * The turret must be off target this long before the next vibration. Stops the
-     * controller buzzing over and over when the aim flickers while the robot drives.
+     * True from the moment the intake became full (4 balls) until the balls start leaving:
+     * a shot starts, the gate is opened by hand, or the intake is reversed. While true the
+     * intake button does nothing (see {@link #intakeIsLocked()}).
      */
-    private static final double AIMED_RUMBLE_REARM_MS = 400.0;
-    /** True once the gamepads have vibrated for the current time on target. */
-    private boolean aimedRumbleDone;
-    /** Time since the turret was last aimed at the hive. */
-    private final ElapsedTime notAimedTimer = new ElapsedTime();
+    private boolean intakeLocked;
     /**
      * Every motor port and its encoder count at Init. The init screen uses it to show
      * which port's count changes when the turret is turned by hand, which is the port
@@ -247,12 +155,10 @@ public class MainTeleOp extends OpMode {
     private double fieldCentricOffsetRad;
     private boolean drivingToPose;
     /**
-     * Spot picked with a drive-to-pose button, or {@code null}. Its RPM and Kp are used from
-     * the button press on, while the calculator is switched off.
+     * Spot whose RPM and Kp the flywheels use while the calculator is switched off, or
+     * {@code null} to use the table. Ignored while the calculator is in use.
      */
     private ShotSpot shotSpot;
-    /** Spot with values of its own that the robot is near right now, or {@code null}. */
-    private ShotSpot nearSpot;
     /** Last {@link ShooterCalculator} result, for telemetry. */
     private double calculatorDistanceInches;
     private double calculatorRpm;
@@ -344,7 +250,6 @@ public class MainTeleOp extends OpMode {
 
         drivingToPose = false;
         shotSpot = null;
-        nearSpot = null;
         aligning = false;
         turretHeldByAlign = false;
         speedMultiplier = RobotConstants.Drive.DEFAULT_SPEED_MULTIPLIER;
@@ -521,10 +426,11 @@ public class MainTeleOp extends OpMode {
         telemetry.addLine("G2: Cross hold = intake  |  Triangle hold = reverse intake");
         telemetry.addLine("G2: Square hold = transfer  |  Circle hold = reverse transfer");
         telemetry.addLine("G2: L2 hold = open gate  |  R1 hold = shoot balls");
+        telemetry.addLine("G1 and G2 vibrate when the intake is full (4 balls)."
+                + " The intake button then does nothing until you shoot");
         telemetry.addLine("Outtake flywheels run the whole time after Play");
         if (turretPresent) {
             telemetry.addLine("Turret tracks the HIVE from Play on (top/bottom side picked from the robot's Y)");
-            telemetry.addLine("G1 and G2 vibrate when the turret is aimed at the hive");
             telemetry.addLine("G2: Dpad Down = TRACK the hive");
             telemetry.addLine("G2: Dpad Up = turret faces STRAIGHT AHEAD on the robot");
             telemetry.addLine("G2: Dpad Left/Right HOLD = move turret left/right by hand, stops where released"
@@ -565,8 +471,7 @@ public class MainTeleOp extends OpMode {
     @Override
     public void start() {
         lastLoopNanos = System.nanoTime();
-        aimedRumbleDone = false;
-        notAimedTimer.reset();
+        intakeLocked = false;
         // TeleOp started on its own (no autonomous zero was kept): turn the turret to its
         // start angle and hold it until the first shot or Gamepad 2 Dpad Down / Up.
         // Straight after an autonomous the turret keeps tracking instead.
@@ -644,7 +549,7 @@ public class MainTeleOp extends OpMode {
         if (backToggle.update(driverPad.share)) {
             stopAlign();
             drivingToPose = false;
-            follower.setPose(new Pose(1.5, 67.5, Math.toRadians(0.0)));
+            follower.setPose(new Pose(11, 60, Math.toRadians(0.0)));
             follower.manual(0.0, 0.0, 0.0);
             fieldCentricOffsetRad = 0.0;
         }
@@ -712,6 +617,8 @@ public class MainTeleOp extends OpMode {
             activeShoot = com.pedropathing.ivy.groups.Groups.loop(shootBalls());
             schedule(activeShoot);
             shooting = true;
+            // The balls are leaving: the intake button works again.
+            intakeLocked = false;
         } else if (!shootPressed && shooting) {
             Scheduler.cancel(activeShoot);
             intake.stop();
@@ -723,46 +630,48 @@ public class MainTeleOp extends OpMode {
         // Flywheels stay on for the whole TeleOp, including during shoot. Their RPM
         // follows the distance to the hive from ShooterCalculator physics. With the
         // calculator switched off it follows the measured ShooterRPMTable instead, except
-        // near a shot spot (or after its drive-to-pose button) that has its own RPM set.
+        // at a shot spot picked with a drive-to-pose button that has its own RPM set.
         if (shotSpot != null && !drivingToPose
                 && follower.pose().distance(shotSpot.pose)
                 > RobotConstants.ShotSpots.RELEASE_DISTANCE_INCHES) {
             shotSpot = null;
         }
-        nearSpot = findNearSpot(follower.pose());
-        ShotSpot flywheelSpot = flywheelSpot();
         if (usingShooterCalculator()) {
             // Shot spots do not change the flywheels while the calculator is in use.
             outtake.outtakeAt(calculatorRpmFor(follower.pose()),
                     RobotConstants.Outtake.SHOOTER_CALCULATOR_KP);
-        } else if (flywheelSpot != null) {
-            outtake.outtakeAt(flywheelSpot.rpm.getAsDouble(), flywheelSpot.kp.getAsDouble());
+        } else if (usingShotSpot()) {
+            outtake.outtakeAt(shotSpot.rpm.getAsDouble(), shotSpot.kp.getAsDouble());
         } else {
             outtake.outtakeFrom(follower.pose());
         }
         if (!shooting) {
+            boolean gateHeld = operatorPad.left_trigger > RobotConstants.Intake.TRIGGER_DEADZONE;
+            if (gateHeld) {
+                // A shot by hand: the balls are leaving, and the intake is needed to feed them.
+                intakeLocked = false;
+            }
             updateIntakeFromGamepad();
-            outtake.setGateOpen(operatorPad.left_trigger > RobotConstants.Intake.TRIGGER_DEADZONE);
+            outtake.setGateOpen(gateHeld);
         }
 
         // ---- Turret target / override selection ----
         if (turret != null) {
             updateTurretFromGamepad();
-            // Near a shot spot with its own turret direction: that spot's correction alone.
-            ShotSpot turretSpot = turretSpot();
-            turret.setSpotCorrectionDegrees(turretSpot != null
-                    ? turretSpot.turretCorrectionDegrees() : Double.NaN);
         }
 
         // ---- Hardware write ----
         Scheduler.execute();
         intake.update();
         outtake.update();
+        // After both updates, so it sees this loop's intake state and gate. Before the
+        // follower, so the few milliseconds the current reading takes do not come between
+        // reading the pose and aiming the turret.
+        updateIntakeFullBuzz();
         follower.update();
         // Aim with the freshest localizer pose, every loop, no blocking.
         if (turret != null) {
             turret.update(follower.pose());
-            updateAimedRumble();
         }
 
         // ---- Telemetry ----
@@ -831,64 +740,10 @@ public class MainTeleOp extends OpMode {
         drivingToPose = true;
     }
 
-    /**
-     * The spot the robot is near, out of the spots that have an RPM or a turret direction of
-     * their own: the nearest one within {@link RobotConstants.ShotSpots#RELEASE_DISTANCE_INCHES}.
-     * Once near a spot, that spot is kept until the robot is {@link #NEAR_SPOT_KEEP_INCHES}
-     * farther away than that.
-     *
-     * @return the spot, or {@code null} when none is near or
-     *         {@link RobotConstants.ShotSpots#USE_WHEN_NEAR} is off
-     */
-    private ShotSpot findNearSpot(Pose pose) {
-        if (!RobotConstants.ShotSpots.USE_WHEN_NEAR) {
-            return null;
-        }
-        double radius = RobotConstants.ShotSpots.RELEASE_DISTANCE_INCHES;
-        if (nearSpot != null && (nearSpot.hasRpm() || nearSpot.hasTurret())
-                && pose.distance(nearSpot.pose) <= radius + NEAR_SPOT_KEEP_INCHES) {
-            return nearSpot;
-        }
-        ShotSpot nearest = null;
-        double nearestDistance = radius;
-        for (ShotSpot spot : ShotSpot.values()) {
-            if (!spot.hasRpm() && !spot.hasTurret()) {
-                continue;
-            }
-            double distance = pose.distance(spot.pose);
-            if (distance <= nearestDistance) {
-                nearest = spot;
-                nearestDistance = distance;
-            }
-        }
-        return nearest;
-    }
-
-    /**
-     * The spot whose RPM and Kp the flywheels use: the spot picked with a drive-to-pose
-     * button if it has an RPM, otherwise the spot the robot is near if that has one.
-     *
-     * @return the spot, or {@code null} when the table sets the RPM
-     */
-    private ShotSpot flywheelSpot() {
-        if (ShooterRPMTable.TUNING_MODE) {
-            return null;
-        }
-        if (shotSpot != null && shotSpot.hasRpm()) {
-            return shotSpot;
-        }
-        return nearSpot != null && nearSpot.hasRpm() ? nearSpot : null;
-    }
-
-    /**
-     * The spot whose turret correction the turret uses: the spot the robot is near, if it
-     * has a turret direction and lies on the half of the field the turret is aiming at.
-     *
-     * @return the spot, or {@code null} when {@link TurretAngleTable} sets the correction
-     */
-    private ShotSpot turretSpot() {
-        return turret != null && nearSpot != null && nearSpot.hasTurret()
-                && nearSpot.isTop() == turret.isAimingAtTopSide() ? nearSpot : null;
+    /** True when the picked shot spot has its own RPM; with 0 the table is used. */
+    private boolean usingShotSpot() {
+        return shotSpot != null && shotSpot.rpm.getAsDouble() > 0.0
+                && !ShooterRPMTable.TUNING_MODE;
     }
 
     /** True when the flywheel RPM comes from {@link ShooterCalculator} rather than the table. */
@@ -1003,11 +858,15 @@ public class MainTeleOp extends OpMode {
     /**
      * Gamepad 2 face buttons: Cross hold = intake, Triangle hold = reverse intake,
      * Square hold = transfer, Circle hold = reverse transfer.
+     *
+     * <p>While the intake is locked because it is full ({@link #intakeIsLocked()}), Cross
+     * does nothing. Reverse still works and unlocks the intake, since it pushes balls out.
      */
     private void updateIntakeFromGamepad() {
         if (operatorPad.triangle) {
             intake.reverse();
-        } else if (operatorPad.cross) {
+            intakeLocked = false;
+        } else if (operatorPad.cross && !intakeIsLocked()) {
             intake.intake();
         } else {
             intake.stopIntake();
@@ -1069,23 +928,79 @@ public class MainTeleOp extends OpMode {
     }
 
     /**
-     * Vibrates Gamepad 1 and Gamepad 2 once each time the turret becomes aimed at the hive (TRACKING and
-     * on target, see {@link TurretSubsystem#isAimedAtTarget()}). It vibrates again only
-     * after the turret has been off target for {@link #AIMED_RUMBLE_REARM_MS}. Call every
-     * loop after {@code turret.update()}. Does not block.
+     * Vibrates Gamepad 1 and Gamepad 2 once when the intake becomes full (4 balls on board),
+     * which {@link IntakeFullDetector} tells from the intake motor current, and locks the
+     * intake button from then on (see {@link #intakeIsLocked()}). It vibrates again only
+     * after the intake has stopped being full: the intake was let go, the balls were shot,
+     * or the current dropped.
+     *
+     * <p>The current is only watched while the intake is pulling balls in against the closed
+     * gate. With the gate open or a shot running the balls are leaving, so a high current
+     * there does not mean full. Call every loop after {@code intake.update()} and
+     * {@code outtake.update()}.
      */
-    private void updateAimedRumble() {
-        if (turret.isAimedAtTarget()) {
-            if (!aimedRumbleDone) {
-                // The real controllers, not driverPad / operatorPad: in SoloTeleOp those
-                // two are made up and cannot vibrate.
-                gamepad1.rumble(AIMED_RUMBLE_MS);
-                gamepad2.rumble(AIMED_RUMBLE_MS);
-                aimedRumbleDone = true;
-            }
-            notAimedTimer.reset();
-        } else if (notAimedTimer.milliseconds() >= AIMED_RUMBLE_REARM_MS) {
-            aimedRumbleDone = false;
+    private void updateIntakeFullBuzz() {
+        boolean pullingIn = RobotConstants.Intake.FULL_BUZZ_ENABLED
+                && intake.getState() == IntakeSubsystem.IntakeState.INTAKING
+                && !outtake.isGateOpen()
+                && !isShootActive();
+        // Asking the hub for the current takes a few milliseconds, so only ask on the loops
+        // that use it.
+        double amps = pullingIn ? intake.getIntakeCurrentAmps() : 0.0;
+        if (intakeFull.update(pullingIn, amps)) {
+            // The real controllers, not driverPad / operatorPad: in SoloTeleOp those two
+            // are made up and cannot vibrate.
+            gamepad1.rumble(1.0, 1.0, INTAKE_FULL_RUMBLE_MS);
+            gamepad2.rumble(1.0, 1.0, INTAKE_FULL_RUMBLE_MS);
+            intakeFullBuzzCount++;
+            // From the next loop on the intake button does nothing, until the balls leave.
+            intakeLocked = true;
+        }
+    }
+
+    /**
+     * @return true while the intake button must not run the intake: the intake became full
+     *         (4 balls) and no shot, hand-opened gate or intake reverse has come since.
+     *         Always false with {@link RobotConstants.Intake#FULL_LOCK_ENABLED} or
+     *         {@link RobotConstants.Intake#FULL_BUZZ_ENABLED} off, so switching either off
+     *         in Panels frees a locked intake right away.
+     */
+    private boolean intakeIsLocked() {
+        return intakeLocked
+                && RobotConstants.Intake.FULL_LOCK_ENABLED
+                && RobotConstants.Intake.FULL_BUZZ_ENABLED;
+    }
+
+    /**
+     * Driver Station lines for the intake-full buzz. They show the numbers needed to set
+     * {@link RobotConstants.Intake#FULL_CURRENT_AMPS} and
+     * {@link RobotConstants.Intake#FULL_HOLD_MS}.
+     */
+    private void addIntakeFullTelemetry() {
+        if (!RobotConstants.Intake.FULL_BUZZ_ENABLED) {
+            telemetry.addData("Intake full buzz", "OFF (Intake.FULL_BUZZ_ENABLED is false)");
+            return;
+        }
+        if (intakeFull.isWatching()) {
+            telemetry.addData("Intake current", "%.2f A now, %.2f A highest this run",
+                    intakeFull.getAmps(), intakeFull.getHighestAmps());
+        } else {
+            // Only read while the intake pulls in against the closed gate.
+            telemetry.addData("Intake current", "not read now, %.2f A highest last run",
+                    intakeFull.getHighestAmps());
+        }
+        telemetry.addData("Intake full", "%s | needs %.2f A or more for %.0f ms, longest so far %.0f ms"
+                        + " | buzzes %d",
+                intakeFull.isFull() ? "YES" : "no",
+                RobotConstants.Intake.FULL_CURRENT_AMPS, RobotConstants.Intake.FULL_HOLD_MS,
+                intakeFull.getLongestHighMs(), intakeFullBuzzCount);
+        if (!RobotConstants.Intake.FULL_LOCK_ENABLED) {
+            telemetry.addData("Intake lock", "OFF (Intake.FULL_LOCK_ENABLED is false)");
+        } else if (intakeLocked) {
+            telemetry.addData("Intake lock", "LOCKED, 4 balls: intake button does nothing."
+                    + " Shoot, open the gate or reverse the intake to unlock");
+        } else {
+            telemetry.addData("Intake lock", "open");
         }
     }
 
@@ -1176,11 +1091,6 @@ public class MainTeleOp extends OpMode {
             telemetry.addData("Turret target (in)", "(%.1f, %.1f), %.1f in away",
                     turret.getTargetX(), turret.getTargetY(), turret.getDistanceToTarget(pose));
             TurretAngleTable.addTelemetry(telemetry, pose, turret.isAimingAtTopSide());
-            ShotSpot turretSpot = turretSpot();
-            if (turretSpot != null && !TurretAngleTable.isTuning()) {
-                telemetry.addData("Turret shot spot", "%s: %+.1f correction (replaces the table's)",
-                        turretSpot, turretSpot.turretCorrectionDegrees());
-            }
         } else {
             telemetry.addData("Turret", "DISABLED (TURRET_ENABLED = false)");
         }
@@ -1204,6 +1114,7 @@ public class MainTeleOp extends OpMode {
         telemetry.addData("Drive speed", "%.0f%%", speedMultiplier * 100.0);
         telemetry.addData("Slow mode", slowMode ? "ON" : "OFF");
         telemetry.addData("Intake", intake.getState());
+        addIntakeFullTelemetry();
         telemetry.addData("Transfer", intake.getTransferState());
         if (usingShooterCalculator()) {
             telemetry.addData("Hive distance (in)", "%.1f to %s hive (no shot inside %.1f)",
@@ -1217,9 +1128,9 @@ public class MainTeleOp extends OpMode {
                             : "from calculator");
             telemetry.addData("Shooter Kp", "L %.5f / R %.5f (fixed)",
                     outtake.getLeftKp(), outtake.getRightKp());
-        } else if (flywheelSpot() != null) {
+        } else if (usingShotSpot()) {
             telemetry.addData("Shooter spot", "%s: %.0f RPM, Kp L %.5f / R %.5f",
-                    flywheelSpot(), outtake.getTargetRpm(), outtake.getLeftKp(), outtake.getRightKp());
+                    shotSpot, outtake.getTargetRpm(), outtake.getLeftKp(), outtake.getRightKp());
         } else {
             ShooterRPMTable.addTelemetry(telemetry, pose);
         }
