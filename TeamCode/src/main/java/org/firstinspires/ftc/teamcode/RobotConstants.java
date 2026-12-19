@@ -253,7 +253,7 @@ public final class RobotConstants {
          * is full and this buzz cannot work: set {@link #FULL_BUZZ_ENABLED} to false.
          */
         // TODO(team): 4.0 is a guess, NOT measured. Measure it on the robot (see above).
-        public static double FULL_CURRENT_AMPS = 4.0;
+        public static double FULL_CURRENT_AMPS = 2.85;
 
         /**
          * How long, in milliseconds, the current must stay at or above
@@ -266,7 +266,7 @@ public final class RobotConstants {
          * above the time it shows when a ball passes. Lower it if the buzz comes too late.
          */
         // TODO(team): a guess, NOT measured. Tune on the robot.
-        public static double FULL_HOLD_MS = 300;
+        public static double FULL_HOLD_MS = 150;
 
         /**
          * The current is ignored for this long, in milliseconds, after the intake starts
@@ -275,7 +275,7 @@ public final class RobotConstants {
          */
         // TODO(team): a guess, NOT measured. Raise it if the buzz comes right after the
         // intake button is pressed with no balls in the robot.
-        public static double FULL_STARTUP_IGNORE_MS = 400;
+        public static double FULL_STARTUP_IGNORE_MS = 700;
     }
 
     /**
