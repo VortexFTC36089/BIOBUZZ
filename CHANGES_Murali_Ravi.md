@@ -260,3 +260,13 @@ The 90 degree start was meant as a FIELD angle: with the robot facing the hive (
 ## 2_TIP_TURRET_AUTO: turret straight ahead for the point 3 shot (2026-12-19)
 
 At point 3 (the TOP_ANGLE_SHOOT spot) `Auto2TipTurret` now turns the turret to 0 (straight ahead on the robot) as soon as it arrives, shoots, and then puts the turret back to tracking the hive. `shootBalls()` waits for the turret to reach 0 (at most `Turret.AIM_WAIT_TIMEOUT_MS`), the same way it waits for the turret to be on the hive at the other shots. The other shots are unchanged. With the turret at 0 this shot is aimed by the robot heading alone (`POINT3_HEADING_DEG`): while tracking, the turret pointed about 16 degrees left of straight ahead at this spot. The app builds, and the turret steps were checked on a PC against the real turret code with a made-up turret. **Not run on the robot.**
+
+## Controllers buzz when the intake is full (2026-12-19)
+
+In Main TeleOp and Solo TeleOp both controllers now buzz once when the intake is full (4 balls). The buzz for "turret aimed at the hive" is removed, so a buzz now only means full.
+
+There is no ball sensor. With 4 balls on board the last one cannot move on, so the intake motor strains against it: it slows down and pulls more current. The new `IntakeFullDetector.java` watches the intake motor current, which the new `IntakeSubsystem.getIntakeCurrentAmps()` reads from the hub, and reports full when the current has stayed at or above `Intake.FULL_CURRENT_AMPS` (4.0) for `Intake.FULL_HOLD_MS` (300) without a break. The first `Intake.FULL_STARTUP_IGNORE_MS` (400) after the intake starts are ignored, because a motor pulls a burst of current while it gets up to speed. The current is only read while the intake is pulling in with the gate closed and no shot running, which adds a few milliseconds to those loops. It buzzes again only after the intake button was let go or the current dropped. `Intake.FULL_BUZZ_ENABLED` = false turns it off. All four values are live in Panels. The autonomous programs are not changed.
+
+The Main TeleOp screen has two new lines, `Intake current` and `Intake full`, with the numbers needed to set the values. The steps are in `README.md` under **Intake-full buzz**.
+
+**The three numbers are guesses, and nothing was run on the robot.** Whether the 4th ball raises the current enough to tell it apart from 3 balls is not known until it is measured. The app builds. The detector was checked on a PC with made-up currents (start-up burst, balls passing, a jam, noisy readings, stalled loops), and Main TeleOp's buzz code was run on a PC against a made-up intake motor, gate and controllers.

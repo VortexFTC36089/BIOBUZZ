@@ -208,6 +208,59 @@ public final class RobotConstants {
          * prevents the intake from twitching when nobody is pressing.
          */
         public static double TRIGGER_DEADZONE = 0.15;
+
+        /**
+         * Intake-full buzz in Main TeleOp and Solo TeleOp. With 4 balls on board the last
+         * ball cannot move on, so the intake motor strains against it: it slows down and
+         * pulls more current. While the intake is pulling in, TeleOp reads that current
+         * every loop and buzzes both controllers once when it stays at or above
+         * {@link #FULL_CURRENT_AMPS} for {@link #FULL_HOLD_MS}. See
+         * {@link IntakeFullDetector}.
+         *
+         * <p>False turns the buzz off. The current is then not read at all (the read takes a
+         * few milliseconds of every loop while the intake runs).
+         */
+        public static boolean FULL_BUZZ_ENABLED = true;
+
+        /**
+         * Intake motor current, in amps, that counts as "full". It belongs between the
+         * current with 3 balls on board and the current with 4.
+         *
+         * <p>Measure both in Main TeleOp, where the Driver Station shows
+         * {@code Intake current}. Hold the intake button and feed balls one at a time:
+         * <ol>
+         *    <li>With 3 balls in, read the current while the intake keeps running.</li>
+         *    <li>Feed the 4th ball, keep holding, and read the current again. It must be
+         *        clearly higher and stay there.</li>
+         *    <li>Set this value about halfway between the two numbers.</li>
+         * </ol>
+         * If the 4th ball does not raise the current, the motor cannot tell that the intake
+         * is full and this buzz cannot work: set {@link #FULL_BUZZ_ENABLED} to false.
+         */
+        // TODO(team): 4.0 is a guess, NOT measured. Measure it on the robot (see above).
+        public static double FULL_CURRENT_AMPS = 4.0;
+
+        /**
+         * How long, in milliseconds, the current must stay at or above
+         * {@link #FULL_CURRENT_AMPS} without a break before the intake counts as full. A ball
+         * squeezing through the intake also raises the current, but only for a moment; this
+         * time is what tells the two apart.
+         *
+         * <p>Raise it if the controllers buzz while a ball is only passing through: the
+         * {@code Intake full} line shows the longest time the current stayed up, so set this
+         * above the time it shows when a ball passes. Lower it if the buzz comes too late.
+         */
+        // TODO(team): a guess, NOT measured. Tune on the robot.
+        public static double FULL_HOLD_MS = 300;
+
+        /**
+         * The current is ignored for this long, in milliseconds, after the intake starts
+         * pulling in. A motor pulls a burst of current while it gets up to speed, and that
+         * burst must not count as a full intake.
+         */
+        // TODO(team): a guess, NOT measured. Raise it if the buzz comes right after the
+        // intake button is pressed with no balls in the robot.
+        public static double FULL_STARTUP_IGNORE_MS = 400;
     }
 
     /**

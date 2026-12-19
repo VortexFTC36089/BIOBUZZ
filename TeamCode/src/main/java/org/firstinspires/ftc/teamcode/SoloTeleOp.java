@@ -53,10 +53,10 @@ public class SoloTeleOp extends MainTeleOp {
             telemetry.addLine("  Dpad Left/Right HOLD = move turret left/right by hand, stops where released"
                     + " (Dpad LEFT must turn it LEFT and make the angle go UP)");
         }
+        telemetry.addLine("The controller vibrates when the intake is full (4 balls)");
         telemetry.addLine("Outtake flywheels run the whole time after Play");
         if (turretPresent) {
             telemetry.addLine("Turret tracks the HIVE from Play on (top/bottom side picked from the robot's Y)");
-            telemetry.addLine("The controller vibrates when the turret is aimed at the hive");
         }
         telemetry.addLine("Check now: press the touchpad down. The next line must change to HELD."
                 + " If it does not, pick another button in SoloGamepad.shiftHeld().");

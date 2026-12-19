@@ -73,6 +73,7 @@ TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
 ├── SecondAuto.java              Autonomous from the (56, 136) start: shoot, then path
 ├── RobotBlackboard.java         Keys and typed accessors for shared OpMode blackboard state
 ├── IntakeSubsystem.java         Intake + transfer motors
+├── IntakeFullDetector.java      Tells when the intake is full from the intake motor current
 ├── OuttakeSubsystem.java        Dual velocity-controlled outtake motors
 ├── TurretSubsystem.java         Two-servo turret aimed from the Pedro pose
 ├── IntakeTest.java              Intake + transfer test
@@ -139,6 +140,7 @@ Do **not** press gamepad 1 **Square** or **Circle** (drive to a pose) or run For
 | Triangle (hold) | Reverse intake |
 | Square (hold) | Run transfer motor |
 | Circle (hold) | Reverse transfer motor |
+| (none, automatic) | Both controllers buzz once when the intake is full (4 balls). See **Intake-full buzz** below |
 | (none, automatic) | Outtake motors run from Play until Stop, at the speed `ShooterRPMTable` gives for the distance to the hive |
 | L2 (hold) | Open outtake gate (closes on release; ignored while R1 shoot is running) |
 | R1 (hold) | Run `shootBalls` over and over while held (wait up to `Auto.SPIN_UP_TIMEOUT_MS` for the flywheels → wait up to `Turret.AIM_WAIT_TIMEOUT_MS` for the turret to be aimed, only while it is tracking → open gate → feed → close gate). Releasing stops the feed |
@@ -190,6 +192,20 @@ A Cross or Circle press that starts while Options is held is ignored, so pairing
 Check the touchpad once on your controller: on the Solo TeleOp init screen the `Touchpad` line must change to `HELD` while the touchpad is pressed down. If it does not, pick another button in `SoloGamepad.shiftHeld()`.
 
 The turret is the goBILDA Gear-Driven Turret (2.75:1 Ratio, 105mm ID) driven by two continuous-rotation servos and measured by a REV Through Bore Encoder V2 geared to the turret ring (`Turret.ENCODER_TO_TURRET_RATIO`, measure it with the one-full-turn check on the init screen). Both servos are mounted on the same side, facing the same way, so their direction flags must always match. In Main TeleOp the turret aims continuously from `follower.pose()` every loop, so it tracks while the chassis moves, and picks the top or bottom hive side from the robot's Y position (`Turret.SIDE_SWITCH_Y_INCHES` with a small hysteresis band). All eight motor ports are in use, so the encoder has no port of its own: its quadrature cable plugs into the encoder socket of a motor port that does not use its own encoder (currently `right_front`) and the code reads the count through that motor (`Turret.ENCODER_PORT`). That name must match the wiring: if it does not, the measured angle never changes, and the turret is stopped with "TURRET STOPPED: ENCODER NOT COUNTING" instead of aiming. If the cable is in a different motor's encoder socket, put that motor's config name there; never use the transfer or outtake ports. The encoder is relative, so "straight forward" has to be recorded once. In a match that happens in autonomous: point the turret straight forward before pressing Play on the autonomous, and its encoder count at that moment is saved for TeleOp, which keeps that zero even if the turret moved during autonomous. If TeleOp is started on its own, the turret is zeroed at Init instead: it must point straight forward then. It is never re-zeroed on Play, so a turret nudged after Init is still measured correctly. `Turret.ENCODER_TO_TURRET_RATIO` is turret turns per encoder turn (currently 8192 / 22582.4, so one full turret turn is 22582.4 ticks), and `Turret.ENCODER_REVERSED` flips the sign if turning the turret counterclockwise makes `Turret measuredAngleDeg` go down. The encoder and both servo pinions spin opposite to the turret ring, so `ENCODER_REVERSED`, `SERVO_LEFT_REVERSED` and `SERVO_RIGHT_REVERSED` are all `true`; a turret that turns the SAME way as the chassis instead of staying on the hive means all three are wrong together. The subsystem also watches itself: if the encoder moves against a sustained commanded power (servo flags wrong) it flips the servo direction at run time and shows "SERVO DIRECTION AUTO-FLIPPED" with the flag value to set, and if the servos are driven hard for half a second and the encoder count never changes (cable out, wrong port, turret blocked) it stops the servos and shows "TURRET ENCODER NOT COUNTING" until gamepad 2 Dpad Down. `MainAuto`, `SecondAuto` and `TestAuto` also aim the turret (`TURRET_ENABLED` in each), and wait for it before shooting. The pose the turret aims from in TeleOp comes from the last autonomous (the autos save it) or the default start pose, and is shown on the init screen.
+
+**Intake-full buzz.** In Main TeleOp and Solo TeleOp both controllers buzz once when the intake is full: 4 balls, the most a robot may hold (G407). There is no ball sensor. With 4 balls on board the last one cannot move on, so the intake motor strains against it and pulls more current, and `IntakeFullDetector` watches that current. It buzzes when the current has stayed at or above `Intake.FULL_CURRENT_AMPS` for `Intake.FULL_HOLD_MS` without a break. The current is only watched while the intake is pulling in with the gate closed and no shot running, and the first `Intake.FULL_STARTUP_IGNORE_MS` after the intake starts are ignored (a motor pulls a burst of current while it gets up to speed). It buzzes again only after the intake button was let go or the current dropped. It cannot count balls: anything that holds the intake back for that long, such as a ball stuck in the rollers, buzzes too.
+
+`FULL_CURRENT_AMPS` (4.0), `FULL_HOLD_MS` (300) and `FULL_STARTUP_IGNORE_MS` (400) are guesses until measured on the robot:
+
+1. Run Main TeleOp and hold the intake button. The Driver Station shows `Intake current`.
+2. Feed 3 balls one at a time, then read the current while the intake keeps running.
+3. Feed the 4th ball, keep holding, and read the current again. It must be clearly higher and stay there. If it is not, the motor cannot tell that the intake is full: set `Intake.FULL_BUZZ_ENABLED` to false.
+4. In Panels, set `FULL_CURRENT_AMPS` about halfway between the two numbers.
+5. If it buzzes while a ball only passes through, raise `FULL_HOLD_MS` above the `longest so far` time on the `Intake full` line. If the buzz comes too late, lower it.
+6. If it buzzes right after the button is pressed with no balls in the robot, raise `FULL_STARTUP_IGNORE_MS`.
+7. Copy the values into `RobotConstants.java`. Panels edits are lost when the Robot Controller app restarts.
+
+Reading the current takes a few milliseconds of each loop while the intake is pulling in. `Intake.FULL_BUZZ_ENABLED` = false turns the buzz and the reading off.
 
 **After autonomous.** Both autos are annotated with `preselectTeleOp`, so when an autonomous ends the Driver Station switches to the TeleOp by itself and a driver only has to press Init and Play (code cannot press those). Check this once on your own Driver Station: run an autonomous, let it end, and confirm the TeleOp is selected. Which TeleOp it switches to is one line: `RobotConstants.OpModeNames.TELEOP_AFTER_AUTO`. Every OpMode needs its own name for this to work, which is why the two autos are called "AutoPath Bottom" and "AutoPath Top".
 

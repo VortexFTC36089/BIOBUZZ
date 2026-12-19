@@ -5,6 +5,8 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
+
 /**
  * Intake and transfer subsystem with independent control of the intake and
  * transfer motors.
@@ -248,6 +250,21 @@ public class IntakeSubsystem {
      */
     public TransferState getTransferState() {
         return transferState;
+    }
+
+    /**
+     * Asks the hub how much current the intake motor is pulling right now. The motor pulls
+     * more the harder it has to work, so this shows when the intake is straining against
+     * balls that cannot move on (see {@link IntakeFullDetector}).
+     *
+     * <p>Unlike the other getters this is a question to the hub that takes a few
+     * milliseconds, so call it at most once per loop, and only on loops that use the value.
+     * It works without an encoder cable on the intake motor.
+     *
+     * @return intake motor current in amps; 0 if the hub did not answer
+     */
+    public double getIntakeCurrentAmps() {
+        return motor.getCurrent(CurrentUnit.AMPS);
     }
 
     /**
