@@ -1148,4 +1148,94 @@ public final class RobotConstants {
         @Sorter(sort = 71) public static double PARK_Y = 94;
         @Sorter(sort = 72) public static double PARK_HEADING_DEG = 270;
     }
+
+    /**
+     * Every tunable value of {@link Auto2TipTurret} ("2_TIP_TURRET_AUTO"), editable in Panels
+     * (Auto2TipTurretConfig).
+     *
+     * <p>The values are read when the auto is waiting for Play and again when Play is pressed, so
+     * change them BEFORE pressing Play; a value changed after Play does not affect a run that is
+     * already going. Editing the START values while waiting also moves the follower to the new
+     * start pose.
+     *
+     * <p>Panels edits are NOT saved to this file and are lost when the Robot Controller app
+     * restarts: when a value is right, copy the number here.
+     *
+     * <p>Route: start (shoot) -> point1 -> point2 (curve, shoot) -> point3 (curve) -> point4
+     * (shoot) -> point5 (curve) -> point6 -> point7 -> point8 (curve, shoot). A control point is
+     * the Bezier control of the curve that ends at the point of the same number.
+     */
+    @Configurable
+    public static final class Auto2TipTurretConfig {
+
+
+        // @Sorter sets the order Panels lists these in (lowest first).
+
+        // ---- Start pose ----
+        @Sorter(sort = 0) public static double START_X = 11.2;
+        @Sorter(sort = 1) public static double START_Y = 15;
+        @Sorter(sort = 2) public static double START_HEADING_DEG = 270;
+
+        // ---- First shot only (at the start). Later shots use the measured table ----
+        /** Flywheel speed for the first shot. */
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1685;
+        /** Flywheel P value for the first shot. */
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.02321;
+
+        // ---- Point 1: line from the start, the corner pick-up ----
+        @Sorter(sort = 10) public static double POINT1_X = 11;
+        @Sorter(sort = 11) public static double POINT1_Y = 7;
+        @Sorter(sort = 12) public static double POINT1_HEADING_DEG = 270;
+
+        // ---- Point 2: curve from point 1 (shoot here) ----
+        @Sorter(sort = 20) public static double POINT2_X = 33;
+        @Sorter(sort = 21) public static double POINT2_Y = 129;
+        @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 270;
+        @Sorter(sort = 23) public static double POINT2_CONTROL1_X = 32.4415;
+        @Sorter(sort = 24) public static double POINT2_CONTROL1_Y = 64.9637;
+
+        // ---- Point 3: curve from point 2 (flower ramp down, intake and transfer running) ----
+        @Sorter(sort = 30) public static double POINT3_X = 52.0444;
+        @Sorter(sort = 31) public static double POINT3_Y = 123.9618;
+        @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 90;
+        @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 37.5059;
+        @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 84.1421;
+
+        // ---- Point 4: line from point 3 (shoot here) ----
+        @Sorter(sort = 40) public static double POINT4_X = 51.8975;
+        @Sorter(sort = 41) public static double POINT4_Y = 129;
+        @Sorter(sort = 42) public static double POINT4_HEADING_DEG = 90;
+
+        // ---- Point 5: curve from point 4 (flower ramp down, intake and transfer start here) ----
+        @Sorter(sort = 50) public static double POINT5_X = 15.433;
+        @Sorter(sort = 51) public static double POINT5_Y = 50.9217;
+        @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
+        @Sorter(sort = 53) public static double POINT5_CONTROL1_X = 15.6321;
+        @Sorter(sort = 54) public static double POINT5_CONTROL1_Y = 96.0359;
+
+        // ---- Point 6: line from point 5, the wall pick-up ----
+        @Sorter(sort = 60) public static double POINT6_X = 8;
+        @Sorter(sort = 61) public static double POINT6_Y = 49;
+        @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 180;
+
+        // ---- Point 7: back from point 6 (driven in reverse) ----
+        @Sorter(sort = 70) public static double POINT7_X = 15.5;
+        @Sorter(sort = 71) public static double POINT7_Y = 49;
+        @Sorter(sort = 72) public static double POINT7_HEADING_DEG = 180;
+
+        // ---- Point 8: curve from point 7 (flower ramp down, shoot here) ----
+        @Sorter(sort = 80) public static double POINT8_X = 8.6232;
+        @Sorter(sort = 81) public static double POINT8_Y = 129;
+        @Sorter(sort = 82) public static double POINT8_HEADING_DEG = 270;
+        @Sorter(sort = 83) public static double POINT8_CONTROL1_X = 52.3787;
+        @Sorter(sort = 84) public static double POINT8_CONTROL1_Y = 105.5284;
+
+        // ---- Waits (same values as 2_Tip_Auto) ----
+        /** Wait after the intake and transfer start, before driving on. */
+        @Sorter(sort = 90) public static double WAIT_AFTER_INTAKE_START_MS = 750;
+        /** Wait after the intake and transfer stop, before a shot. */
+        @Sorter(sort = 91) public static double WAIT_AFTER_INTAKE_STOP_MS = 200;
+        /** Wait at point 6 (the wall) so the balls are taken in. */
+        @Sorter(sort = 92) public static double WAIT_AT_WALL_MS = 1500;
+    }
 }

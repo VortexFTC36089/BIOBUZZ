@@ -1,0 +1,419 @@
+package org.firstinspires.ftc.teamcode;
+
+import com.pedropathing.api.Paths;
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
+import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.Scheduler;
+import static com.pedropathing.ivy.Scheduler.schedule;
+import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.commands.Commands.waitUntil;
+import static com.pedropathing.ivy.groups.Groups.race;
+import static com.pedropathing.ivy.groups.Groups.sequential;
+import static com.pedropathing.ivy.pedro.PedroCommands.follow;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.Range;
+
+import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
+
+/**
+ * 2_TIP_TURRET_AUTO: the turret aims at the hive for the whole auto and every shot waits for
+ * the flywheels to be at speed (and the turret on target).
+ *
+ * <p>All points, waits and the first-shot RPM/P are in {@link RobotConstants.Auto2TipTurretConfig} (Panels).
+ *
+ * <p>Order: shoot at the start, intake while driving to the corner (11,7), shoot at (33,129),
+ * flower ramp down and intake to (51.9,129), shoot there, drive to (15.4,50.9), ramp down
+ * and intake along the wall and back to (15.5,49), then shoot at (8.6,129).
+ */
+@Autonomous(name = "2_TIP_TURRET_AUTO", group = "Autonomous",
+        preselectTeleOp = RobotConstants.OpModeNames.TELEOP_AFTER_AUTO)
+public class Auto2TipTurret extends LinearOpMode {
+
+    /**
+     * True aims the turret at the hive for the whole autonomous. Point it straight forward
+     * before Play: that is where its zero is taken.
+     */
+    private static final boolean TURRET_ENABLED = true;
+
+    /**
+     * True until the first shot is done; while true the flywheels use FIRST_SHOT_RPM and
+     * FIRST_SHOT_P from {@link RobotConstants.Auto2TipTurretConfig}. Later shots use the measured table.
+     */
+    private boolean firstShotSettings = true;
+
+    private Follower follower;
+    private IntakeSubsystem intake;
+    private OuttakeSubsystem outtake;
+    private TurretSubsystem turret;
+    private Servo flowerServo;
+
+    private final PoseFactory poseFactory = PoseFactory.degrees();
+
+    // The path points. They come from RobotConstants.Auto2TipTurretConfig (editable in Panels) and are rebuilt
+    // by refreshPoints() while waiting for Play and when Play is pressed, so they are not final.
+    // Control points only use X and Y (a Bezier control point has no heading).
+    private Pose start;
+    private Pose point1;
+    private Pose point2;
+    private Pose point2Control1;
+    private Pose point3;
+    private Pose point3Control1;
+    private Pose point4;
+    private Pose point5;
+    private Pose point5Control1;
+    private Pose point6;
+    private Pose point7;
+    private Pose point8;
+    private Pose point8Control1;
+
+    // The start pose last given to the follower, so an edit of it can be detected.
+    private boolean startApplied = false;
+    private double appliedStartX;
+    private double appliedStartY;
+    private double appliedStartHeadingDeg;
+
+    /** Rebuilds every point from the live values in {@link RobotConstants.Auto2TipTurretConfig}. */
+    private void refreshPoints() {
+        start = poseFactory.of(RobotConstants.Auto2TipTurretConfig.START_X, RobotConstants.Auto2TipTurretConfig.START_Y,
+                RobotConstants.Auto2TipTurretConfig.START_HEADING_DEG);
+        point1 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT1_X, RobotConstants.Auto2TipTurretConfig.POINT1_Y,
+                RobotConstants.Auto2TipTurretConfig.POINT1_HEADING_DEG);
+        point2 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT2_X, RobotConstants.Auto2TipTurretConfig.POINT2_Y,
+                RobotConstants.Auto2TipTurretConfig.POINT2_HEADING_DEG);
+        point2Control1 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT2_CONTROL1_X,
+                RobotConstants.Auto2TipTurretConfig.POINT2_CONTROL1_Y, 0);
+        point3 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT3_X, RobotConstants.Auto2TipTurretConfig.POINT3_Y,
+                RobotConstants.Auto2TipTurretConfig.POINT3_HEADING_DEG);
+        point3Control1 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT3_CONTROL1_X,
+                RobotConstants.Auto2TipTurretConfig.POINT3_CONTROL1_Y, 0);
+        point4 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT4_X, RobotConstants.Auto2TipTurretConfig.POINT4_Y,
+                RobotConstants.Auto2TipTurretConfig.POINT4_HEADING_DEG);
+        point5 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT5_X, RobotConstants.Auto2TipTurretConfig.POINT5_Y,
+                RobotConstants.Auto2TipTurretConfig.POINT5_HEADING_DEG);
+        point5Control1 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT5_CONTROL1_X,
+                RobotConstants.Auto2TipTurretConfig.POINT5_CONTROL1_Y, 0);
+        point6 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT6_X, RobotConstants.Auto2TipTurretConfig.POINT6_Y,
+                RobotConstants.Auto2TipTurretConfig.POINT6_HEADING_DEG);
+        point7 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT7_X, RobotConstants.Auto2TipTurretConfig.POINT7_Y,
+                RobotConstants.Auto2TipTurretConfig.POINT7_HEADING_DEG);
+        point8 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT8_X, RobotConstants.Auto2TipTurretConfig.POINT8_Y,
+                RobotConstants.Auto2TipTurretConfig.POINT8_HEADING_DEG);
+        point8Control1 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT8_CONTROL1_X,
+                RobotConstants.Auto2TipTurretConfig.POINT8_CONTROL1_Y, 0);
+    }
+
+    /**
+     * Re-reads the points from Panels and, the first time and whenever the START values were
+     * edited, gives the follower (and the TeleOp hand-off) the new start pose. The follower is
+     * only touched when the start changed, not on every loop.
+     */
+    private void syncStartPose() {
+        refreshPoints();
+        if (!startApplied
+                || RobotConstants.Auto2TipTurretConfig.START_X != appliedStartX
+                || RobotConstants.Auto2TipTurretConfig.START_Y != appliedStartY
+                || RobotConstants.Auto2TipTurretConfig.START_HEADING_DEG != appliedStartHeadingDeg) {
+            follower.setPose(start);
+            follower.update();
+            // Hand-off to TeleOp starts at the auto start pose, in case auto is
+            // stopped before it ever moves.
+            blackboard.put(RobotBlackboard.LAST_AUTO_POSE, start);
+            appliedStartX = RobotConstants.Auto2TipTurretConfig.START_X;
+            appliedStartY = RobotConstants.Auto2TipTurretConfig.START_Y;
+            appliedStartHeadingDeg = RobotConstants.Auto2TipTurretConfig.START_HEADING_DEG;
+            startApplied = true;
+        }
+    }
+
+    // Autonomous routine. Ramp positions and waits follow TestAuto ("2_Tip_Auto"):
+    // ramp down (C) while collecting, up (A) before a shot, 750 ms after the intake starts,
+    // 1500 ms at the pick-up point and 200 ms after the intake stops.
+    public Command autoRoutine() {
+        return sequential(
+                // Shoot from the start position, then start the intake.
+                shootBalls(),
+                instant(() -> firstShotSettings = false),
+                runIntakeAndTransfer(),
+                // Forward into the corner to pick those balls.
+                follow(follower, path1()),
+                waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),
+                // To (33,129) and shoot.
+                follow(follower, path2()),
+                stopIntakeAndTransfer(),
+                waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_STOP_MS),
+                shootBalls(),
+                // Next: ramp down, intake and transfer running, to (51.9,129) and shoot.
+                flowerPositionDown(),
+                runIntakeAndTransfer(),
+                waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),
+                follow(follower, path3()),
+                follow(follower, path4()),
+                stopIntakeAndTransfer(),
+                waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_STOP_MS),
+                flowerPositionUp(),
+                shootBalls(),
+                // To (15.4,50.9); there the ramp goes down and the intake runs for the next point.
+                follow(follower, path5()),
+                flowerPositionDown(),
+                runIntakeAndTransfer(),
+                waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),
+                follow(follower, path6()),
+                waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AT_WALL_MS),
+                // Back to (15.5,49).
+                follow(follower, path7()),
+                // To (8.6,129) with the ramp down and shoot.
+                follow(follower, path8()),
+                stopIntakeAndTransfer(),
+                waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_STOP_MS),
+                flowerPositionDown(),
+                shootBalls()
+        );
+    }
+
+    /** Moves the flower ramp up (position A, the one used for shooting). */
+    public Command flowerPositionUp() {
+        return instant(() -> flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_A));
+    }
+
+    /** Moves the flower ramp down (the collecting position, same as {@link TestAuto}). */
+    public Command flowerPositionDown() {
+        return instant(() -> flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_C));
+    }
+
+    /** Starts both the intake and transfer motors. */
+    public Command runIntakeAndTransfer() {
+        return instant(() -> {
+            intake.intake();
+            intake.transfer();
+        });
+    }
+
+    /** Stops both the intake and transfer motors. */
+    public Command stopIntakeAndTransfer() {
+        return instant(() -> intake.stop());
+    }
+
+    /**
+     * Shoots the balls held by the robot: waits until both flywheels are at speed (or
+     * {@link RobotConstants.Auto#SPIN_UP_TIMEOUT_MS} passes), waits until the turret is on
+     * the hive (or {@link RobotConstants.Turret#AIM_WAIT_TIMEOUT_MS} passes), opens the gate,
+     * feeds for {@link RobotConstants.Auto#FEED_TIME_MS}, then closes the gate. The flywheels
+     * keep tracking the robot's position (see the loop in {@link #runOpMode()}).
+     */
+    public Command shootBalls() {
+        return sequential(
+                instant(() -> {
+                    // The turret may be held at its start angle; from the first shot it tracks the hive.
+                    if (turret != null) {
+                        turret.releaseStartAngle();
+                    }
+                    setShooterTarget(follower.pose());
+                }),
+                race(
+                        waitUntil(() -> outtake.atSpeed()),
+                        waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
+                ),
+                // Do not fire while the turret is still swinging to the hive.
+                race(
+                        waitUntil(() -> turret == null
+                                || turret.isAimedAtTarget() || turret.hasEncoderFault()),
+                        waitMs(RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS)
+                ),
+                instant(() -> outtake.setGateOpen(true)),
+                waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
+                instant(() -> {
+                    intake.intake();
+                    intake.transfer();
+                }),
+                waitMs(RobotConstants.Auto.FEED_TIME_MS),
+                instant(() -> {
+                    intake.stop();
+                    outtake.setGateOpen(false);
+                })
+        );
+    }
+
+    /**
+     * Keeps the flywheel target current with the robot's position, the same way
+     * {@link TestAuto} does: the calculator when enabled, the measured table as a fallback.
+     */
+    private void setShooterTarget(Pose pose) {
+        if (firstShotSettings) {
+            outtake.outtakeAt(RobotConstants.Auto2TipTurretConfig.FIRST_SHOT_RPM,
+                    RobotConstants.Auto2TipTurretConfig.FIRST_SHOT_P);
+            return;
+        }
+        if (!RobotConstants.Outtake.USE_SHOOTER_CALCULATOR || ShooterRPMTable.TUNING_MODE) {
+            outtake.outtakeFrom(pose);
+            return;
+        }
+        boolean isRedAlliance =
+                pose.y() < RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
+        double rpm = ShooterCalculator.calculateRPM(
+                pose.x(),
+                pose.y(),
+                isRedAlliance,
+                RobotConstants.Outtake.FLYWHEEL_DIAMETER_INCHES,
+                RobotConstants.Outtake.SHOT_EFFICIENCY);
+        if (!(rpm > 0.0) || Double.isInfinite(rpm) || Double.isNaN(rpm)) {
+            rpm = ShooterRPMTable.rpmFor(pose);
+        } else {
+            rpm = Range.clip(rpm, ShooterRPMTable.MIN_RPM, ShooterRPMTable.MAX_RPM);
+        }
+        outtake.outtakeAt(rpm, RobotConstants.Outtake.SHOOTER_CALCULATOR_KP);
+    }
+
+    @Override
+    public void runOpMode() {
+        Scheduler.reset();
+        intake = new IntakeSubsystem(hardwareMap);
+        outtake = new OuttakeSubsystem(hardwareMap);
+        flowerServo = hardwareMap.get(Servo.class, RobotConstants.FlowerRamp.NAME);
+        flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_A);
+        follower = Constants.create(hardwareMap);
+        // Builds the points from Panels and gives the follower the start pose (and records it
+        // as the TeleOp hand-off pose in case auto is stopped before it ever moves).
+        syncStartPose();
+
+        // Turret: built AFTER the follower, because its encoder is read through a
+        // drive motor port (Turret.ENCODER_PORT). It tracks the hive from Play on.
+        if (TURRET_ENABLED) {
+            turret = new TurretSubsystem(hardwareMap);
+            turret.setMode(TurretSubsystem.TurretMode.TRACKING);
+        }
+
+        // While waiting for Play, keep declaring "where the turret points now" as
+        // straight forward, so the zero is the one at the moment Play is pressed.
+        // TeleOp restores this zero, so it knows where the turret points after autonomous.
+        while (opModeInInit()) {
+            int turretZeroTicks;
+            if (turret != null) {
+                turret.resetAngle();
+                turretZeroTicks = turret.getZeroOffsetTicks();
+            } else {
+                turretZeroTicks = TurretSubsystem.readEncoderTicks(hardwareMap);
+            }
+            if (isStopRequested()) {
+                // Stop interrupts the hub read and the SDK then returns 0 instead of
+                // the real count. Keep the last good count.
+                break;
+            }
+            blackboard.put(RobotBlackboard.LAST_AUTO_TURRET_ZERO_TICKS, turretZeroTicks);
+            // Pick up path points edited in Panels (a changed start pose moves the follower).
+            syncStartPose();
+            flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_A);
+
+            telemetry.addLine("2_TIP_TURRET_AUTO ready");
+            telemetry.addData("Start X / Y / Heading", "%.1f in / %.1f in / %.1f deg",
+                    RobotConstants.Auto2TipTurretConfig.START_X, RobotConstants.Auto2TipTurretConfig.START_Y,
+                    RobotConstants.Auto2TipTurretConfig.START_HEADING_DEG);
+            telemetry.addLine("Path points and values: edit them in Panels (RobotConstants.Auto2TipTurretConfig) before Play.");
+            if (turret == null) {
+                telemetry.addLine("Turret: DISABLED in this auto (TURRET_ENABLED = false)");
+            }
+            telemetry.addLine("Point the turret STRAIGHT FORWARD (same way as the robot)."
+                    + " Its zero is taken when you press Play.");
+            telemetry.addData("Turret encoder", "port '%s', ticks %d",
+                    RobotConstants.Turret.ENCODER_PORT, turretZeroTicks);
+            telemetry.addData("TeleOp after this auto", RobotConstants.OpModeNames.TELEOP_AFTER_AUTO);
+            telemetry.update();
+            sleep(20);
+        }
+        if (isStopRequested()) {
+            return;
+        }
+        // Turn the turret to its start angle and hold it until the first shot.
+        if (turret != null) {
+            turret.holdStartAngle();
+        }
+        // Final read of the Panels values: every path below is built from them right now.
+        syncStartPose();
+        schedule(autoRoutine());
+
+        while (opModeIsActive()) {
+            follower.update();
+            // Save the latest pose every loop so TeleOp starts from wherever
+            // autonomous ended, even if it is stopped early or times out.
+            // A Stop can interrupt the Pinpoint read and return invalid values,
+            // so do not overwrite the last good pose (and do not aim with it).
+            if (!isStopRequested()) {
+                blackboard.put(RobotBlackboard.LAST_AUTO_POSE, follower.pose());
+                // Aim at the hive; the robot's Y picks the top or bottom side.
+                if (turret != null) {
+                    turret.update(follower.pose());
+                }
+                // Flywheels track the robot's current shot target throughout the auto,
+                // so they are already near speed when the next shot starts.
+                setShooterTarget(follower.pose());
+            }
+            Scheduler.execute();
+            // Apply whatever the commands requested this loop to the hardware.
+            intake.update();
+            outtake.update();
+
+            if (turret != null) {
+                turret.addTelemetry(telemetry);
+            } else {
+                telemetry.addData("Turret", "DISABLED (TURRET_ENABLED = false)");
+            }
+            telemetry.addData("x", follower.pose().x());
+            telemetry.addData("y", follower.pose().y());
+            telemetry.addData("heading", follower.pose().heading());
+            telemetry.addData("Outtake RPM (L/R)", "%.0f / %.0f (atSpeed=%b)",
+                    outtake.getLeftRpm(), outtake.getRightRpm(), outtake.atSpeed());
+            telemetry.addData("Outtake Gate", outtake.isGateOpen() ? "OPEN" : "CLOSED");
+            telemetry.addData("Flower servo command", "%.2f", flowerServo.getPosition());
+
+            if (follower.currentPath() != null) {
+                telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
+                telemetry.addData("Path number", follower.pathIndex());
+            }
+
+            telemetry.update();
+        }
+        follower.stop();
+        outtake.stop();
+        flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_A);
+        if (turret != null) {
+            turret.stop();
+        }
+    }
+
+    public Path path1() {
+        return Paths.line(start, point1).linear(start, point1);
+    }
+
+    public Path path2() {
+        return Paths.curve(point1, point2Control1, point2).linear(point1, point2);
+    }
+
+    public Path path3() {
+        return Paths.curve(point2, point3Control1, point3).linear(point2, point3);
+    }
+
+    public Path path4() {
+        return Paths.line(point3, point4).linear(point3, point4);
+    }
+
+    public Path path5() {
+        return Paths.curve(point4, point5Control1, point5).linear(point4, point5);
+    }
+
+    public Path path6() {
+        return Paths.line(point5, point6).linear(point5, point6);
+    }
+
+    public Path path7() {
+        return Paths.line(point6, point7).reverseTangent();
+    }
+
+    public Path path8() {
+        return Paths.curve(point7, point8Control1, point8).linear(point7, point8);
+    }
+}
