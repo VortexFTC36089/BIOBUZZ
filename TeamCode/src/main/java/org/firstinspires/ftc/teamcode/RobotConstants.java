@@ -1112,7 +1112,7 @@ public final class RobotConstants {
         // ---- Point 3: curve from point 2 (a shot is taken here) ----
         @Sorter(sort = 30) public static double POINT3_X = 54.5;
         @Sorter(sort = 31) public static double POINT3_Y = 126;
-        @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 90;
+        @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
         /** First Bezier control point of the point 2 -> point 3 curve. */
         @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 30;
         @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 110;
