@@ -1035,13 +1035,6 @@ public class MainTeleOp extends OpMode {
     private Command shootBalls() {
         return sequential(
                 // Do not push balls into the closed gate while waiting.
-                instant(() -> {
-                    intake.stop();
-                    // The turret was held at its start angle; from the first shot it tracks.
-                    if (turret != null) {
-                        turret.releaseStartAngle();
-                    }
-                }),
                 race(
                         waitUntil(() -> outtake.atSpeed() && turretReadyToShoot()),
                         waitMs(Math.max(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS,

@@ -34,7 +34,7 @@ public class TestAuto extends LinearOpMode {
      * While {@code false} the turret servos are never touched and only the encoder is read,
      * so TeleOp knows the turret's real angle afterwards.
      */
-    private static final boolean TURRET_ENABLED = false;
+    private static final boolean TURRET_ENABLED = true;
 
     private Follower follower;
     private IntakeSubsystem intake;
@@ -153,7 +153,7 @@ public class TestAuto extends LinearOpMode {
     public Command autoRoutine() {
         return sequential(
                 follow(follower, Paths.line(start, shootSpot).linear(start, shootSpot)),
-                shootBalls(),
+                TrackShootBalls(),
                 runIntakeAndTransfer(),
                 // Starts from the shooting spot, where the robot is now.
                 // Slowed. Pedro applies the limit only while it follows this one path.
@@ -163,10 +163,9 @@ public class TestAuto extends LinearOpMode {
                         .with(Constants.foresightConfig.maxPathSpeed.at(Range.clip(
                                 RobotConstants.TestAutoPoints.POINT2_SPEED, 0.1, 1.0)))),
                 waitMs(750),
-                follow(follower, Paths.curve(point2, point3Control1, point3Control2, point3).linear(point2, point3)),
                 stopIntakeAndTransfer(),
-                waitMs(200),
-                shootBalls(),
+                follow(follower, Paths.curve(point2, point3Control1, point3Control2, point3).linear(point2, point3)),
+                TrackShootBalls(),
                 follow(follower, Paths.curve(point3, point4Control1, point4Control2, point4).linear(point3, point4)),
                 flowerPositionC(),
                 runIntakeAndTransfer(),
@@ -179,7 +178,7 @@ public class TestAuto extends LinearOpMode {
                 flowerPositionA(),
                 // Same curve driven backwards, so the control points are in reverse order.
                 follow(follower, Paths.curve(point4, point4Control2, point4Control1, point3).linear(point4, point3)),
-                shootBalls(),
+                TrackShootBalls(),
                 follow(follower, Paths.line(point3, park).linear(point3, park))
         );
     }
@@ -234,11 +233,12 @@ public class TestAuto extends LinearOpMode {
     /**
      * Shoots the balls currently held by the robot:
      * <ol>
-     *   <li>spins the flywheels up and waits until both are at speed (or
-     *       {@link RobotConstants.Auto#SPIN_UP_TIMEOUT_MS} passes, so a slow
-     *       flywheel cannot stall the whole autonomous),</li>
-     *   <li>waits until the turret is aimed at the hive (or
-     *       {@link RobotConstants.Turret#AIM_WAIT_TIMEOUT_MS} passes),</li>
+     *   <li>ends the turret's start-angle hold, so it tracks the hive,</li>
+     *   <li>waits until both flywheels are at speed AND the turret is aimed at the hive, both
+     *       at the same time. The wait gives up after the longer of
+     *       {@link RobotConstants.Auto#SPIN_UP_TIMEOUT_MS} and
+     *       {@link RobotConstants.Turret#AIM_WAIT_TIMEOUT_MS}, so a slow flywheel or a turret
+     *       that never settles cannot stall the whole autonomous,</li>
      *   <li>opens the gate and waits for the servo to move,</li>
      *   <li>runs the intake and transfer inward for
      *       {@link RobotConstants.Auto#FEED_TIME_MS} to feed the balls,</li>
@@ -249,17 +249,20 @@ public class TestAuto extends LinearOpMode {
      * <p>Use it inside {@link #autoRoutine()}, e.g. after a {@code follow(...)}.
      * The robot does not drive while this runs.
      */
-    public Command TrackShootBalls() {
+    private Command TrackShootBalls() {
         return sequential(
-                instant(() -> setShooterTarget(follower.pose())),
+                // The turret may still be held at its start angle: from the first shot on it
+                // tracks the hive. Does nothing if the hold is not active.
+                instant(() -> {
+                    if (turret != null) {
+                        turret.releaseStartAngle();
+                    }
+                }),
+                // Do not push balls into the closed gate while waiting.
                 race(
-                        waitUntil(() -> outtake.atSpeed()),
-                        waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
-                ),
-                race(
-                        waitUntil(() -> turret == null
-                                || turret.isAimedAtTarget() || turret.hasEncoderFault()),
-                        waitMs(RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS)
+                        waitUntil(() -> outtake.atSpeed() && turretReadyToShoot()),
+                        waitMs(Math.max(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS,
+                                RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS))
                 ),
                 instant(() -> outtake.setGateOpen(true)),
                 waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
@@ -270,10 +273,23 @@ public class TestAuto extends LinearOpMode {
                 waitMs(RobotConstants.Auto.FEED_TIME_MS),
                 instant(() -> {
                     intake.stop();
-                    outtake.stop();
+                    outtake.setGateOpen(false);
                 })
         );
     }
+
+    /**
+     * @return {@code true} if the shot does not need to wait for the turret: there is no
+     *         turret, it is aimed at the hive, it is not tracking, or a fault has stopped it
+     *         (it will not get any closer by waiting)
+     */
+    private boolean turretReadyToShoot() {
+        return turret == null
+                || turret.getMode() != TurretSubsystem.TurretMode.TRACKING
+                || turret.hasEncoderFault()
+                || turret.isAimedAtTarget();
+    }
+
     public Command shootBalls() {
         return sequential(
                 instant(() -> setShooterTarget(follower.pose())),

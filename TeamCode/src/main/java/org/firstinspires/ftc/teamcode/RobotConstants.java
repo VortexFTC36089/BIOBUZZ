@@ -1053,4 +1053,99 @@ public final class RobotConstants {
         @Sorter(sort = 71) public static double PARK_Y = 94;
         @Sorter(sort = 72) public static double PARK_HEADING_DEG = 270;
     }
+
+    /**
+     * Path points for {@link TurretAuto}, editable from Panels. A separate set from
+     * {@link TestAutoPoints}: editing one does not change the other auto. They start as a
+     * copy of the {@link TestAuto} points.
+     *
+     * <p>Units: X and Y are inches in the same Pedro Pathing field frame as the rest of the
+     * code (origin at a field corner, both axes 0 to 144). HEADING is degrees (0 = facing
+     * +X, counterclockwise positive). A control point only has X and Y: it shapes a Bezier
+     * curve and has no heading.
+     *
+     * <p>{@link TurretAuto} reads these while it waits for Play (every INIT loop) and once
+     * more when Play is pressed, and builds all of its paths at that moment. So edit them
+     * before pressing Play; a value changed after Play does not affect a run that is already
+     * going. Editing the START values while waiting also moves the follower to the new start
+     * pose.
+     *
+     * <p>Panels edits are NOT saved to this file and are lost when the Robot Controller app
+     * restarts: when a point is right, copy the number here.
+     *
+     * <p>Route order: start -> shooting spot (fixed in {@code TurretAuto.java}) -> point1
+     * (straight line) -> point2 (curve via point2Control1, slowed to POINT2_SPEED) -> point3
+     * (curve via point3Control1 and point3Control2) -> point4 (curve via point4Control1 and
+     * point4Control2) -> point5 -> back to point4 -> point3 (the point 4 curve driven
+     * backwards) -> park. Point6 is not driven at the moment.
+     */
+    @Configurable
+    public static final class TurretAutoPoints {
+
+        // @Sorter sets the order Panels lists these in (lowest first). Give every new value
+        // one too, or it is listed at the bottom.
+
+        // ---- Start pose (the pose the follower and the turret start from) ----
+        @Sorter(sort = 0) public static double START_X = 56;
+        @Sorter(sort = 1) public static double START_Y = 8;
+        @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
+
+        // ---- Point 1: straight line from start ----
+        @Sorter(sort = 10) public static double POINT1_X = 11;
+        @Sorter(sort = 11) public static double POINT1_Y = 25;
+        @Sorter(sort = 12) public static double POINT1_HEADING_DEG = 270;
+
+        // ---- Point 2: curve from point 1, heading held at the point 2 heading ----
+        @Sorter(sort = 20) public static double POINT2_X = 11;
+        @Sorter(sort = 21) public static double POINT2_Y = 10;
+        @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 270;
+        /** Bezier control point of the point 1 -> point 2 curve. */
+        @Sorter(sort = 23) public static double POINT2_CONTROL1_X = 80;
+        @Sorter(sort = 24) public static double POINT2_CONTROL1_Y = 15
+                ;
+        /**
+         * Speed limit for the point 1 -> point 2 curve only, as a fraction of the robot's
+         * top speed: 0.3 is 70% slower, 1 is no limit. Kept between 0.1 and 1.
+         */
+        @Sorter(sort = 25) public static double POINT2_SPEED = 0.5;
+
+        // ---- Point 3: curve from point 2 (a shot is taken here) ----
+        @Sorter(sort = 30) public static double POINT3_X = 40.5;
+        @Sorter(sort = 31) public static double POINT3_Y = 127;
+        @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
+        /** First Bezier control point of the point 2 -> point 3 curve. */
+        @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 30;
+        @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 110;
+        /** Second Bezier control point of the point 2 -> point 3 curve. */
+        @Sorter(sort = 35) public static double POINT3_CONTROL2_X = 31;
+        @Sorter(sort = 36) public static double POINT3_CONTROL2_Y = 100;
+
+        // ---- Point 4: curve from point 3; also the start of the point 4 -> point 3 return ----
+        @Sorter(sort = 40) public static double POINT4_X = 37;
+        @Sorter(sort = 41) public static double POINT4_Y = 49;
+        @Sorter(sort = 42) public static double POINT4_HEADING_DEG = 180;
+        /** First Bezier control point of the point 3 -> point 4 curve (last on the way back). */
+        @Sorter(sort = 43) public static double POINT4_CONTROL1_X = 39;
+        @Sorter(sort = 44) public static double POINT4_CONTROL1_Y = 100;
+        /** Second Bezier control point of the point 3 -> point 4 curve (first on the way back). */
+        @Sorter(sort = 45) public static double POINT4_CONTROL2_X = 24;
+        @Sorter(sort = 46) public static double POINT4_CONTROL2_Y = 110;
+
+        // ---- Point 5: straight line from point 4 and back ----
+        @Sorter(sort = 50) public static double POINT5_X = 16.5;
+        @Sorter(sort = 51) public static double POINT5_Y = 49;
+        @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
+
+        // ---- Point 6: straight line from point 3 ----
+        @Sorter(sort = 60) public static double POINT6_X = 47.5;
+        @Sorter(sort = 61) public static double POINT6_Y = 119.89;
+        @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 90;
+
+
+
+        // ---- Park: final straight line from point 6 ----
+        @Sorter(sort = 70) public static double PARK_X = 17;
+        @Sorter(sort = 71) public static double PARK_Y = 94;
+        @Sorter(sort = 72) public static double PARK_HEADING_DEG = 270;
+    }
 }
