@@ -1161,10 +1161,10 @@ public final class RobotConstants {
      * <p>Panels edits are NOT saved to this file and are lost when the Robot Controller app
      * restarts: when a value is right, copy the number here.
      *
-     * <p>Route: start (shoot) -> point1 -> point2 (curve, shoot) -> point3 (curve) -> point4 (line,
-     * shoot) -> point5 (line back) -> point6 (curve) -> point7 (wall) -> point8 (line back) -> point9
-     * (curve, shoot). A control point is the Bezier control of the curve that ends at the point of the
-     * same number.
+     * <p>Route: start (shoot) -> point1 (curve) -> point2 (corner) -> point3 (curve, shoot) ->
+     * point4 (curve) -> point5 (line, shoot) -> point6 (line back) -> point7 (curve) -> point8
+     * (wall) -> point9 (line back) -> point10 (curve, shoot). A control point is the Bezier
+     * control of the curve that ends at the point of the same number.
      */
     @Configurable
     public static final class Auto2TipTurretConfig {
@@ -1172,7 +1172,7 @@ public final class RobotConstants {
 
         // @Sorter sets the order Panels lists these in (lowest first).
 
-        // ---- Start pose ----
+        // ---- Start pose (the first shot is taken here) ----
         @Sorter(sort = 0) public static double START_X = 56;
         @Sorter(sort = 1) public static double START_Y = 8;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
@@ -1187,65 +1187,72 @@ public final class RobotConstants {
         /** Wait at the start position before the first shot. */
         @Sorter(sort = 7) public static double WAIT_BEFORE_FIRST_SHOT_MS = 500;
 
-        // ---- Point 1: line from the start, the corner pick-up ----
+        // ---- Point 1: curve from the start ----
         @Sorter(sort = 10) public static double POINT1_X = 11;
-        @Sorter(sort = 11) public static double POINT1_Y = 11;
+        @Sorter(sort = 11) public static double POINT1_Y = 15;
         @Sorter(sort = 12) public static double POINT1_HEADING_DEG = 270;
+        @Sorter(sort = 13) public static double POINT1_CONTROL1_X = 39.8272;
+        @Sorter(sort = 14) public static double POINT1_CONTROL1_Y = 34.7449;
 
-        // ---- Point 2: curve from point 1 (shoot here) ----
-        @Sorter(sort = 20) public static double POINT2_X = 32.5;
-        @Sorter(sort = 21) public static double POINT2_Y = 129;
+        // ---- Point 2: line from point 1, the corner pick-up ----
+        @Sorter(sort = 20) public static double POINT2_X = 11;
+        @Sorter(sort = 21) public static double POINT2_Y = 12;
         @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 270;
-        @Sorter(sort = 23) public static double POINT2_CONTROL1_X = 41.8772;
-        @Sorter(sort = 24) public static double POINT2_CONTROL1_Y = 65;
 
-        // ---- Point 3: curve from point 2 (flower ramp down, intake and transfer running) ----
-        @Sorter(sort = 30) public static double POINT3_X = 52;
-        @Sorter(sort = 31) public static double POINT3_Y = 117;
-        @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 90;
-        @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 37.5;
-        @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 84;
+        // ---- Point 3: curve from point 2 (shoot here) ----
+        @Sorter(sort = 30) public static double POINT3_X = 32.5;
+        @Sorter(sort = 31) public static double POINT3_Y = 129;
+        @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
+        @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 41.8772;
+        @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 65;
 
-        // ---- Point 4: line from point 3 (shoot here) ----
+        // ---- Point 4: curve from point 3 (flower ramp down, intake and transfer running) ----
         @Sorter(sort = 40) public static double POINT4_X = 52;
-        @Sorter(sort = 41) public static double POINT4_Y = 125;
+        @Sorter(sort = 41) public static double POINT4_Y = 117;
         @Sorter(sort = 42) public static double POINT4_HEADING_DEG = 90;
+        @Sorter(sort = 43) public static double POINT4_CONTROL1_X = 37.5;
+        @Sorter(sort = 44) public static double POINT4_CONTROL1_Y = 84;
 
-        // ---- Point 5: line back from point 4 ----
+        // ---- Point 5: line from point 4 (shoot here) ----
         @Sorter(sort = 50) public static double POINT5_X = 52;
-        @Sorter(sort = 51) public static double POINT5_Y = 117;
+        @Sorter(sort = 51) public static double POINT5_Y = 125;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 90;
 
-        // ---- Point 6: curve from point 5 (flower ramp down, intake and transfer start here) ----
-        @Sorter(sort = 60) public static double POINT6_X = 25;
-        @Sorter(sort = 61) public static double POINT6_Y = 49;
-        @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 180;
-        @Sorter(sort = 63) public static double POINT6_CONTROL1_X = 16;
-        @Sorter(sort = 64) public static double POINT6_CONTROL1_Y = 96;
+        // ---- Point 6: line back from point 5 ----
+        @Sorter(sort = 60) public static double POINT6_X = 52;
+        @Sorter(sort = 61) public static double POINT6_Y = 117;
+        @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 90;
 
-        // ---- Point 7: line from point 6, the wall pick-up ----
-        @Sorter(sort = 70) public static double POINT7_X = 16.5;
+        // ---- Point 7: curve from point 6 (flower ramp down, intake and transfer start here) ----
+        @Sorter(sort = 70) public static double POINT7_X = 25;
         @Sorter(sort = 71) public static double POINT7_Y = 49;
         @Sorter(sort = 72) public static double POINT7_HEADING_DEG = 180;
+        @Sorter(sort = 73) public static double POINT7_CONTROL1_X = 16;
+        @Sorter(sort = 74) public static double POINT7_CONTROL1_Y = 96;
 
-        // ---- Point 8: line back from point 7 ----
-        @Sorter(sort = 80) public static double POINT8_X = 25;
+        // ---- Point 8: line from point 7, the wall pick-up ----
+        @Sorter(sort = 80) public static double POINT8_X = 16.5;
         @Sorter(sort = 81) public static double POINT8_Y = 49;
         @Sorter(sort = 82) public static double POINT8_HEADING_DEG = 180;
 
-        // ---- Point 9: curve from point 8 (flower ramp down, shoot here) ----
-        @Sorter(sort = 90) public static double POINT9_X = 11;
-        @Sorter(sort = 91) public static double POINT9_Y = 129;
-        @Sorter(sort = 92) public static double POINT9_HEADING_DEG = 270;
-        @Sorter(sort = 93) public static double POINT9_CONTROL1_X = 52;
-        @Sorter(sort = 94) public static double POINT9_CONTROL1_Y = 106;
+        // ---- Point 9: line back from point 8 ----
+        @Sorter(sort = 90) public static double POINT9_X = 25;
+        @Sorter(sort = 91) public static double POINT9_Y = 49;
+        @Sorter(sort = 92) public static double POINT9_HEADING_DEG = 180;
+
+        // ---- Point 10: curve from point 9 (flower ramp down, shoot here) ----
+        @Sorter(sort = 100) public static double POINT10_X = 11;
+        @Sorter(sort = 101) public static double POINT10_Y = 129;
+        @Sorter(sort = 102) public static double POINT10_HEADING_DEG = 270;
+        @Sorter(sort = 103) public static double POINT10_CONTROL1_X = 52;
+        @Sorter(sort = 104) public static double POINT10_CONTROL1_Y = 106;
 
         // ---- Waits (same values as 2_Tip_Auto) ----
         /** Wait after the intake and transfer start, before driving on. */
-        @Sorter(sort = 100) public static double WAIT_AFTER_INTAKE_START_MS = 750;
+        @Sorter(sort = 110) public static double WAIT_AFTER_INTAKE_START_MS = 750;
         /** Wait after the intake and transfer stop, before a shot. */
-        @Sorter(sort = 101) public static double WAIT_AFTER_INTAKE_STOP_MS = 200;
-        /** Wait at point 7 (the wall) so the balls are taken in. */
-        @Sorter(sort = 102) public static double WAIT_AT_WALL_MS = 1500;
+        @Sorter(sort = 111) public static double WAIT_AFTER_INTAKE_STOP_MS = 200;
+        /** Wait at point 8 (the wall) so the balls are taken in. */
+        @Sorter(sort = 112) public static double WAIT_AT_WALL_MS = 1500;
     }
 }
