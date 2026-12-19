@@ -1137,7 +1137,7 @@ public final class RobotConstants {
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 
         // ---- Point 6: straight line from point 3 ----
-        @Sorter(sort = 60) public static double POINT6_X = 45.5;
+        @Sorter(sort = 60) public static double POINT6_X = 54.5;
         @Sorter(sort = 61) public static double POINT6_Y = 122.5;
         @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 90;
 
@@ -1161,7 +1161,8 @@ public final class RobotConstants {
      * <p>Panels edits are NOT saved to this file and are lost when the Robot Controller app
      * restarts: when a value is right, copy the number here.
      *
-     * <p>Route: start (shoot) -> point1 (curve) -> point2 (corner) -> point3 (curve, shoot) ->
+     * <p>Route: start (shoot) -> point1 (curve) -> point2 (corner) -> point3 (curve, shoot; the
+     * TOP_ANGLE_SHOOT spot) ->
      * point4 (curve) -> point5 (line, shoot) -> point6 (line back) -> point7 (curve) -> point8
      * (wall) -> point9 (line back) -> point10 (curve, shoot). A control point is the Bezier
      * control of the curve that ends at the point of the same number.
@@ -1200,9 +1201,12 @@ public final class RobotConstants {
         @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 270;
 
         // ---- Point 3: curve from point 2 (shoot here) ----
-        @Sorter(sort = 30) public static double POINT3_X = 32.5;
-        @Sorter(sort = 31) public static double POINT3_Y = 129;
-        @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
+        // Starts as Field.TOP_ANGLE_SHOOT (the TeleOp Dpad Left shooting spot): changing that
+        // pose in this file moves point 3 with it. A Panels edit here moves only point 3.
+        @Sorter(sort = 30) public static double POINT3_X = Field.TOP_ANGLE_SHOOT.x();
+        @Sorter(sort = 31) public static double POINT3_Y = Field.TOP_ANGLE_SHOOT.y();
+        @Sorter(sort = 32) public static double POINT3_HEADING_DEG =
+                headingDegrees(Field.TOP_ANGLE_SHOOT);
         @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 41.8772;
         @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 65;
 
@@ -1254,5 +1258,14 @@ public final class RobotConstants {
         @Sorter(sort = 111) public static double WAIT_AFTER_INTAKE_STOP_MS = 500;
         /** Wait at point 8 (the wall) so the balls are taken in. */
         @Sorter(sort = 112) public static double WAIT_AT_WALL_MS = 1500;
+
+        /** @return the heading of {@code pose} in degrees, 0 to 360, without rounding noise */
+        private static double headingDegrees(Pose pose) {
+            double degrees = Math.toDegrees(pose.heading()) % 360.0;
+            if (degrees < 0.0) {
+                degrees += 360.0;
+            }
+            return Math.round(degrees * 1000.0) / 1000.0;
+        }
     }
 }

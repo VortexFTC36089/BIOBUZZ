@@ -27,7 +27,8 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
  *
  * <p>All points, waits and the first-shot RPM/P are in {@link RobotConstants.Auto2TipTurretConfig} (Panels).
  *
- * <p>Order: shoot at the start, curve to point 1 and into the corner (point 2), shoot at point 3,
+ * <p>Order: shoot at the start, curve to point 1 and into the corner (point 2), shoot at point 3
+ * (the TOP_ANGLE_SHOOT spot),
  * ramp down and intake to points 4 and 5, back to point 6 and shoot, curve to point 7 (ramp down,
  * intake), into the wall at point 8 and back to point 9, then shoot at point 10 with the ramp
  * down.
@@ -140,7 +141,7 @@ public class Auto2TipTurret extends LinearOpMode {
                 follow(follower, path1()),
                 follow(follower, path2()),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),
-                // To point 3 and shoot.
+                // To point 3 (the TOP_ANGLE_SHOOT spot) and shoot.
                 follow(follower, path3()),
                 stopIntakeAndTransfer(),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_STOP_MS),

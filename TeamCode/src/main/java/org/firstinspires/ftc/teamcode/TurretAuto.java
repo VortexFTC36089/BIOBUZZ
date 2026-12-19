@@ -160,6 +160,7 @@ public class TurretAuto extends LinearOpMode {
         return sequential(
                 shootBalls(),
                 runIntakeAndTransfer(),
+                setShotEfficiency(.95),
                 follow(follower, Paths.line(shootSpot, point1).linear(shootSpot, point1)),
                 follow(follower, Paths.line(point1, point2).constant(point2)
                         .with(Constants.foresightConfig.maxPathSpeed.at(Range.clip(
