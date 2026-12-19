@@ -313,7 +313,7 @@ public class TurretAuto extends LinearOpMode {
      * used when enabled, with the measured table as a fallback for invalid shots.
      */
     private void setShooterTarget(Pose pose) {
-        if (false || ShooterRPMTable.TUNING_MODE) {
+        if (!RobotConstants.Outtake.USE_SHOOTER_CALCULATOR || ShooterRPMTable.TUNING_MODE) {
             outtake.outtakeFrom(pose);
             return;
         }
