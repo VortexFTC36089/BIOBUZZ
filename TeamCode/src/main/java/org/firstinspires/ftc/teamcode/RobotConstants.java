@@ -956,7 +956,7 @@ public final class RobotConstants {
         /** Shooting spot in the bottom half; Main TeleOp drives here with Gamepad 1 Square. */
         public static final Pose BOTTOM_SHOOT = new Pose(58, 14, Math.toRadians(90.0));
         public static final Pose BOTTOM_ANGLE_SHOOT = new Pose(30, 16, Math.toRadians(55));
-        public static final Pose TOP_ANGLE_SHOOT = new Pose(32, 128, Math.toRadians(285));
+        public static final Pose TOP_ANGLE_SHOOT = new Pose(32, 128, Math.toRadians(295));
         public static final Pose PICKUP_POSE = new Pose(24.0, 0.0, Math.toRadians(0.0));
         public static final Pose SCORE_POSE = new Pose(24.0, 24.0, Math.toRadians(90.0));
         public static final Pose PARK_POSE = new Pose(48.0, 24.0, Math.toRadians(90.0));
@@ -1138,7 +1138,7 @@ public final class RobotConstants {
 
         // ---- Point 6: straight line from point 3 ----
         @Sorter(sort = 60) public static double POINT6_X = 54.5;
-        @Sorter(sort = 61) public static double POINT6_Y = 122.5;
+        @Sorter(sort = 61) public static double POINT6_Y = 127;
         @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 90;
 
 
