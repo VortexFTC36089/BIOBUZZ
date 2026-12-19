@@ -25,11 +25,11 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
  * 2_TIP_TURRET_AUTO: the turret aims at the hive for the whole auto and every shot waits for
  * the flywheels to be at speed (and the turret on target).
  *
- * <p>All points, waits and the first-shot RPM/P are in {@link RobotConstants.Auto2TipTurretConfig} (Panels).
+ * <p>All points and waits are in {@link RobotConstants.Auto2TipTurretConfig} (Panels).
  *
  * <p>Order: shoot at the start, curve to point 1 and into the corner (point 2), shoot at point 3
  * (the TOP_ANGLE_SHOOT spot),
- * ramp down and intake to points 4 and 5, back to point 6 and shoot, curve to point 7 (ramp down,
+ * ramp down and intake to points 4 and 5, feed through the open gate at point 5, back to point 6, curve to point 7 (ramp down,
  * intake), into the wall at point 8 and back to point 9, then shoot at point 10 with the ramp
  * down.
  */
@@ -152,15 +152,17 @@ public class Auto2TipTurret extends LinearOpMode {
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),
                 follow(follower, path4()),
                 follow(follower, path5()),
-                waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),
+                // At point 5: ramp up, open the gate and run the intake and transfer to feed the balls.
+                instant(() -> outtake.setGateOpen(true)),
+                runIntakeAndTransfer(),
+                waitMs(RobotConstants.Auto2TipTurretConfig.POINT5_FEED_TIME_MS),
                 stopIntakeAndTransfer(),
-                waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_STOP_MS),
-                // Back to point 6 and shoot with the ramp up.
+                instant(() -> outtake.setGateOpen(false)),
+                // Points 6 and 7 back to back, nothing in between.
                 follow(follower, path6()),
                 flowerPositionUp(),
-                shootBalls(),
-                // Curve to point 7; there the ramp goes down and the intake runs.
                 follow(follower, path7()),
+                // At point 7 the ramp goes down and the intake runs.
                 flowerPositionDown(),
                 runIntakeAndTransfer(),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),

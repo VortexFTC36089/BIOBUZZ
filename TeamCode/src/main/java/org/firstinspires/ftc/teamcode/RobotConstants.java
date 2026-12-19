@@ -1258,6 +1258,8 @@ public final class RobotConstants {
         @Sorter(sort = 111) public static double WAIT_AFTER_INTAKE_STOP_MS = 500;
         /** Wait at point 8 (the wall) so the balls are taken in. */
         @Sorter(sort = 112) public static double WAIT_AT_WALL_MS = 1500;
+        /** At point 5: how long the gate is open and the intake and transfer feed the balls. */
+        @Sorter(sort = 113) public static double POINT5_FEED_TIME_MS = 2000;
 
         /** @return the heading of {@code pose} in degrees, 0 to 360, without rounding noise */
         private static double headingDegrees(Pose pose) {
