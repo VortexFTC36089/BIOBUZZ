@@ -32,6 +32,7 @@ import com.qualcomm.robotcore.hardware.Gamepad;
  *   <li>Triangle = align the chassis to the hive on/off, Cross = flower servo A/B,
  *       R2 hold = twitch the flower servo</li>
  *   <li>Circle hold = reverse transfer</li>
+ *   <li>Dpad Up = zero the turret (it must point straight ahead)</li>
  * </ul>
  *
  * <p>To move a job to another button, change the line for it in {@link #update(Gamepad)}.
@@ -124,6 +125,7 @@ public class SoloGamepad {
 
         dpadUp.update(pad.dpad_up, shift);
         driver.dpad_up = dpadUp.normal();             // Dpad Up: speed +
+        operator.dpad_up = dpadUp.shifted();          // + touchpad: zero the turret
 
         dpadDown.update(pad.dpad_down, shift);
         driver.dpad_down = dpadDown.normal();         // Dpad Down: speed -

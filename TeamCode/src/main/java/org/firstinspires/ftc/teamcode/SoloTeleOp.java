@@ -47,7 +47,8 @@ public class SoloTeleOp extends MainTeleOp {
         telemetry.addLine("OTHER JOBS: hold the TOUCHPAD down, then press:");
         telemetry.addLine("  Triangle = align chassis to the hive on/off (turn stick cancels)"
                 + (flowerServo ? "  |  Cross = servo A/B  |  R2 hold = twitch flower" : ""));
-        telemetry.addLine("  Circle hold = reverse transfer");
+        telemetry.addLine("  Circle hold = reverse transfer  |  Dpad Up = zero the turret (must point straight ahead)");
+        telemetry.addLine("Turret tracks the Red HIVE from Play on (audience/scoring cell picked from the robot's Y)");
         telemetry.addLine("Check now: press the touchpad down. The next line must change to HELD."
                 + " If it does not, pick another button in SoloGamepad.shiftHeld().");
     }

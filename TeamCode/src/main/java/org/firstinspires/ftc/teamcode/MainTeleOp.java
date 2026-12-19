@@ -41,8 +41,16 @@ public class MainTeleOp extends OpMode {
      */
     private static final boolean FLOWER_SERVO_ENABLED = true;
 
+    /**
+     * Set to {@code false} to run TeleOp without the Red HIVE turret. While {@code false}
+     * the two turret servos and the turret encoder are never touched (no hardware lookup,
+     * no power), so TeleOp runs fine without them configured.
+     */
+    private static final boolean TURRET_ENABLED = true;
+
     private Follower follower;
     private IntakeSubsystem intake;
+    private TurretSubsystem turret;
     private Servo servo;
 
     /**
@@ -65,6 +73,8 @@ public class MainTeleOp extends OpMode {
     private final ToggleButton backToggle = new ToggleButton();
     private final ToggleButton servoToggle = new ToggleButton();
     private final ToggleButton alignToggle = new ToggleButton();
+    /** Gamepad 2 Dpad Up: makes the turret's current position its zero (straight ahead). */
+    private final ToggleButton turretZeroToggle = new ToggleButton();
     /** Turns the chassis toward the hive while {@link #aligning} (Gamepad 1 Triangle). */
     private final ChassisAligner chassisAligner = new ChassisAligner();
     private boolean aligning;
@@ -119,6 +129,12 @@ public class MainTeleOp extends OpMode {
             servo = null;
         }
 
+        // Turret aims at the Red HIVE from the follower's pose. Built after the follower and
+        // the intake because its encoder is read through the front right drive motor port.
+        // Zeroed here, so it must point straight ahead now. Skipped entirely while
+        // TURRET_ENABLED is false.
+        turret = TURRET_ENABLED ? new TurretSubsystem(hardwareMap) : null;
+
         drivingToPose = false;
         aligning = false;
         speedMultiplier = RobotConstants.Drive.DEFAULT_SPEED_MULTIPLIER;
@@ -130,10 +146,16 @@ public class MainTeleOp extends OpMode {
     }
 
     /**
-     * Runs repeatedly between Init and Play. Nothing moves here.
+     * Runs repeatedly between Init and Play. Nothing moves here: the turret servos are
+     * still unpowered, so the turret can be turned by hand to check the encoder.
      */
     @Override
     public void init_loop() {
+        if (turret != null) {
+            readTurretZeroButton();
+            // Read-only: updates the ticks without powering the servos.
+            turret.refresh();
+        }
         writeInitTelemetry();
     }
 
@@ -158,9 +180,25 @@ public class MainTeleOp extends OpMode {
         telemetry.addData("Start pose", startPoseSource);
         telemetry.addData("Start X / Y / Heading", "%.1f in / %.1f in / %.1f deg",
                 startPose.x(), startPose.y(), Math.toDegrees(startPose.heading()));
+        if (turret != null) {
+            telemetry.addData("Turret ticks (live)", turret.getCurrentTicks());
+            telemetry.addData("Turret angle (deg, live)", "%.1f", turret.getCurrentAngleDeg());
+            telemetry.addLine("  Turret zero was taken at Init: it must point STRAIGHT AHEAD."
+                    + " Turn it LEFT by hand, ticks must go UP (else flip TurretSubsystem.ENCODER_REVERSED).");
+            telemetry.addLine("  The turret starts moving by itself when you press Play. Hands clear.");
+        } else {
+            telemetry.addLine("Turret: DISABLED (TURRET_ENABLED = false)");
+        }
         addControlsHelp(FLOWER_SERVO_ENABLED);
         addGamepadStatus();
         telemetry.update();
+    }
+
+    /** Gamepad 2 Dpad Up: the turret's current position becomes its zero (straight ahead). */
+    private void readTurretZeroButton() {
+        if (turretZeroToggle.update(operatorPad.dpad_up)) {
+            turret.resetEncoderZero();
+        }
     }
 
     // ---- Controllers: the methods SoloTeleOp replaces to use one controller ----
@@ -193,6 +231,8 @@ public class MainTeleOp extends OpMode {
         telemetry.addLine("G1: Triangle = align chassis to the hive on/off  |  turn stick cancels");
         telemetry.addLine("G2: Cross hold = intake  |  Triangle hold = reverse intake");
         telemetry.addLine("G2: Square hold = transfer  |  Circle hold = reverse transfer");
+        telemetry.addLine("Turret tracks the Red HIVE from Play on (audience/scoring cell picked from the robot's Y)");
+        telemetry.addLine("G2: Dpad Up = zero the turret here (it must point straight ahead)");
     }
 
     /**
@@ -351,6 +391,11 @@ public class MainTeleOp extends OpMode {
         Scheduler.execute();
         intake.update();
         follower.update();
+        // Aim with the freshest pose, every loop.
+        if (turret != null) {
+            readTurretZeroButton();
+            turret.update(follower.pose());
+        }
 
         // ---- Telemetry ----
         writeTelemetry(slowMode);
@@ -365,6 +410,9 @@ public class MainTeleOp extends OpMode {
         if (intake != null) {
             intake.stop();
             intake.update();
+        }
+        if (turret != null) {
+            turret.stop();
         }
         if (follower != null) {
             follower.manual(0.0, 0.0, 0.0);
@@ -491,6 +539,16 @@ public class MainTeleOp extends OpMode {
         lastLoopNanos = now;
 
         Pose pose = follower.pose();
+        if (turret != null) {
+            telemetry.addData("Turret target CELL", "%s (%.2f, %.2f)", turret.getTargetCell(),
+                    turret.getTargetX(), turret.getTargetY());
+            telemetry.addData("Turret ticks", "current %d / target %.0f / error %.0f",
+                    turret.getCurrentTicks(), turret.getTargetTicks(), turret.getTickError());
+            telemetry.addData("Turret angle (deg)", "%.1f now / %.1f target, power %.2f",
+                    turret.getCurrentAngleDeg(), turret.getRelativeAngleDeg(), turret.getPower());
+        } else {
+            telemetry.addData("Turret", "DISABLED (TURRET_ENABLED = false)");
+        }
         if (aligning) {
             telemetry.addData("Chassis align", "%s hive, error %.1f deg%s",
                     chassisAligner.isAimingAtTopSide() ? "TOP" : "BOTTOM",
