@@ -9,7 +9,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
 /**
  * Corrects the chassis align heading with headings tuned on the field: 3 spots in the
- * bottom half and 3 spots in the top half. It works like {@link TurretAngleTable}, but for
+ * bottom half and 3 spots in the top half. It sets
  * the heading the whole robot turns to (Gamepad 1 Triangle, see {@link ChassisAligner}).
  *
  * <p>The aligner already works out the heading to the hive from the robot's position. At a

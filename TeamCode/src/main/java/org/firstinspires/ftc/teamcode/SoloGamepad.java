@@ -18,11 +18,10 @@ import com.qualcomm.robotcore.hardware.Gamepad;
  * <ul>
  *   <li>Left stick = drive, right stick = turn, Share = reset pose</li>
  *   <li>Dpad Up / Down = speed + / -</li>
- *   <li>Dpad Left / Right = drive to the top / bottom angle shot</li>
- *   <li>Triangle (Y) = drive to the top spot, Circle (B) = drive to the bottom shooting spot</li>
+ *   <li>Dpad Left / Right = drive to the top / bottom angle spot</li>
+ *   <li>Triangle (Y) = drive to the top spot, Circle (B) = drive to the bottom spot</li>
  *   <li>Cross (A) hold = intake, L1 hold = outtake (the intake backwards)</li>
  *   <li>Square (X) hold, or L2 hold = transfer</li>
- *   <li>R2 hold = shoot balls</li>
  *   <li>R1 hold = slow mode</li>
  * </ul>
  *
@@ -32,9 +31,7 @@ import com.qualcomm.robotcore.hardware.Gamepad;
  * <ul>
  *   <li>Triangle = align the chassis to the hive on/off, Cross = flower servo A/B,
  *       R2 hold = twitch the flower servo</li>
- *   <li>Circle hold = reverse transfer, L2 hold = open the gate</li>
- *   <li>Dpad Up = turret straight ahead, Dpad Down = turret tracks the hive,
- *       Dpad Left / Right hold = move the turret by hand</li>
+ *   <li>Circle hold = reverse transfer</li>
  * </ul>
  *
  * <p>To move a job to another button, change the line for it in {@link #update(Gamepad)}.
@@ -46,7 +43,7 @@ public class SoloGamepad {
     /** Stands in for Gamepad 1: drive, speed, drive to a spot, align, flower servo. */
     public final Gamepad driver = new Gamepad();
 
-    /** Stands in for Gamepad 2: intake, transfer, gate, shoot, turret. */
+    /** Stands in for Gamepad 2: intake and transfer. */
     public final Gamepad operator = new Gamepad();
 
     private final TwoJobButton triangle = new TwoJobButton();
@@ -98,6 +95,7 @@ public class SoloGamepad {
         operator.triangle = pad.left_bumper;          // L1: outtake (the intake backwards)
 
         // ---- Two jobs each: normal() is the plain press, shifted() is with the touchpad ----
+        // (A D-pad press with the touchpad held does nothing.)
         triangle.update(pad.triangle, shift);
         driver.circle = triangle.normal();            // Triangle (Y): drive to the top spot
         driver.triangle = triangle.shifted();         // + touchpad: align chassis to the hive
@@ -108,7 +106,7 @@ public class SoloGamepad {
         boolean pairing = pad.options;
 
         circle.update(pad.circle, shift, pairing);
-        driver.square = circle.normal();              // Circle (B): drive to the bottom shooting spot
+        driver.square = circle.normal();              // Circle (B): drive to the bottom spot
         operator.circle = circle.shifted();           // + touchpad: reverse transfer
 
         cross.update(pad.cross, shift, pairing);
@@ -117,30 +115,24 @@ public class SoloGamepad {
 
         leftTrigger.update(leftTriggerHeld, shift);
         // Square (X) or L2: transfer. Square has no touchpad job, so it always transfers.
+        // L2 with the touchpad held does nothing.
         operator.square = pad.square || leftTrigger.normal();
-        // + touchpad, L2: open the gate
-        operator.left_trigger = leftTrigger.shifted() ? pad.left_trigger : 0f;
 
         rightTrigger.update(rightTriggerHeld, shift);
-        operator.right_bumper = rightTrigger.normal();    // R2: shoot balls
-        // + touchpad: twitch the flower servo
+        // R2 + touchpad: twitch the flower servo. R2 alone does nothing.
         driver.right_trigger = rightTrigger.shifted() ? pad.right_trigger : 0f;
 
         dpadUp.update(pad.dpad_up, shift);
         driver.dpad_up = dpadUp.normal();             // Dpad Up: speed +
-        operator.dpad_up = dpadUp.shifted();          // + touchpad: turret straight ahead
 
         dpadDown.update(pad.dpad_down, shift);
         driver.dpad_down = dpadDown.normal();         // Dpad Down: speed -
-        operator.dpad_down = dpadDown.shifted();      // + touchpad: turret tracks the hive
 
         dpadLeft.update(pad.dpad_left, shift);
-        driver.dpad_left = dpadLeft.normal();         // Dpad Left: drive to the top angle shot
-        operator.dpad_left = dpadLeft.shifted();      // + touchpad: move turret left
+        driver.dpad_left = dpadLeft.normal();         // Dpad Left: drive to the top angle spot
 
         dpadRight.update(pad.dpad_right, shift);
-        driver.dpad_right = dpadRight.normal();       // Dpad Right: drive to the bottom angle shot
-        operator.dpad_right = dpadRight.shifted();    // + touchpad: move turret right
+        driver.dpad_right = dpadRight.normal();       // Dpad Right: drive to the bottom angle spot
     }
 
     /**

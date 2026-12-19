@@ -10,8 +10,6 @@ import java.util.Map;
 public final class RobotBlackboard {
 
     public static final String LAST_AUTO_POSE = "org.firstinspires.ftc.teamcode.lastAutoPose";
-    public static final String LAST_AUTO_TURRET_ZERO_TICKS =
-            "org.firstinspires.ftc.teamcode.lastAutoTurretZeroTicks";
 
     private RobotBlackboard() {
         // Constants and typed accessors only.

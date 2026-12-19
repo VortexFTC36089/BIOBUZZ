@@ -21,13 +21,6 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
  *       {@code left_back}, {@code right_back}</li>
  *    <li>One intake {@link com.qualcomm.robotcore.hardware.DcMotor}: {@code intake}</li>
  *    <li>One transfer {@link com.qualcomm.robotcore.hardware.DcMotor}: {@code transfer}</li>
- *    <li>Two outtake {@link com.qualcomm.robotcore.hardware.DcMotor}s:
- *       {@code outtake_left}, {@code outtake_right}</li>
- *    <li>Two turret {@link com.qualcomm.robotcore.hardware.CRServo}s:
- *       {@code turretServoLeft}, {@code turretServoRight}, plus a REV Through Bore
- *       Encoder V2 plugged into the encoder socket of the motor port named by
- *       {@code Turret.ENCODER_PORT} (all eight motor ports are in use, so it has no
- *       config name of its own)</li>
  *    <li>One two-position {@link com.qualcomm.robotcore.hardware.Servo}: {@code flower}</li>
  *    <li>goBILDA Pinpoint localizer named {@code pinpoint}</li>
  * </ul>
@@ -211,348 +204,23 @@ public final class RobotConstants {
     }
 
     /**
-     * Hardware map names and flywheel RPM settings for the dual-motor outtake
-     * mechanism.
+     * Gamepad 1 Triangle in Main TeleOp: the chassis turns to face the hive (see
+     * {@link ChassisAligner}). It points the robot's center at the hive, using the hive
+     * coordinates and side switch below.
      *
-     * <p>Both outtake motors use custom voltage feedforward and proportional
-     * velocity feedback to hold a target RPM.
+     * <p>Tunable from Panels (RobotConstants > ChassisAlign). Panels edits are NOT saved
+     * to this file and are lost when the Robot Controller app restarts: when a value is
+     * right, copy it here.
      */
     @Configurable
-    public static final class Outtake {
-        public static final String LEFT_MOTOR = "outtake_left";
-        public static final String RIGHT_MOTOR = "outtake_right";
-
+    public static final class ChassisAlign {
         /**
-         * Encoder ticks per flywheel revolution. 28 is the current assumption
-         * for a bare goBILDA motor with no external reduction; verify it against
-         * the exact motor's encoder specification before relying on RPM values.
-         */
-        // TODO(team): verify the SDK encoder ticks per revolution for the exact motor
-        public static double TICKS_PER_REV = 28.0;
-
-        /**
-         * Fixed flywheel RPM used whenever the outtake is spun up.
-         */
-        // TODO(team): tune so pieces score cleanly
-        public static double TARGET_RPM = ShooterSettings.BACKUP_RPM;
-        /** Alternate target used by the outtake tuning OpMode; tune for the second shot mode. */
-        public static double SECONDARY_TARGET_RPM = ShooterSettings.SECOND_TUNING_RPM;
-        /**
-         * How close actual RPM must be to target to count as at speed.
-         */
-        // Some spots only score within a few dozen RPM. Do not go below about 45: the hub
-        // measures a 28-tick motor in steps of about 43 RPM.
-        public static double RPM_TOLERANCE = ShooterSettings.RPM_TOLERANCE;
-
-        /**
-         * True makes Main TeleOp take the flywheel RPM from {@link ShooterCalculator}
-         * (projectile physics) instead of the measured {@link ShooterRPMTable}.
-         * The Kp is then fixed at {@link #SHOOTER_CALCULATOR_KP}. Shot spots do not change the flywheels while
-         * this is true (the drive-to-pose buttons still drive there);
-         * {@code ShooterRPMTable.TUNING_MODE} still overrides everything.
-         */
-        // Off until the calculator is checked against measured shots, so TeleOp and
-        // autonomous both use ShooterRPMTable.
-        public static boolean USE_SHOOTER_CALCULATOR = false;
-        /**
-         * Kp (volts per RPM of error, both wheels) used at every distance while the
-         * calculator sets the RPM. 0 uses the Kp values in {@link OuttakeControllerConfig}.
-         */
-        public static double SHOOTER_CALCULATOR_KP = 0.0245;
-        /** Flywheel diameter in inches, used by {@link ShooterCalculator}. */
-        public static double FLYWHEEL_DIAMETER_INCHES = 2.834645669;
-        /**
-         * Fraction of the calculated wheel speed that actually reaches the POLLEN, used by
-         * {@link ShooterCalculator}. Lower it if shots fall short, raise it if they go long.
-         */
-        // TODO(team): placeholder; tune on the robot
-        public static double SHOT_EFFICIENCY = 1.0;
-
-        /**
-         * Gate servo that holds game pieces back from the flywheels. It is
-         * opened manually (Gamepad 2 L2 in TeleOp) and is closed
-         * otherwise.
-         */
-        public static final String GATE_SERVO = "outtake_gate";
-        // TODO(team): set both gate positions on the robot (0.0 to 1.0)
-        public static double GATE_CLOSED_POSITION = .6;
-        public static double GATE_OPEN_POSITION = .72;
-    }
-
-
-    /**
-     * goBILDA Gear-Driven Turret (2.75:1 Ratio, 105mm ID) driven by TWO continuous-rotation
-     * servos and measured by a REV Through Bore Encoder V2 geared to the turret ring (on
-     * its own small gear, see {@link #ENCODER_TO_TURRET_RATIO}). Both servos sit on the
-     * same side of the turret and their pinions mesh with the same turret gear. The turret
-     * angle is read from the encoder, so it does not drift.
-     *
-     * <p>Tunable from Panels. This class is {@code @Configurable} and every tunable value is
-     * a plain (non-final) static field that {@link TurretSubsystem} reads again on every
-     * loop, so a number edited in Panels takes effect right away, even while an OpMode runs.
-     * Panels edits are NOT saved to this file and are lost when the Robot Controller app
-     * restarts: when a value is right, copy it here. Hardware names, the encoder port and the
-     * physical constants ({@link #GEAR_RATIO}, {@link #SERVO_FREE_SPEED_RPM}, ...) stay
-     * {@code final}. Change a direction flag (ENCODER_REVERSED, SERVO_*_REVERSED) only while
-     * the turret is stopped.
-     */
-    @Configurable
-    public static final class Turret {
-        // Hardware map names (must match the Robot Controller config exactly).
-        public static final String SERVO_LEFT = "turretServoLeft";
-        public static final String SERVO_RIGHT = "turretServoRight";
-
-        /**
-         * Config name of the MOTOR whose encoder socket the REV Through Bore Encoder V2
-         * is plugged into.
-         *
-         * <p>The robot already uses all eight motor ports (four drive, intake, transfer,
-         * two outtake), so the turret encoder cannot have a port or a config name of its
-         * own. Its 4-pin quadrature cable goes into the ENCODER socket next to a motor that
-         * does not use its own encoder, and the code reads the count through that motor.
-         * The drive motors and the intake motor qualify (they run without their encoders).
-         * Do NOT use the transfer or outtake ports (they run on their encoders).
-         * REV recommends hub motor ports 0 or 3 for this high-resolution encoder.
-         *
-         * <p>This name MUST be the motor whose encoder socket the cable is really in. If it
-         * is not, the measured turret angle never changes and the turret cannot aim. The
-         * turret code only reads the count; it never changes that motor's mode, power or
-         * direction.
-         */
-        // Changed from Intake.MOTOR on 2026-11-20. The turret spun slow circles in TRACKING
-        // because the count read through the intake port never changed, so the measured
-        // angle was stuck at 0. Branch today_working-one had already moved this to the
-        // front-right drive port on 2026-11-16 (commit 4742a74); this branch never got that
-        // change. CONFIRM IT on the Main TeleOp init screen: turn the turret by hand, the
-        // screen lists every motor port whose encoder count is changing. The port it lists
-        // is the name that belongs here. (Pedro does not use the drive motor encoders; the
-        // robot is localized by the Pinpoint.)
-        public static final String ENCODER_PORT = Drive.FRONT_RIGHT;
-
-        /** Quadrature counts per revolution of the REV Through Bore Encoder V2 (2048 CPR x 4). */
-        public static final double ENCODER_TICKS_PER_REV = 8192.0;
-
-        /** Servo turns per one turret turn, fixed by the 2.75:1 gear-driven turret. */
-        public static final double GEAR_RATIO = 2.75;
-
-        /**
-         * Turret turns per ONE encoder turn. {@code 1 / GEAR_RATIO} is only right if the
-         * encoder turns exactly as often as a servo pinion (it rides on a servo shaft, or on
-         * its own gear with the SAME tooth count as the servo pinion). With the encoder on
-         * its own gear on the turret ring, this is
-         * {@code encoder gear teeth / turret ring teeth}.
-         *
-         * <p>Measure it instead of trusting it: press Init on Main TeleOp with the turret
-         * straight forward, turn it exactly ONE full turn by hand and read
-         * {@code ticks since zero}. Then set this to {@code 8192.0 / that number}. The
-         * value below is 22582.4 ticks per turn ({@code 1 / GEAR_RATIO} would be 22528).
-         * A wrong value does not make the turret spin; it makes it aim off by a constant
-         * factor.
-         */
-        // TODO(team): measure on the robot (see above)
-        public static double ENCODER_TO_TURRET_RATIO = ENCODER_TICKS_PER_REV / 22582.4;
-
-        /**
-         * Set true if turning the turret counterclockwise (looking down from above, the
-         * +angle direction) makes {@code Turret measuredAngleDeg} go DOWN. A pinion on a
-         * ring gear spins opposite to the ring, so this often needs to be true.
-         *
-         * <p>Check it in INIT of Main TeleOp, before Play: the turret servos are unpowered
-         * there and the init screen shows the live angle and ticks, so turn the turret by
-         * hand and watch. The sign also depends on the motor TYPE chosen for the shared
-         * port in the Robot Controller config (some types, such as goBILDA 5202 and REV HD
-         * Hex, are counted in reverse), so re-check this flag after changing the type or
-         * {@link #ENCODER_PORT}. The shared motor's own FORWARD/REVERSE setting does not
-         * matter: TurretSubsystem cancels it out.
-         */
-        // Set true on 2026-11-18 as a guess (the encoder was not being read that day, see
-        // ENCODER_PORT). NOT YET VERIFIED. Verify on the init screen: turret turned LEFT by
-        // hand -> measuredAngleDeg must go UP. If it goes DOWN, set this to false.
-        // TODO(team): verify on the robot
-        public static boolean ENCODER_REVERSED = true;
-
-        /**
-         * Flip so BOTH servos push the turret the same direction, and so positive power
-         * turns the turret counterclockwise (+angle). Test each servo alone at low power
-         * first; if they fight each other they can burn out.
-         *
-         * <p>Both servos are mounted facing the same way on the same side of the turret,
-         * and both pinions mesh with the same turret gear, so they must spin the same
-         * way to move it. The two flags must therefore always MATCH (both false or both
-         * true). If the turret turns away from the target instead of toward it, flip
-         * BOTH flags together, never just one.
-         */
-        // Set true on 2026-11-18 together with ENCODER_REVERSED (see above). NOTE: on that
-        // day the encoder was not being read (see ENCODER_PORT), so ENCODER_REVERSED was a
-        // guess and still has to be checked by hand on the init screen. If the servo and
-        // encoder directions disagree the turret cannot run away: TurretSubsystem notices
-        // the encoder moving against the commanded power, flips the servo direction at run
-        // time and shows "SERVO DIRECTION AUTO-FLIPPED" on the Driver Station with the
-        // steps to find out which flag is the wrong one.
-        public static boolean SERVO_LEFT_REVERSED = true;
-        public static boolean SERVO_RIGHT_REVERSED = true;
-
-        /**
-         * Servo power used while the operator jogs the turret by hand with Gamepad 2
-         * Dpad Left / Right. Also the quickest direction check: Dpad LEFT must turn the
-         * turret LEFT (counterclockwise from above) and make measuredAngleDeg go UP.
-         */
-        public static double JOG_POWER = 0.33;
-
-        /**
-         * Direction monitor: a commanded power at or above this (either sign) is expected
-         * to move the turret THAT way. If instead the encoder moves the other way by
-         * {@link #RUNAWAY_DEGREES}, the servo and encoder directions disagree and the
-         * subsystem flips the servo direction at run time (see {@link #SERVO_LEFT_REVERSED}).
-         */
-        public static double DIRECTION_MONITOR_MIN_POWER = 0.30;
-
-        /** See {@link #DIRECTION_MONITOR_MIN_POWER}. Big enough that a hand bump cannot trigger it. */
-        public static double RUNAWAY_DEGREES = 10.0;
-
-        /**
-         * Coast allowance for the direction monitor, in seconds. After a fast move the
-         * turret coasts past the target while the command has already reversed. That is
-         * normal, not a reversed servo, so on top of {@link #RUNAWAY_DEGREES} the turret may
-         * travel against a new command by (its speed when the command reversed) x (this
-         * time) before the monitor reacts. Without it, a heavy turret's overshoot causes a
-         * false flip, and a false flip makes the turret run away for real. Raise this if
-         * "SERVO DIRECTION AUTO-FLIPPED" shows up on a turret whose directions are right.
-         */
-        public static double DIRECTION_MONITOR_COAST_SECONDS = 0.3;
-
-        /**
-         * Direction monitor, second test. With reversed directions and the target behind
-         * the turret, the turret does not run away: it gets pushed to the point exactly
-         * OPPOSITE the target and buzzes there, the command reversing every loop or two.
-         * A correct turret never reverses its command while it is more than 90 degrees
-         * from the target (it only does that once, when the target passes directly
-         * behind). This many reversals in {@link #ANTIPODE_CHATTER_SECONDS}, all more than
-         * 90 degrees from the target, are treated as reversed directions.
-         */
-        public static int ANTIPODE_CHATTER_REVERSALS = 4;
-
-        /** See {@link #ANTIPODE_CHATTER_REVERSALS}. */
-        public static double ANTIPODE_CHATTER_SECONDS = 1.0;
-
-        /**
-         * Most run-time servo direction flips allowed in one OpMode. One flip fixes a
-         * wrong flag. If the monitor wants more than this, something else is wrong (the
-         * encoder is slipping or reading another mechanism), so the turret is stopped
-         * instead of being flipped back and forth.
-         */
-        public static int MAX_AUTO_FLIPS = 2;
-
-        /**
-         * Encoder monitor. While HOME or TRACKING is driving the servos with any power
-         * meant to move the turret ({@link #MIN_COMMAND_POWER} or more), the encoder count
-         * must change. If it moves by less than {@link #ENCODER_STALL_MIN_TICKS} for
-         * {@link #ENCODER_STALL_SECONDS} (at or above this power) or for
-         * {@link #ENCODER_STALL_SLOW_SECONDS} (below this power), the turret is not being
-         * measured (encoder cable out, wrong port) or cannot move. The servos are then
-         * stopped instead of spinning open-loop, and the Driver Station shows
-         * "TURRET STOPPED: ENCODER NOT COUNTING". Manual jog (Dpad Left / Right) still
-         * works; Gamepad 2 Dpad Down or Up clears the stop and retries.
-         */
-        public static double ENCODER_STALL_MIN_POWER = 0.30;
-
-        /** See {@link #ENCODER_STALL_MIN_POWER}. */
-        public static double ENCODER_STALL_SECONDS = 0.5;
-
-        /**
-         * See {@link #ENCODER_STALL_MIN_POWER}. Longer than the fast time so a turret that
-         * is slow to break away at the minimum power is not stopped by mistake. If a turret
-         * with a WORKING encoder gets stopped a degree or two short of the target, the
-         * minimum power is too weak to move it: measure {@link #SERVO_DEADBAND_POWER}.
-         */
-        public static double ENCODER_STALL_SLOW_SECONDS = 1.0;
-
-        /**
-         * See {@link #ENCODER_STALL_MIN_POWER}. About half a degree of turret travel. More
-         * than one count, so an encoder with one dead channel (the count flickers by 1)
-         * still counts as not counting.
-         */
-        public static int ENCODER_STALL_MIN_TICKS = 30;
-
-        /**
-         * No-load speed of ONE turret servo at full power, in RPM, from its spec sheet.
-         * Spec sheets usually give seconds per 60 degrees: RPM = 10 / (seconds per 60 degrees).
-         * Use the figure for the voltage the servos actually run at.
-         */
-        // 230 servo RPM / 2.75 = 83.63 RPM at the turret (goBILDA Super Speed, near no load).
-        // Do not lower this back to a placeholder: too low makes the turret overshoot.
-        public static final double SERVO_FREE_SPEED_RPM = 230.0;
-
-        /**
-         * Turret speed (radians/second) at power 1.0, from the servo speed and the gear
-         * ratio. The encoder measures the real angle, so this no longer affects aiming
-         * accuracy. It only caps how fast a target may appear to move for the {@link #KV}
-         * feedforward and sizes {@link #KV} itself.
-         */
-        public static double RAD_PER_SEC_AT_FULL_POWER =
-                SERVO_FREE_SPEED_RPM * 2.0 * Math.PI / 60.0 / GEAR_RATIO;
-
-        /**
-         * Servo power at or below which the turret does NOT move (servo dead zone plus
-         * turret friction). Used to size {@link #MIN_COMMAND_POWER} and {@link #KF}.
-         *
-         * <p>To measure: command the turret servos at a fixed low power and raise it in
-         * small steps until the turret just starts to turn in both directions; use the
-         * larger of the two values.
-         *
-         * <p>This one stays a code-only number: {@link #MIN_COMMAND_POWER}, {@link #KF} and
-         * {@link #KV} START from it but are separate Panels numbers, so after measuring it
-         * edit those three too.
-         */
-        // TODO(team): measure on the robot (0.08 is only a placeholder)
-        public static final double SERVO_DEADBAND_POWER = 0.085;
-
-        /**
-         * Smallest power used for a correction TOWARD the target while the turret is outside
-         * {@link #ANGLE_TOLERANCE_DEGREES}. Must stay above {@link #SERVO_DEADBAND_POWER} so
-         * the correction actually moves the turret. While the target is moving, weaker (or
-         * zero) power can still be sent: feedforward in the other direction is left alone,
-         * and a turret that is ahead of a target coming toward it just waits. Raising this
-         * makes the turret step in bigger jumps and it can start to hunt back and forth.
-         */
-        public static double MIN_COMMAND_POWER = SERVO_DEADBAND_POWER + 0.04;
-
-        /**
-         * Time constant (seconds) of the low-pass filter on the target's angular velocity,
-         * which feeds {@link #KV}. Larger is smoother but lags more; 0 turns the filter off.
-         */
-        public static double TARGET_VELOCITY_FILTER_SECONDS = 0.10;
-
-        /**
-         * Target angular speed (degrees/second) above which the target counts as MOVING.
-         * While it is moving, the turret keeps following with feedforward even inside
-         * {@link #ANGLE_TOLERANCE_DEGREES} instead of stopping dead, so it does not
-         * stop-start while the chassis spins. Below this speed the turret stops once aimed.
-         */
-        public static double TARGET_MOVING_THRESHOLD_DEG_SEC = 10.0;
-
-        /**
-         * Longest time (milliseconds) the TeleOp shoot sequence waits for the turret to
-         * finish aiming before it fires anyway. Only applies while the turret is TRACKING.
-         */
-        public static double AIM_WAIT_TIMEOUT_MS = 750.0;
-
-        /**
-         * Turret pivot offset from the robot's localization center in inches
-         * (+X is robot forward, +Y is robot left).
-         */
-        // Measured: the pivot is on the robot's centerline, 4.37 in behind the center.
-        // Back is -X here (+X is robot forward), so the 4.37 in goes in X, not Y.
-        public static double OFFSET_X_INCHES = -4.37;
-        public static double OFFSET_Y_INCHES = 0.0;
-
-        /**
-         * The two hive sides in Pedro Pathing inches. The turret aims at the TOP side when the
-         * robot is above SIDE_SWITCH_Y_INCHES and at the BOTTOM side when it is below.
+         * The two hive sides in Pedro Pathing inches. The chassis aims at the TOP side when
+         * the robot is above SIDE_SWITCH_Y_INCHES and at the BOTTOM side when it is below.
          *
          * <p>Frame: the same one as {@link Field#START_POSE} and the autonomous paths, with
          * the origin at a field corner and both axes running 0 to 144 inches (NOT the
-         * center-origin -72 to 72 frame). Every turret target must be given in this frame.
+         * center-origin -72 to 72 frame).
          */
         // Red HIVE cell openings from the TU13 manual: X is the HIVE center line (72 - 25.5 / 2). Y is
         // estimated from the CELL dimensions and may be a few inches off.
@@ -566,175 +234,6 @@ public final class RobotConstants {
 
         /** Dead band (inches) around the switch line so the target does not flicker. */
         public static double SIDE_HYSTERESIS_INCHES = 3.0;
-
-        /**
-         * Chassis-relative angle (degrees) the turret turns to and holds in HOME mode
-         * (Gamepad 2 Dpad Up). 0 is straight ahead on the robot, + is counterclockwise (left).
-         */
-        public static double HOME_ANGLE_DEGREES = 0.0;
-
-        /**
-         * Turret angle (degrees, chassis-relative: 0 = straight ahead, + = counterclockwise /
-         * left) the turret turns to and holds at the START of a run, when
-         * {@link #HOLD_START_ANGLE} is on. The hold ends at the first shot (the turret then
-         * tracks the hive) or when TeleOp's Gamepad 2 Dpad Down / Dpad Up is pressed.
-         * Changing it in Panels moves the turret only at the next start.
-         */
-        public static double START_ANGLE_DEGREES = 90.0;
-
-        /**
-         * True: at Play the turret turns to {@link #START_ANGLE_DEGREES} on the ROBOT (90 = left of
-         * straight ahead, NOT a field angle) and holds it until the first shot. False (default):
-         * the turret tracks the hive from Play. With the robot facing the hive at the start
-         * (heading 90), a turret pointing straight ahead already reads 90 as a FIELD angle (the
-         * "TURRET GLOBAL ANGLE" line). The turret
-         * must still be pointing straight forward at Init (that is where its zero is taken).
-         * In TeleOp the hold only happens when TeleOp is started on its own; straight after
-         * an autonomous the turret keeps tracking.
-         */
-        public static boolean HOLD_START_ANGLE = false;
-
-        /**
-         * Whether soft rotation limits are enforced to prevent wire binding. {@code false}
-         * means the turret spins without limit and always takes the shortest path to the
-         * target. Set back to {@code true} if any cable can wrap around the turret.
-         */
-        public static boolean USE_SOFT_LIMITS = false;
-
-        /**
-         * Allowed turret angles relative to the chassis (0 = forward, + = counterclockwise).
-         * Only used while {@link #USE_SOFT_LIMITS} is {@code true}.
-         */
-        // TODO(team): measure safe mechanical rotation limits in degrees
-        public static double MIN_ANGLE_DEGREES = -180.0;
-        public static double MAX_ANGLE_DEGREES = 180.0;
-
-        /**
-         * Servo power cap in [0, 1], and the power used for the fast part of every move
-         * (anything farther from the target than {@link #SLOWDOWN_START_DEGREES}).
-         * Start low (0.3 to 0.5) for first tests.
-         *
-         * <p>The slow-down ramp counts DOWN from this power, so changing MAX_POWER shifts
-         * the power at every distance inside the slow zone by the same amount. Re-tune
-         * {@link #SLOWDOWN_START_DEGREES} and {@link #SLOWDOWN_POWER_PER_DEGREE} every time
-         * this changes. At a low MAX_POWER the values tuned for 0.9 make the turret crawl
-         * at minimum power for a long way (at 0.4 with 0.018 per degree, a
-         * SLOWDOWN_START_DEGREES of about 17 instead of 45 removes the crawl).
-         */
-        // TODO(team): raise in steps of 0.1 once the turret behaves, re-tuning the slow-down each time
-        public static double MAX_POWER = 1;
-
-        /**
-         * TURNING SPEED PROFILE, knob 1 of 2: how far from the target (degrees) the turret
-         * STARTS slowing down.
-         *
-         * <p>Farther from the target than this, the turret runs flat out at
-         * {@link #MAX_POWER}. Once it is closer than this, the power is reduced by
-         * {@link #SLOWDOWN_POWER_PER_DEGREE} for every degree it gets closer, but never
-         * below {@link #MIN_COMMAND_POWER}. Inside {@link #ANGLE_TOLERANCE_DEGREES} it stops.
-         *
-         * <p>Tuning: if the turret OVERSHOOTS the target and comes back, make this BIGGER so
-         * it starts braking earlier. If it slows down too early and wastes time, make it
-         * smaller.
-         *
-         * <p>The two knobs are linked. The power only gets down to the minimum before the
-         * target if {@code SLOWDOWN_START_DEGREES * SLOWDOWN_POWER_PER_DEGREE} is at least
-         * {@code MAX_POWER - MIN_COMMAND_POWER} (0.75 with the values here; 45 x 0.018 is
-         * 0.81). A turret that arrives above the minimum power does not stop: it swings
-         * back and forth across the target. So when this is made smaller the code makes
-         * the slow-down steeper by itself to keep that from happening (see
-         * {@link #SLOWDOWN_POWER_PER_DEGREE}); a very small zone therefore means very
-         * hard braking, and a heavy turret will still overshoot it.
-         */
-        // TODO(team): tune on the robot
-        public static double SLOWDOWN_START_DEGREES = 70.0;
-
-        /**
-         * TURNING SPEED PROFILE, knob 2 of 2: how quickly the turret slows down once it is
-         * inside {@link #SLOWDOWN_START_DEGREES}, as servo power removed per degree closer
-         * to the target.
-         *
-         * <p>Power at a given distance inside the zone is
-         * {@code MAX_POWER - SLOWDOWN_POWER_PER_DEGREE * (SLOWDOWN_START_DEGREES - distance)},
-         * held at {@link #MIN_COMMAND_POWER} once it gets that low. With the values here
-         * (0.9 max, 45 degrees, 0.018 per degree, 0.15 min) the power is 0.9 at 45 degrees,
-         * 0.45 at 20 degrees, 0.27 at 10 degrees, and reaches the 0.15 minimum at about
-         * 3.3 degrees, then creeps the rest of the way.
-         *
-         * <p>Tuning: a BIGGER number brakes harder, so the turret reaches the slow creep
-         * sooner and travels the last part slowly (safe, but slower). A SMALLER number
-         * brakes more gently and saves time.
-         *
-         * <p>There is a lowest value that can work:
-         * {@code (MAX_POWER - MIN_COMMAND_POWER) / SLOWDOWN_START_DEGREES} (0.0167 with the
-         * values here). That value reaches the minimum power exactly at the target. Below
-         * it the turret would still be driving hard when it arrives and would swing back
-         * and forth across the target without stopping, so the code never uses less than
-         * that: a number smaller than the limit (or 0) simply behaves like the limit.
-         * Staying about 10 percent above it, as 0.018 does, leaves a short creep at the end.
-         */
-        // TODO(team): tune on the robot
-        public static double SLOWDOWN_POWER_PER_DEGREE = 0.012;
-
-        /**
-         * Extra controller terms on top of the turning speed profile above. The profile
-         * decides the power from the distance to the target; these add to it.
-         *
-         * <p>KI and KD are off (0). Add a little KD only if the turret still overshoots
-         * after the two slow-down knobs are tuned. If the turret stops short of the target,
-         * measure {@link #SERVO_DEADBAND_POWER} first (it is set too low); KI would also
-         * fix it, but KI builds up during every long move and makes the turret overshoot more.
-         *
-         * <p>KF is the breakaway power: the power needed just to start the turret moving.
-         * It is used when the turret is already aimed and only has to keep pace with a
-         * moving target.
-         *
-         * <p>KV is the velocity feedforward (power per rad/s of target motion), sized so
-         * full turret speed takes about full servo power. It lets the turret keep pace
-         * with the target while the chassis spins instead of trailing behind it. Set to
-         * 0 to turn it off.
-         */
-        // TODO(team): tune on the robot
-        public static double KI = 0.0;
-        public static double KD = 0.0;
-        public static double KV = (1.0 - SERVO_DEADBAND_POWER) / RAD_PER_SEC_AT_FULL_POWER;
-        public static double KF = SERVO_DEADBAND_POWER;
-
-        /** Maximum integral accumulation (radians * seconds). */
-        public static double MAX_INTEGRAL = 0.5;
-
-        /**
-         * Angle error deadband (degrees) within which the turret counts as aimed. Too small
-         * and the turret hunts left and right around the target, because one correction
-         * carries it past the band.
-         */
-        public static double ANGLE_TOLERANCE_DEGREES = .75;
-
-        /**
-         * Degrees. Once aimed on a stationary target, the turret stays still until the error
-         * exceeds this. Must be larger than ANGLE_TOLERANCE_DEGREES. It has to be wider than
-         * ONE correction kick: the degrees the turret moves in one loop at MIN_COMMAND_POWER,
-         * plus about 1 degree.
-         */
-        public static double ANGLE_EXIT_TOLERANCE_DEGREES = 1.5;
-    }
-
-    /**
-     * Gamepad 1 Triangle in Main TeleOp: the chassis turns to face the hive (see
-     * {@link ChassisAligner}). It points the robot's center at the hive (no turret pivot offset), using the hive coordinates and side switch in
-     * {@link Turret}.
-     *
-     * <p>Tunable from Panels (RobotConstants > ChassisAlign). Panels edits are NOT saved
-     * to this file and are lost when the Robot Controller app restarts: when a value is
-     * right, copy it here.
-     */
-    @Configurable
-    public static final class ChassisAlign {
-        /**
-         * True holds the turret straight ahead while aligning, so the chassis does all the
-         * aiming. False leaves the turret doing whatever it was doing.
-         */
-        public static boolean HOLD_TURRET_STRAIGHT = true;
 
         // TODO(team): tune the values below on the robot
         /** Turn power per radian of heading error. Raise if slow, lower if it overshoots. */
@@ -755,43 +254,6 @@ public final class RobotConstants {
          * {@link ChassisAlignTable}; the tuned spots replace it there.
          */
         public static double TRIM_DEGREES = 0.0;
-    }
-
-    /**
-     * Optional flywheel RPM and Kp (P value, volts per RPM of error, both wheels) for each
-     * shooting spot Main TeleOp drives to. An RPM of 0 uses {@link ShooterRPMTable}, like
-     * everywhere else. A positive RPM replaces the table after that spot's button, until the robot is farther than
-     * {@link #RELEASE_DISTANCE_INCHES} from that spot and no longer driving to it.
-     * {@code ShooterRPMTable.TUNING_MODE} overrides them.
-     *
-     * <p>A Kp of 0 uses the Kp values in {@link OuttakeControllerConfig}.
-     *
-     * <p>Tunable from Panels (RobotConstants > ShotSpots). Panels edits are NOT saved
-     * to this file and are lost when the Robot Controller app restarts: when a value is
-     * right, copy it here.
-     */
-    @Configurable
-    public static final class ShotSpots {
-        // All 0: the measured ShooterRPMTable is used. Set a value only to override it.
-
-        /** Gamepad 1 Dpad Right: {@link Field#BOTTOM_ANGLE_SHOOT}. */
-        public static double BOTTOM_ANGLE_SHOOT_RPM = ShooterSettings.DPAD_RIGHT_RPM;
-        public static double BOTTOM_ANGLE_SHOOT_KP = ShooterSettings.DPAD_RIGHT_P;
-
-        /** Gamepad 1 Dpad Left: {@link Field#TOP_ANGLE_SHOOT}. */
-        public static double TOP_ANGLE_SHOOT_RPM = ShooterSettings.DPAD_LEFT_RPM;
-        public static double TOP_ANGLE_SHOOT_KP = ShooterSettings.DPAD_LEFT_P;
-
-        /** Gamepad 1 Square: {@link Field#BOTTOM_SHOOT}. */
-        public static double BOTTOM_SHOOT_RPM = ShooterSettings.SQUARE_RPM;
-        public static double BOTTOM_SHOOT_KP = ShooterSettings.SQUARE_P;
-
-        /** Gamepad 1 Circle: {@link Field#OPPOSE_POSE}. */
-        public static double OPPOSE_POSE_RPM = ShooterSettings.CIRCLE_RPM;
-        public static double OPPOSE_POSE_KP = ShooterSettings.CIRCLE_P;
-
-        /** How far (inches) from the spot the robot can be and still use its RPM and Kp. */
-        public static double RELEASE_DISTANCE_INCHES = 5.0;
     }
 
     /**
@@ -840,23 +302,6 @@ public final class RobotConstants {
     }
 
     /**
-     * Timings for the "shoot balls" command in {@code SecondAuto} and {@code MainTeleOp}.
-     */
-    public static final class Auto {
-        /** Longest time to wait for the flywheels to reach speed before shooting anyway. */
-        // TODO(team): tune on the robot
-        public static final double SPIN_UP_TIMEOUT_MS = 3000.0;
-
-        /** Time given to the gate servo to finish opening before balls are fed. */
-        // TODO(team): tune on the robot
-        public static final double GATE_OPEN_WAIT_MS = 800.0;
-
-        /** How long the intake and transfer run to feed every ball into the flywheels. */
-        // TODO(team): tune on the robot (long enough for all balls to leave)
-        public static final double FEED_TIME_MS = 1000.0;
-    }
-
-    /**
      * Optional "drive here" pose used by TeleOp automation and autonomous
      * waypoints for Pedro Pathing.
      *
@@ -869,7 +314,7 @@ public final class RobotConstants {
         public static final Pose HOME_POSE = new Pose(0.0, 0.0, Math.toRadians(0.0));
         public static final Pose START_POSE = new Pose(56, 8, Math.toRadians(90.0));
         public static final Pose OPPOSE_POSE = new Pose(65, 131, Math.toRadians(270.0));
-        /** Shooting spot in the bottom half; Main TeleOp drives here with Gamepad 1 Square. */
+        /** Spot in the bottom half; Main TeleOp drives here with Gamepad 1 Square. */
         public static final Pose BOTTOM_SHOOT = new Pose(58, 14, Math.toRadians(90.0));
         public static final Pose BOTTOM_ANGLE_SHOOT = new Pose(30, 16, Math.toRadians(55));
         public static final Pose TOP_ANGLE_SHOOT = new Pose(32, 128, Math.toRadians(295));
@@ -895,7 +340,7 @@ public final class RobotConstants {
      * <p>Panels edits are NOT saved to this file and are lost when the Robot Controller app
      * restarts: when a point is right, copy the number here.
      *
-     * <p>Route order: start -> shooting spot -> point2 (straight line) -> point3 (curve
+     * <p>Route order: start -> first spot -> point2 (straight line) -> point3 (curve
      * via point3Control1 and point3Control2) -> point4 (curve via point4Control1 and
      * point4Control2) -> point5 -> back to point4 -> point3 (the point 4 curve driven
      * backwards) -> park. Point1, point2Control1 and point6 are not driven at the moment.
@@ -906,7 +351,7 @@ public final class RobotConstants {
         // @Sorter sets the order Panels lists these in (lowest first). Give every new value
         // one too, or it is listed at the bottom.
 
-        // ---- Start pose (the pose the follower and the turret start from) ----
+        // ---- Start pose (the pose the follower starts from) ----
         @Sorter(sort = 0) public static double START_X = 56;
         @Sorter(sort = 1) public static double START_Y = 8;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
@@ -930,7 +375,7 @@ public final class RobotConstants {
          */
         @Sorter(sort = 25) public static double POINT2_SPEED = 0.5;
 
-        // ---- Point 3: curve from point 2 (a shot is taken here) ----
+        // ---- Point 3: curve from point 2 ----
         @Sorter(sort = 30) public static double POINT3_X = 65;
         @Sorter(sort = 31) public static double POINT3_Y = 127;
         @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
@@ -971,115 +416,9 @@ public final class RobotConstants {
     }
 
     /**
-     * Path points for {@link TurretAuto}, editable from Panels. A separate set from
-     * {@link TestAutoPoints}: editing one does not change the other auto. They start as a
-     * copy of the {@link TestAuto} points.
-     *
-     * <p>Units: X and Y are inches in the same Pedro Pathing field frame as the rest of the
-     * code (origin at a field corner, both axes 0 to 144). HEADING is degrees (0 = facing
-     * +X, counterclockwise positive). A control point only has X and Y: it shapes a Bezier
-     * curve and has no heading.
-     *
-     * <p>{@link TurretAuto} reads these while it waits for Play (every INIT loop) and once
-     * more when Play is pressed, and builds all of its paths at that moment. So edit them
-     * before pressing Play; a value changed after Play does not affect a run that is already
-     * going. Editing the START values while waiting also moves the follower to the new start
-     * pose.
-     *
-     * <p>Panels edits are NOT saved to this file and are lost when the Robot Controller app
-     * restarts: when a point is right, copy the number here.
-     *
-     * <p>Route order: start -> shooting spot (fixed in {@code TurretAuto.java}) -> point1
-     * (straight line) -> point2 (curve via point2Control1, slowed to POINT2_SPEED) -> point3
-     * (curve via point3Control1 and point3Control2) -> point4 (curve via point4Control1 and
-     * point4Control2) -> point5 -> back to point4 -> point3 (the point 4 curve driven
-     * backwards) -> park. Point6 is not driven at the moment.
-     */
-    @Configurable
-    public static final class TurretAutoPoints {
-
-        // @Sorter sets the order Panels lists these in (lowest first). Give every new value
-        // one too, or it is listed at the bottom.
-
-        // ---- Start pose (the pose the follower and the turret start from) ----
-        @Sorter(sort = 0) public static double START_X = 59;
-        @Sorter(sort = 1) public static double START_Y = 8;
-        @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
-
-        // ---- First shot only. Later shots use the shooter calculator ----
-        /** Flywheel speed for the first shot. */
-        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
-        /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
-
-        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1600;
-        /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.025;
-
-        // ---- Point 1: straight line from start ----
-        @Sorter(sort = 10) public static double POINT1_X = 11;
-        @Sorter(sort = 11) public static double POINT1_Y = 25;
-        @Sorter(sort = 12) public static double POINT1_HEADING_DEG = 270;
-
-        // ---- Point 2: curve from point 1, heading held at the point 2 heading ----
-        @Sorter(sort = 20) public static double POINT2_X = 11;
-        @Sorter(sort = 21) public static double POINT2_Y = 10;
-        @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 270;
-        /** Bezier control point of the point 1 -> point 2 curve. */
-        @Sorter(sort = 23) public static double POINT2_CONTROL1_X = 80;
-        @Sorter(sort = 24) public static double POINT2_CONTROL1_Y = 15
-                ;
-        /**
-         * Speed limit for the point 1 -> point 2 curve only, as a fraction of the robot's
-         * top speed: 0.3 is 70% slower, 1 is no limit. Kept between 0.1 and 1.
-         */
-        @Sorter(sort = 25) public static double POINT2_SPEED = 0.5;
-
-        // ---- Point 3: curve from point 2 (a shot is taken here) ----
-        @Sorter(sort = 30) public static double POINT3_X = 60;
-        @Sorter(sort = 31) public static double POINT3_Y = 126;
-        @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
-        /** First Bezier control point of the point 2 -> point 3 curve. */
-        @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 30;
-        @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 110;
-        /** Second Bezier control point of the point 2 -> point 3 curve. */
-        @Sorter(sort = 35) public static double POINT3_CONTROL2_X = 31;
-        @Sorter(sort = 36) public static double POINT3_CONTROL2_Y = 100;
-
-        // ---- Point 4: curve from point 3; also the start of the point 4 -> point 3 return ----
-        @Sorter(sort = 40) public static double POINT4_X = 37;
-        @Sorter(sort = 41) public static double POINT4_Y = 49;
-        @Sorter(sort = 42) public static double POINT4_HEADING_DEG = 180;
-        /** First Bezier control point of the point 3 -> point 4 curve (last on the way back). */
-        @Sorter(sort = 43) public static double POINT4_CONTROL1_X = 39;
-        @Sorter(sort = 44) public static double POINT4_CONTROL1_Y = 100;
-        /** Second Bezier control point of the point 3 -> point 4 curve (first on the way back). */
-        @Sorter(sort = 45) public static double POINT4_CONTROL2_X = 24;
-        @Sorter(sort = 46) public static double POINT4_CONTROL2_Y = 110;
-
-        // ---- Point 5: straight line from point 4 and back ----
-        @Sorter(sort = 50) public static double POINT5_X = 17;
-        @Sorter(sort = 51) public static double POINT5_Y = 49;
-        @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
-
-        // ---- Point 6: straight line from point 3 ----
-        @Sorter(sort = 60) public static double POINT6_X = 54.5;
-        @Sorter(sort = 61) public static double POINT6_Y = 127;
-        @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 90;
-
-
-
-        // ---- Park: final straight line from point 6 ----
-        @Sorter(sort = 70) public static double PARK_X = 17;
-        @Sorter(sort = 71) public static double PARK_Y = 90;
-        @Sorter(sort = 72) public static double PARK_HEADING_DEG = 90;
-    }
-
-    /**
-     * Path points and first-shot values for {@link CircuitAuto}, editable from Panels
-     * (RobotConstants > CircuitAutoPoints). A separate set from {@link TurretAutoPoints}:
-     * editing one does not change the other auto. They start as a copy of the
-     * {@link TurretAuto} values.
+     * Path points for {@link CircuitAuto}, editable from Panels
+     * (RobotConstants > CircuitAutoPoints). A separate set from {@link TestAutoPoints}:
+     * editing one does not change the other auto.
      *
      * <p>Units: X and Y are inches in the same Pedro Pathing field frame as the rest of the
      * code (origin at a field corner, both axes 0 to 144). HEADING is degrees (0 = facing
@@ -1104,20 +443,10 @@ public final class RobotConstants {
         // @Sorter sets the order Panels lists these in (lowest first). Give every new value
         // one too, or it is listed at the bottom.
 
-        // ---- Start pose (the pose the follower and the turret start from) ----
+        // ---- Start pose (the pose the follower starts from) ----
         @Sorter(sort = 0) public static double START_X = 59;
         @Sorter(sort = 1) public static double START_Y = 8;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
-
-        // ---- First shot only. Later shots use the shooter calculator ----
-        /** Flywheel speed for the first shot. */
-        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
-        /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
-
-        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1600;
-        /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.025;
 
         // ---- Point 1: straight line from start ----
         @Sorter(sort = 10) public static double POINT1_X = 11;
@@ -1138,7 +467,7 @@ public final class RobotConstants {
          */
         @Sorter(sort = 25) public static double POINT2_SPEED = 0.5;
 
-        // ---- Point 3: curve from point 2 (a shot is taken here) ----
+        // ---- Point 3: curve from point 2 ----
         @Sorter(sort = 30) public static double POINT3_X = 60;
         @Sorter(sort = 31) public static double POINT3_Y = 126;
         @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
@@ -1176,127 +505,5 @@ public final class RobotConstants {
         @Sorter(sort = 70) public static double PARK_X = 11;
         @Sorter(sort = 71) public static double PARK_Y = 90;
         @Sorter(sort = 72) public static double PARK_HEADING_DEG = 90;
-    }
-
-    /**
-     * Every tunable value of {@link Auto2TipTurret} ("2_TIP_TURRET_AUTO"), editable in Panels
-     * (Auto2TipTurretConfig).
-     *
-     * <p>The values are read when the auto is waiting for Play and again when Play is pressed, so
-     * change them BEFORE pressing Play; a value changed after Play does not affect a run that is
-     * already going. Editing the START values while waiting also moves the follower to the new
-     * start pose.
-     *
-     * <p>Panels edits are NOT saved to this file and are lost when the Robot Controller app
-     * restarts: when a value is right, copy the number here.
-     *
-     * <p>Route: start (shoot) -> point1 (curve) -> point2 (corner) -> point3 (curve, shoot; the
-     * TOP_ANGLE_SHOOT spot) ->
-     * point4 (curve) -> point5 (line, shoot) -> point6 (line back) -> point7 (curve) -> point8
-     * (wall) -> point9 (line back) -> point10 (curve, shoot). A control point is the Bezier
-     * control of the curve that ends at the point of the same number.
-     */
-    @Configurable
-    public static final class Auto2TipTurretConfig {
-
-
-        // @Sorter sets the order Panels lists these in (lowest first).
-
-        // ---- Start pose (the first shot is taken here) ----
-        @Sorter(sort = 0) public static double START_X = 56;
-        @Sorter(sort = 1) public static double START_Y = 8;
-        @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
-
-        // ---- First shot only (at the start). Later shots use the measured table ----
-        /** Flywheel speed for the first shot. */
-        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1685;
-        /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.02321;
-
-        // ---- Wait at the start before the first shot ----
-        /** Wait at the start position before the first shot. */
-        @Sorter(sort = 7) public static double WAIT_BEFORE_FIRST_SHOT_MS = 500;
-
-        // ---- Point 1: curve from the start ----
-        @Sorter(sort = 10) public static double POINT1_X = 11;
-        @Sorter(sort = 11) public static double POINT1_Y = 15;
-        @Sorter(sort = 12) public static double POINT1_HEADING_DEG = 270;
-        @Sorter(sort = 13) public static double POINT1_CONTROL1_X = 39.8272;
-        @Sorter(sort = 14) public static double POINT1_CONTROL1_Y = 34.7449;
-
-        // ---- Point 2: line from point 1, the corner pick-up ----
-        @Sorter(sort = 20) public static double POINT2_X = 11;
-        @Sorter(sort = 21) public static double POINT2_Y = 11;
-        @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 270;
-
-        // ---- Point 3: curve from point 2 (shoot here) ----
-        // Starts as Field.TOP_ANGLE_SHOOT (the TeleOp Dpad Left shooting spot): changing that
-        // pose in this file moves point 3 with it. A Panels edit here moves only point 3.
-        @Sorter(sort = 30) public static double POINT3_X = Field.TOP_ANGLE_SHOOT.x();
-        @Sorter(sort = 31) public static double POINT3_Y = Field.TOP_ANGLE_SHOOT.y();
-        @Sorter(sort = 32) public static double POINT3_HEADING_DEG =
-                headingDegrees(Field.TOP_ANGLE_SHOOT);
-        @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 41.8772;
-        @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 65;
-
-        // ---- Point 4: curve from point 3 (flower ramp down, intake and transfer running) ----
-        @Sorter(sort = 40) public static double POINT4_X = 52;
-        @Sorter(sort = 41) public static double POINT4_Y = 117;
-        @Sorter(sort = 42) public static double POINT4_HEADING_DEG = 90;
-        @Sorter(sort = 43) public static double POINT4_CONTROL1_X = 37.5;
-        @Sorter(sort = 44) public static double POINT4_CONTROL1_Y = 84;
-
-        // ---- Point 5: line from point 4 (shoot here) ----
-        @Sorter(sort = 50) public static double POINT5_X = 52;
-        @Sorter(sort = 51) public static double POINT5_Y = 127;
-        @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 90;
-
-        // ---- Point 6: line back from point 5 ----
-        @Sorter(sort = 60) public static double POINT6_X = 52;
-        @Sorter(sort = 61) public static double POINT6_Y = 117;
-        @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 90;
-
-        // ---- Point 7: curve from point 6 (flower ramp down, intake and transfer start here) ----
-        @Sorter(sort = 70) public static double POINT7_X = 25;
-        @Sorter(sort = 71) public static double POINT7_Y = 49;
-        @Sorter(sort = 72) public static double POINT7_HEADING_DEG = 180;
-        @Sorter(sort = 73) public static double POINT7_CONTROL1_X = 16;
-        @Sorter(sort = 74) public static double POINT7_CONTROL1_Y = 96;
-
-        // ---- Point 8: line from point 7, the wall pick-up ----
-        @Sorter(sort = 80) public static double POINT8_X = 16.5;
-        @Sorter(sort = 81) public static double POINT8_Y = 49;
-        @Sorter(sort = 82) public static double POINT8_HEADING_DEG = 180;
-
-        // ---- Point 9: line back from point 8 ----
-        @Sorter(sort = 90) public static double POINT9_X = 25;
-        @Sorter(sort = 91) public static double POINT9_Y = 49;
-        @Sorter(sort = 92) public static double POINT9_HEADING_DEG = 180;
-
-        // ---- Point 10: curve from point 9 (flower ramp down, shoot here) ----
-        @Sorter(sort = 100) public static double POINT10_X = 11;
-        @Sorter(sort = 101) public static double POINT10_Y = 129;
-        @Sorter(sort = 102) public static double POINT10_HEADING_DEG = 270;
-        @Sorter(sort = 103) public static double POINT10_CONTROL1_X = 52;
-        @Sorter(sort = 104) public static double POINT10_CONTROL1_Y = 106;
-
-        // ---- Waits (same values as 2_Tip_Auto) ----
-        /** Wait after the intake and transfer start, before driving on. */
-        @Sorter(sort = 110) public static double WAIT_AFTER_INTAKE_START_MS = 750;
-        /** Wait after the intake and transfer stop, before a shot. */
-        @Sorter(sort = 111) public static double WAIT_AFTER_INTAKE_STOP_MS = 500;
-        /** Wait at point 8 (the wall) so the balls are taken in. */
-        @Sorter(sort = 112) public static double WAIT_AT_WALL_MS = 1500;
-        /** At point 5: how long the gate is open and the intake and transfer feed the balls. */
-        @Sorter(sort = 113) public static double POINT5_FEED_TIME_MS = 2000;
-
-        /** @return the heading of {@code pose} in degrees, 0 to 360, without rounding noise */
-        private static double headingDegrees(Pose pose) {
-            double degrees = Math.toDegrees(pose.heading()) % 360.0;
-            if (degrees < 0.0) {
-                degrees += 360.0;
-            }
-            return Math.round(degrees * 1000.0) / 1000.0;
-        }
     }
 }

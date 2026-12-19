@@ -33,31 +33,21 @@ public class SoloTeleOp extends MainTeleOp {
     }
 
     @Override
-    protected void addControlsHelp(boolean flowerServo, boolean turretPresent) {
+    protected void addControlsHelp(boolean flowerServo) {
         telemetry.addLine("SOLO: this ONE controller does everything."
                 + " Pair it as gamepad 1 (Options+Cross). Gamepad 2 is ignored.");
         telemetry.addLine("LX/LY drive, RX turn (robot-centric)  |  Share = reset pose");
         telemetry.addLine("Dpad Up/Down = speed +/-  |  R1 hold = slow");
         telemetry.addLine("Triangle (Y) = drive to top spot (opposite pose)"
-                + "  |  Circle (B) = drive to bottom shooting spot");
-        telemetry.addLine("Dpad Left = drive to top angle shot  |  Dpad Right = bottom angle shot"
+                + "  |  Circle (B) = drive to bottom spot");
+        telemetry.addLine("Dpad Left = drive to top angle spot  |  Dpad Right = bottom angle spot"
                 + "  |  any stick cancels");
         telemetry.addLine("Cross (A) hold = intake  |  L1 hold = outtake (intake backwards)");
-        telemetry.addLine("Square (X) hold or L2 hold = transfer  |  R2 hold = shoot balls");
+        telemetry.addLine("Square (X) hold or L2 hold = transfer");
         telemetry.addLine("OTHER JOBS: hold the TOUCHPAD down, then press:");
         telemetry.addLine("  Triangle = align chassis to the hive on/off (turn stick cancels)"
                 + (flowerServo ? "  |  Cross = servo A/B  |  R2 hold = twitch flower" : ""));
-        telemetry.addLine("  Circle hold = reverse transfer  |  L2 hold = open gate");
-        if (turretPresent) {
-            telemetry.addLine("  Dpad Down = TRACK the hive  |  Dpad Up = turret faces STRAIGHT AHEAD on the robot");
-            telemetry.addLine("  Dpad Left/Right HOLD = move turret left/right by hand, stops where released"
-                    + " (Dpad LEFT must turn it LEFT and make the angle go UP)");
-        }
-        telemetry.addLine("Outtake flywheels run the whole time after Play");
-        if (turretPresent) {
-            telemetry.addLine("Turret tracks the HIVE from Play on (top/bottom side picked from the robot's Y)");
-            telemetry.addLine("The controller vibrates when the turret is aimed at the hive");
-        }
+        telemetry.addLine("  Circle hold = reverse transfer");
         telemetry.addLine("Check now: press the touchpad down. The next line must change to HELD."
                 + " If it does not, pick another button in SoloGamepad.shiftHeld().");
     }
@@ -79,15 +69,5 @@ public class SoloTeleOp extends MainTeleOp {
     @Override
     protected String alignButtonName() {
         return "touchpad + Triangle";
-    }
-
-    /**
-     * The turret readout below this line names the Main TeleOp buttons ("Dpad Left/Right
-     * moves it"). Here the plain D-pad drives the robot instead, so say so first.
-     */
-    @Override
-    protected void addTurretButtonNote() {
-        telemetry.addLine("SOLO: the turret Dpad buttons need the TOUCHPAD held."
-                + " Dpad Left/Right alone DRIVE the robot to a spot.");
     }
 }

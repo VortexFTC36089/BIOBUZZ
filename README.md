@@ -24,12 +24,6 @@ Use these names exactly. They are stored in `RobotConstants`.
 | Back right drive | Motor | `right_back` |
 | Intake | Motor | `intake` |
 | Transfer | Motor | `transfer` |
-| Left outtake | Motor | `outtake_left` |
-| Right outtake | Motor | `outtake_right` |
-| Outtake gate | Servo | `outtake_gate` |
-| Turret left | CR Servo | `turretServoLeft` |
-| Turret right | CR Servo | `turretServoRight` |
-| Turret encoder | REV Through Bore Encoder V2, cable in the **encoder socket of the `right_front` motor port** | none (read through the motor named by `Turret.ENCODER_PORT`; the Main TeleOp init screen shows which port really counts) |
 | Flower servo | Servo | `flower` |
 | goBILDA Pinpoint | I2C | `pinpoint` |
 
@@ -66,17 +60,14 @@ Team code is one package. The only extra folder is `pedroPathing/`, which holds 
 ```
 TeamCode/src/main/java/org/firstinspires/ftc/teamcode/
 ├── RobotConstants.java          Hardware names, powers, PIDF gains, field targets
-├── MainTeleOp.java              Match drive + intake/transfer/outtake/servo/turret
+├── MainTeleOp.java              Match drive + intake/transfer/servo
 ├── SoloTeleOp.java              Main TeleOp for one person: one controller does both jobs
 ├── SoloGamepad.java             Which button does what on that one controller
 ├── MainAuto.java                Autonomous from the (56, 8) start (Pedro + Ivy)
-├── SecondAuto.java              Autonomous from the (56, 136) start: shoot, then path
+├── SecondAuto.java              Autonomous from the (56, 136) start
 ├── RobotBlackboard.java         Keys and typed accessors for shared OpMode blackboard state
 ├── IntakeSubsystem.java         Intake + transfer motors
-├── OuttakeSubsystem.java        Dual velocity-controlled outtake motors
-├── TurretSubsystem.java         Two-servo turret aimed from the Pedro pose
 ├── IntakeTest.java              Intake + transfer test
-├── OuttakeTest.java             Outtake RPM test
 ├── MotorPidfFinder.java         Change a motor's velocity PIDF live from the gamepad
 ├── DrivetrainDirectionTest.java Spin one wheel at a time
 ├── ToggleButton.java            Press-once helper
@@ -98,13 +89,12 @@ SDK samples stay in `FtcRobotController/.../external/samples/` and are already `
 
 | Name | Group | What it does |
 |---|---|---|
-| **AutoPath Bottom** | Autonomous | `MainAuto`: starts at (56, 8, 90°) and drives one line. Saves its pose and the turret zero for TeleOp, then the Driver Station preselects the TeleOp named in `OpModeNames.TELEOP_AFTER_AUTO` |
-| **AutoPath Top** | Autonomous | `SecondAuto`: starts at (56, 136, 270°), shoots, then drives. Same hand-off to TeleOp |
-| **Main TeleOp** | TeleOp | Match drive + intake, transfer, outtake, servo, turret |
+| **AutoPath Bottom** | Autonomous | `MainAuto`: starts at (56, 8, 90°) and drives one line. Saves its pose for TeleOp, then the Driver Station preselects the TeleOp named in `OpModeNames.TELEOP_AFTER_AUTO` |
+| **AutoPath Top** | Autonomous | `SecondAuto`: starts at (56, 136, 270°), waits, then drives. Same hand-off to TeleOp |
+| **Main TeleOp** | TeleOp | Match drive + intake, transfer, servo |
 | **Solo TeleOp** | TeleOp | `SoloTeleOp`: the same robot code as Main TeleOp with driving and the mechanisms on one controller, for testing with one person |
 | **Test: Intake** | Test | Intake and transfer motors |
-| **Test: Outtake** | Test | Dual outtake motors at `Outtake.TARGET_RPM` |
-| **Test: Motor PIDF Finder** | Test | Live velocity PIDF tuner for the shooter motors |
+| **Test: Motor PIDF Finder** | Test | Live velocity PIDF tuner for a motor |
 | **Test: Drive Directions** | Test | Spin one wheel at a time (Cross/Circle/Square/Triangle) |
 | **Test: Hardware Bench** | Test | Generic motor/servo bench tester (`motor_0..3`, `servo_1..3`) |
 | Pedro AutoTune | Browser | See section 6 (not a normal DS list item) |
@@ -115,7 +105,7 @@ Button names are for PS5 DualSense controllers (the DualSense Edge is not suppor
 
 Do **not** press gamepad 1 **Square** or **Circle** (drive to a pose) or run Foresight tests until Pinpoint is tuned. Those move the robot using localization.
 
-**Main TeleOp init screen (between Init and Play).** Nothing moves here and the turret servos are unpowered. No buttons do anything here. The screen shows the start pose the turret will aim from (where the last autonomous ended, or the default start pose if TeleOp is started on its own). It also shows the live turret angle and encoder ticks, and lists every motor port whose encoder count has changed since Init: turn the turret by hand and the port named by `Turret.ENCODER_PORT` must appear in that list (if another port appears instead, the turret is reading the wrong port and cannot aim). One full turn by hand must read 360°. Straight after an autonomous the turret zero is kept from that autonomous, so the turret shows its real angle and does not have to be touched; otherwise it is zeroed at Init, so it must point straight forward then and read 0.0. Turning it left by hand must make the angle go up. The turret starts moving by itself on Play.
+**Main TeleOp init screen (between Init and Play).** Nothing moves here and no buttons do anything. The screen shows the start pose (where the last autonomous ended, or the default start pose if TeleOp is started on its own) and the button list.
 
 ### Main TeleOp (gamepad 1 — drive)
 
@@ -125,10 +115,9 @@ Do **not** press gamepad 1 **Square** or **Circle** (drive to a pose) or run For
 | Right stick X | Turn |
 | Dpad Up / Down | Drive speed +10% / -10% |
 | L1 (hold) | Slow mode (30%) |
-| Square | Follow a line to the bottom shooting spot `Field.BOTTOM_SHOOT` (cancels if you move a stick) |
+| Square | Follow a line to the bottom spot `Field.BOTTOM_SHOOT` (cancels if you move a stick) |
 | Circle | Follow a line to the opposite start pose `Field.OPPOSE_POSE` (cancels if you move a stick) |
-| Dpad Left / Right, Square, Circle | If that spot has its own RPM in `RobotConstants.ShotSpots` (all 0 now, meaning none), also switch the flywheels to it until the robot is more than `RELEASE_DISTANCE_INCHES` from it |
-| Share (Create) | Set current heading as field-centric forward (preserves localizer pose for turret). Field-centric drive itself has no button bound right now. |
+| Share (Create) | Set current heading as field-centric forward (preserves localizer pose). Field-centric drive itself has no button bound right now. |
 | Cross | Toggle servo `flower` between `FlowerRamp.POSITION_A` / `POSITION_B` (both tunable in Panels; turn off with `FLOWER_SERVO_ENABLED` in `MainTeleOp`) |
 
 ### Main TeleOp (gamepad 2 — mechanisms)
@@ -139,13 +128,6 @@ Do **not** press gamepad 1 **Square** or **Circle** (drive to a pose) or run For
 | Triangle (hold) | Reverse intake |
 | Square (hold) | Run transfer motor |
 | Circle (hold) | Reverse transfer motor |
-| (none, automatic) | Outtake motors run from Play until Stop, at the speed `ShooterRPMTable` gives for the distance to the hive |
-| L2 (hold) | Open outtake gate (closes on release; ignored while R1 shoot is running) |
-| R1 (hold) | Run `shootBalls` over and over while held (wait up to `Auto.SPIN_UP_TIMEOUT_MS` for the flywheels → wait up to `Turret.AIM_WAIT_TIMEOUT_MS` for the turret to be aimed, only while it is tracking → open gate → feed → close gate). Releasing stops the feed |
-| (none, automatic) | Turret aims at the hive from Play on, top or bottom side picked from the robot's Y (`Turret.TOP_TARGET_*` / `BOTTOM_TARGET_*`) |
-| Dpad Up | Turret: face straight ahead on the robot and hold that. Also clears a turret fault stop and retries |
-| Dpad Down | Turret: track the hive (encoder angle + hive position; the robot's field Y picks the top or bottom side). Also clears a turret fault stop and retries |
-| Dpad Left / Right (hold) | Turret: move left / right by hand at `Turret.JOG_POWER`; stops where it is when released and stays in manual until Dpad Up or Down. Works even when the encoder does not. Direction check: Dpad **Left** must turn the turret **left** (counterclockwise from above) and make `Turret measuredAngleDeg` go **up** |
 
 ### Solo TeleOp (one controller)
 
@@ -157,13 +139,12 @@ FTC has no third gamepad (an OpMode only gets `gamepad1` and `gamepad2`), so `So
 |---|---|
 | Left stick, right stick X | Drive, turn |
 | Dpad Up / Down | Drive speed +10% / -10% |
-| Dpad Left / Right | Drive to the top / bottom angle shot (`Field.TOP_ANGLE_SHOOT` / `BOTTOM_ANGLE_SHOOT`) |
+| Dpad Left / Right | Drive to the top / bottom angle spot (`Field.TOP_ANGLE_SHOOT` / `BOTTOM_ANGLE_SHOOT`) |
 | Triangle (Y) | Drive to the top spot `Field.OPPOSE_POSE` (gamepad 1 Circle in Main TeleOp) |
-| Circle (B) | Drive to the bottom shooting spot `Field.BOTTOM_SHOOT` (gamepad 1 Square in Main TeleOp) |
+| Circle (B) | Drive to the bottom spot `Field.BOTTOM_SHOOT` (gamepad 1 Square in Main TeleOp) |
 | Cross (A), hold | Intake |
 | L1 (left bumper), hold | Outtake: the intake backwards |
 | Square (X) or L2 (left trigger), hold | Transfer |
-| R2 (right trigger), hold | Shoot balls: the automatic sequence that is on gamepad 2 R1 in Main TeleOp |
 | R1 (right bumper), hold | Slow mode |
 | Share (Create) | Reset the pose to (1.5, 67.5, 0°) |
 
@@ -177,19 +158,12 @@ The other Main TeleOp jobs are still there: **hold the touchpad down**, then pre
 | Cross | Flower servo A/B |
 | R2 (hold) | Twitch the flower servo |
 | Circle (hold) | Reverse transfer |
-| L2 (hold) | Open the outtake gate |
-| Dpad Up / Down | Turret straight ahead / track the hive |
-| Dpad Left / Right (hold) | Move the turret left / right by hand |
 
-A press keeps the job it started with until the button is let go, so pressing or releasing the touchpad in the middle of a hold changes nothing. Square has no touchpad job, so it always transfers: to feed by hand, hold Square, hold the touchpad and pull L2.
-
-The turret lines on the driving screen name the Main TeleOp buttons ("Dpad Left/Right moves it"). In Solo TeleOp those need the touchpad; Dpad Left / Right alone drive the robot.
+A press keeps the job it started with until the button is let go, so pressing or releasing the touchpad in the middle of a hold changes nothing. Square has no touchpad job, so it always transfers.
 
 A Cross or Circle press that starts while Options is held is ignored, so pairing a controller (Options + Cross or Options + Circle) while Solo TeleOp is running does not run the intake or send the robot to the bottom spot.
 
 Check the touchpad once on your controller: on the Solo TeleOp init screen the `Touchpad` line must change to `HELD` while the touchpad is pressed down. If it does not, pick another button in `SoloGamepad.shiftHeld()`.
-
-The turret is the goBILDA Gear-Driven Turret (2.75:1 Ratio, 105mm ID) driven by two continuous-rotation servos and measured by a REV Through Bore Encoder V2 geared to the turret ring (`Turret.ENCODER_TO_TURRET_RATIO`, measure it with the one-full-turn check on the init screen). Both servos are mounted on the same side, facing the same way, so their direction flags must always match. In Main TeleOp the turret aims continuously from `follower.pose()` every loop, so it tracks while the chassis moves, and picks the top or bottom hive side from the robot's Y position (`Turret.SIDE_SWITCH_Y_INCHES` with a small hysteresis band). All eight motor ports are in use, so the encoder has no port of its own: its quadrature cable plugs into the encoder socket of a motor port that does not use its own encoder (currently `right_front`) and the code reads the count through that motor (`Turret.ENCODER_PORT`). That name must match the wiring: if it does not, the measured angle never changes, and the turret is stopped with "TURRET STOPPED: ENCODER NOT COUNTING" instead of aiming. If the cable is in a different motor's encoder socket, put that motor's config name there; never use the transfer or outtake ports. The encoder is relative, so "straight forward" has to be recorded once. In a match that happens in autonomous: point the turret straight forward before pressing Play on the autonomous, and its encoder count at that moment is saved for TeleOp, which keeps that zero even if the turret moved during autonomous. If TeleOp is started on its own, the turret is zeroed at Init instead: it must point straight forward then. It is never re-zeroed on Play, so a turret nudged after Init is still measured correctly. `Turret.ENCODER_TO_TURRET_RATIO` is turret turns per encoder turn (currently 8192 / 22582.4, so one full turret turn is 22582.4 ticks), and `Turret.ENCODER_REVERSED` flips the sign if turning the turret counterclockwise makes `Turret measuredAngleDeg` go down. The encoder and both servo pinions spin opposite to the turret ring, so `ENCODER_REVERSED`, `SERVO_LEFT_REVERSED` and `SERVO_RIGHT_REVERSED` are all `true`; a turret that turns the SAME way as the chassis instead of staying on the hive means all three are wrong together. The subsystem also watches itself: if the encoder moves against a sustained commanded power (servo flags wrong) it flips the servo direction at run time and shows "SERVO DIRECTION AUTO-FLIPPED" with the flag value to set, and if the servos are driven hard for half a second and the encoder count never changes (cable out, wrong port, turret blocked) it stops the servos and shows "TURRET ENCODER NOT COUNTING" until gamepad 2 Dpad Down. `MainAuto`, `SecondAuto` and `TestAuto` also aim the turret (`TURRET_ENABLED` in each), and wait for it before shooting. The pose the turret aims from in TeleOp comes from the last autonomous (the autos save it) or the default start pose, and is shown on the init screen.
 
 **After autonomous.** Both autos are annotated with `preselectTeleOp`, so when an autonomous ends the Driver Station switches to the TeleOp by itself and a driver only has to press Init and Play (code cannot press those). Check this once on your own Driver Station: run an autonomous, let it end, and confirm the TeleOp is selected. Which TeleOp it switches to is one line: `RobotConstants.OpModeNames.TELEOP_AFTER_AUTO`. Every OpMode needs its own name for this to work, which is why the two autos are called "AutoPath Bottom" and "AutoPath Top".
 
@@ -204,7 +178,7 @@ Pedro owns the drive motors. TeleOp calls `Constants.create(hardwareMap)`, then 
 - **Wrong CELL:** deliberately launching at the bottom, sides or top of a CELL is likely STRATEGIC under G417, especially after a warning. Accidental misses are fine. Do not auto-fire at a CELL that is not up.
 - **Where to shoot from:** no rule limits the shooting position. G405 (do not eject elements from the field) and G412 (stay under control) still apply.
 - **4 at a time:** a robot may not control more than 4 scoring elements (G407).
-- **AUTO to TELEOP (G403):** no powered movement during the 8 s transition. The TeleOp Init sets the flower servo, so wait until TELEOP begins before pressing Init. Stop the flywheels and turret at the end of AUTO.
+- **AUTO to TELEOP (G403):** no powered movement during the 8 s transition. The TeleOp Init sets the flower servo, so wait until TELEOP begins before pressing Init.
 - **AUTO sides (G402):** red owns columns A–C and blue owns D–F. Entering the other side in AUTO is risky.
 - **Not in the manual:** how many POLLEN it takes to tip a HIVE. Measure it on a real HIVE.
 

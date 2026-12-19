@@ -12,8 +12,6 @@ import com.pedropathing.ivy.Scheduler;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
-import static com.pedropathing.ivy.commands.Commands.waitUntil;
-import static com.pedropathing.ivy.groups.Groups.race;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
@@ -28,22 +26,8 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
         preselectTeleOp = RobotConstants.OpModeNames.TELEOP_AFTER_AUTO)
 public class CircuitAuto extends LinearOpMode {
 
-    /**
-     * True builds the turret for this autonomous. It stays switched off (servos stopped) from
-     * Play until the {@link #turretOn()} step of {@link #autoRoutine()}, and tracks the hive
-     * from there on. Point it straight forward before Play: that is where its zero is taken.
-     * While {@code false} the turret servos are never touched and only the encoder is read,
-     * so TeleOp knows the turret's real angle afterwards.
-     */
-    private static final boolean TURRET_ENABLED = true;
-
-    /** False from Play until {@link #turretOn()} runs; while false the turret does not move. */
-    private boolean turretOn = false;
-
     private Follower follower;
     private IntakeSubsystem intake;
-    private OuttakeSubsystem outtake;
-    private TurretSubsystem turret;
     private Servo flowerServo;
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
@@ -52,7 +36,7 @@ public class CircuitAuto extends LinearOpMode {
     // are rebuilt by refreshPoints() while waiting for Play and when Play is pressed, so they
     // are not final. Control points only use X and Y (a Bezier control point has no heading).
     private Pose start;
-    private final Pose shootSpot = poseFactory.of(58, 15, 90);
+    private final Pose firstStop = poseFactory.of(58, 15, 90);
     private final Pose somth = poseFactory.of(53.5, 114.5, 90);
     private final Pose somth1 = poseFactory.of(55,96, 0);
     private final Pose somth2 = poseFactory.of(47.5,124.89, 90);
@@ -72,20 +56,6 @@ public class CircuitAuto extends LinearOpMode {
 
     private Pose point6;
     private Pose park;
-
-    /**
-     * True until the first shot is done; while true the flywheels use FIRST_SHOT_RPM and
-     * FIRST_SHOT_P from {@link RobotConstants.CircuitAutoPoints}. Later shots use the shooter
-     * calculator with the shot efficiency.
-     */
-    private boolean firstShotSettings = true;
-    private boolean SecondShotSettings = false;
-
-    /**
-     * Shot efficiency set by {@link #setShotEfficiency(double)} for this autonomous only.
-     * {@code NaN} means "not set": {@link RobotConstants.Outtake#SHOT_EFFICIENCY} is used.
-     */
-    private double shotEfficiencyOverride = Double.NaN;
 
     // The start pose last given to the follower, so an edit of it can be detected.
     private boolean startApplied = false;
@@ -170,10 +140,8 @@ public class CircuitAuto extends LinearOpMode {
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
-                // First shot: FIRST_SHOT_RPM and FIRST_SHOT_P (see setShooterTarget).
-                shootBalls(),
                 runIntakeAndTransfer(),
-                follow(follower, Paths.line(shootSpot, point1).linear(shootSpot, point1)),
+                follow(follower, Paths.line(firstStop, point1).linear(firstStop, point1)),
                 follow(follower, Paths.line(point1, point2).constant(point2)
                         .with(Constants.foresightConfig.maxPathSpeed.at(Range.clip(
                                 RobotConstants.CircuitAutoPoints.POINT2_SPEED, 0.1, 1.0)))),
@@ -181,7 +149,6 @@ public class CircuitAuto extends LinearOpMode {
                 stopIntakeAndTransfer(),
                 follow(follower, Paths.curve(point2,point2Control1, start).linear(point2, start)),
                 waitMs(8000),
-                shootBalls(),
                 follow(follower, Paths.line(start, point4).linear(start, point4)),
                 flowerPositionD(),
                 runIntakeAndTransfer(),
@@ -194,7 +161,6 @@ public class CircuitAuto extends LinearOpMode {
                 flowerPositionA(),
                 // Same curve driven backwards, so the control points are in reverse order.
                 follow(follower, Paths.line(point4, start).linear(point4, start)),
-                shootBalls(),
                 follow(follower, Paths.line(start, park).linear(start, park))
         );
     }
@@ -251,222 +217,10 @@ public class CircuitAuto extends LinearOpMode {
         return instant(() -> intake.stop());
     }
 
-    /**
-     * Shoots the balls currently held by the robot:
-     * <ol>
-     *   <li>ends the turret's start-angle hold, so it tracks the hive,</li>
-     *   <li>waits until both flywheels are at speed AND the turret is aimed at the hive, both
-     *       at the same time. The wait gives up after the longer of
-     *       {@link RobotConstants.Auto#SPIN_UP_TIMEOUT_MS} and
-     *       {@link RobotConstants.Turret#AIM_WAIT_TIMEOUT_MS}, so a slow flywheel or a turret
-     *       that never settles cannot stall the whole autonomous,</li>
-     *   <li>opens the gate and waits for the servo to move,</li>
-     *   <li>runs the intake and transfer inward for
-     *       {@link RobotConstants.Auto#FEED_TIME_MS} to feed the balls,</li>
-     *   <li>stops the intake and transfer and closes the gate. The flywheels run from Play
-     *       until the auto ends.</li>
-     * </ol>
-     *
-     * <p>Use it inside {@link #autoRoutine()}, e.g. after a {@code follow(...)}.
-     * The robot does not drive while this runs.
-     */
-    private Command TrackShootBalls() {
-        return sequential(
-                // The turret may still be held at its start angle: from the first shot on it
-                // tracks the hive. Does nothing if the hold is not active.
-                instant(() -> {
-                    if (turret != null) {
-                        turret.releaseStartAngle();
-                    }
-                }),
-                // Do not push balls into the closed gate while waiting.
-                race(
-                        waitUntil(() -> outtake.atSpeed() && turretReadyToShoot()),
-                        waitMs(Math.max(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS,
-                                RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS))
-                ),
-                instant(() -> outtake.setGateOpen(true)),
-                waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
-                instant(() -> {
-                    intake.intake();
-                    intake.transfer();
-                }),
-                waitMs(RobotConstants.Auto.FEED_TIME_MS),
-                instant(() -> {
-                    intake.stop();
-                    outtake.setGateOpen(false);
-                })
-        );
-    }
-
-    /**
-     * @return {@code true} if the shot does not need to wait for the turret: there is no
-     *         turret, it is still off, it is aimed at the hive, it is not tracking, or a fault has stopped it
-     *         (it will not get any closer by waiting)
-     */
-    private boolean turretReadyToShoot() {
-        return turret == null
-                || !turretOn
-                || turret.getMode() != TurretSubsystem.TurretMode.TRACKING
-                || turret.hasEncoderFault()
-                || turret.isAimedAtTarget();
-    }
-
-    public Command shootBalls() {
-        return sequential(
-                instant(() -> {
-                    // The turret may be held at its start angle; from the first shot it tracks the hive.
-                    if (turret != null) {
-                        turret.releaseStartAngle();
-                    }
-                    setShooterTarget(follower.pose());
-                }),
-                race(
-                        waitUntil(() -> outtake.atSpeed()),
-                        waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
-                ),
-                // Do not fire while the turret is still swinging to the hive.
-                race(
-                        waitUntil(() -> turretReadyToShoot()),
-                        waitMs(RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS)
-                ),
-                instant(() -> outtake.setGateOpen(true)),
-                waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
-                instant(() -> {
-                    intake.intake();
-                    intake.transfer();
-                }),
-                waitMs(RobotConstants.Auto.FEED_TIME_MS),
-                instant(() -> {
-                    intake.stop();
-                    outtake.setGateOpen(false);
-                })
-        );
-    }
-
-    /**
-     * Changes the shot efficiency used by the shooter calculator from this step of the
-     * autonomous on. Put it in {@link #autoRoutine()} before the shot it is for, e.g.
-     * <pre>
-     *     setShotEfficiency(0.92),
-     *     shootBalls(),
-     * </pre>
-     * It stays in use for every later shot until it is changed again or
-     * {@link #resetShotEfficiency()} runs. Only this autonomous is affected: the value in
-     * {@link RobotConstants.Outtake#SHOT_EFFICIENCY} is not changed.
-     *
-     * <p>A LOWER efficiency gives a HIGHER flywheel RPM (RPM = calculated RPM / efficiency):
-     * lower it if the shot falls short, raise it if the shot goes long. The flywheels take
-     * the new speed on the next loop, and {@link #shootBalls()} waits for them to reach it.
-     *
-     * @param efficiency fraction of the wheel speed that reaches the POLLEN, above 0
-     *                   (1.0 = all of it). 0, a negative value or NaN goes back to the
-     *                   value in RobotConstants.
-     */
-    public Command setShotEfficiency(double efficiency) {
-        return instant(() -> shotEfficiencyOverride = efficiency > 0.0 ? efficiency : Double.NaN);
-    }
-
-    /**
-     * Stops tracking the hive and turns the turret to 0: straight ahead on the robot, the
-     * way it pointed when its zero was taken. It holds that until
-     * The shot is then aimed by the robot's heading alone.
-     */
-    public Command turretStraightAhead() {
-        return instant(() -> {
-            if (turret != null) {
-                turret.setHomeAngle(0.0);
-                turret.setMode(TurretSubsystem.TurretMode.HOME);
-            }
-        });
-    }
-
-    public Command turretShootAhead() {
-        return instant(() -> {
-            if (turret != null) {
-                turret.setHomeAngle(86.2);
-                turret.setMode(TurretSubsystem.TurretMode.HOME);
-            }
-        });
-    }
-
-    /**
-     * Switches the turret on: from this step of {@link #autoRoutine()} it tracks the hive.
-     * Before it the turret is off and does not move, and shots do not wait for it.
-     */
-    public Command turretOn() {
-        return instant(() -> {
-            turretOn = true;
-            if (turret != null) {
-                turret.setEnabled(true);
-                turret.setMode(TurretSubsystem.TurretMode.TRACKING);
-            }
-        });
-    }
-
-    /** Makes the turret track the hive again after {@link #turretStraightAhead()}. */
-    public Command turretTrackHive() {
-        return instant(() -> {
-            if (turret != null) {
-                turret.setMode(TurretSubsystem.TurretMode.TRACKING);
-            }
-        });
-    }
-
-    /** Goes back to the shot efficiency in {@link RobotConstants.Outtake#SHOT_EFFICIENCY}. */
-    public Command resetShotEfficiency() {
-        return instant(() -> shotEfficiencyOverride = Double.NaN);
-    }
-
-    /** @return the shot efficiency in use right now: the one set in this auto, else the RobotConstants one */
-    private double shotEfficiency() {
-        return Double.isNaN(shotEfficiencyOverride)
-                ? RobotConstants.Outtake.SHOT_EFFICIENCY
-                : shotEfficiencyOverride;
-    }
-
-    /**
-     * Keeps the flywheel target current with the robot's position. Until the first shot is
-     * done it is the fixed FIRST_SHOT_RPM and FIRST_SHOT_P from
-     * {@link RobotConstants.CircuitAutoPoints}; after that the calculator is used, with the
-     * measured table as a fallback for invalid shots.
-     */
-    private void setShooterTarget(Pose pose) {
-        if (firstShotSettings) {
-            outtake.outtakeAt(RobotConstants.CircuitAutoPoints.FIRST_SHOT_RPM,
-                    RobotConstants.CircuitAutoPoints.FIRST_SHOT_P);
-            return;
-        }
-        else if (SecondShotSettings) {
-            outtake.outtakeAt(RobotConstants.CircuitAutoPoints.SECOND_SHOT_RPM,
-                    RobotConstants.CircuitAutoPoints.SECOND_SHOT_P);
-        }
-        if (false || ShooterRPMTable.TUNING_MODE) {
-            outtake.outtakeFrom(pose);
-            return;
-        }
-
-        boolean isRedAlliance =
-                pose.y() < RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
-        double rpm = ShooterCalculator.calculateRPM(
-                pose.x(),
-                pose.y(),
-                isRedAlliance,
-                RobotConstants.Outtake.FLYWHEEL_DIAMETER_INCHES,
-                shotEfficiency());
-        if (!(rpm > 0.0) || Double.isInfinite(rpm) || Double.isNaN(rpm)) {
-            rpm = ShooterRPMTable.rpmFor(pose);
-        } else {
-            rpm = Range.clip(rpm, ShooterRPMTable.MIN_RPM, ShooterRPMTable.MAX_RPM);
-        }
-        outtake.outtakeAt(rpm, RobotConstants.Outtake.SHOOTER_CALCULATOR_KP);
-    }
-
     @Override
     public void runOpMode() {
         Scheduler.reset();
         intake = new IntakeSubsystem(hardwareMap);
-        outtake = new OuttakeSubsystem(hardwareMap);
         flowerServo = hardwareMap.get(Servo.class, RobotConstants.FlowerRamp.NAME);
         flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_A);
         follower = Constants.create(hardwareMap);
@@ -474,34 +228,7 @@ public class CircuitAuto extends LinearOpMode {
         // it as the TeleOp hand-off pose in case auto is stopped before it ever moves).
         syncStartPose();
 
-        // Turret: built AFTER the follower, because its encoder is read through a
-        // drive motor port (Turret.ENCODER_PORT). Not built at all while disabled.
-        // It is switched off here and stays off until the turretOn() step of the routine.
-        if (TURRET_ENABLED) {
-            turret = new TurretSubsystem(hardwareMap);
-            turret.setMode(TurretSubsystem.TurretMode.TRACKING);
-            turret.setEnabled(false);
-        }
-
-        // While waiting for Play, keep declaring "where the turret points now" as
-        // straight forward, so the zero is the one at the moment Play is pressed.
-        // The turret must be facing the same way as the robot then. TeleOp restores
-        // this zero, so it knows where the turret really points after autonomous.
         while (opModeInInit()) {
-            int turretZeroTicks;
-            if (turret != null) {
-                turret.resetAngle();
-                turretZeroTicks = turret.getZeroOffsetTicks();
-            } else {
-                // Read-only: the turret servos are not looked up or powered.
-                turretZeroTicks = TurretSubsystem.readEncoderTicks(hardwareMap);
-            }
-            if (isStopRequested()) {
-                // Stop interrupts the hub read and the SDK then returns 0 instead of
-                // the real count. Keep the last good count.
-                break;
-            }
-            blackboard.put(RobotBlackboard.LAST_AUTO_TURRET_ZERO_TICKS, turretZeroTicks);
             // Pick up path points edited in Panels (a changed start pose moves the follower).
             syncStartPose();
             // Same for the flower ramp's starting position.
@@ -514,15 +241,6 @@ public class CircuitAuto extends LinearOpMode {
                     RobotConstants.CircuitAutoPoints.START_X,
                     RobotConstants.CircuitAutoPoints.START_Y,
                     RobotConstants.CircuitAutoPoints.START_HEADING_DEG);
-            if (turret == null) {
-                telemetry.addLine("Turret: DISABLED in this auto (TURRET_ENABLED = false)");
-            } else {
-                telemetry.addLine("Turret: off at Play, starts tracking at the turretOn() step");
-            }
-            telemetry.addLine("Point the turret STRAIGHT FORWARD (same way as the robot)."
-                    + " Its zero is taken when you press Play.");
-            telemetry.addData("Turret encoder", "port '%s', ticks %d",
-                    RobotConstants.Turret.ENCODER_PORT, turretZeroTicks);
             telemetry.addData("TeleOp after this auto", RobotConstants.OpModeNames.TELEOP_AFTER_AUTO);
             telemetry.update();
             sleep(20);
@@ -532,10 +250,6 @@ public class CircuitAuto extends LinearOpMode {
         }
         // Final read of the Panels values: every path below is built from them right now.
         syncStartPose();
-        // Turn the turret to its start angle and hold it until the first shot.
-        if (turret != null) {
-            turret.holdStartAngle();
-        }
         schedule(autoRoutine());
 
         while (opModeIsActive()) {
@@ -543,40 +257,17 @@ public class CircuitAuto extends LinearOpMode {
             // Save the latest pose every loop so TeleOp starts from wherever
             // autonomous ended, even if it is stopped early or times out.
             // A Stop can interrupt the Pinpoint read and return invalid values,
-            // so do not overwrite the last good pose (and do not aim with it).
+            // so do not overwrite the last good pose.
             if (!isStopRequested()) {
                 blackboard.put(RobotBlackboard.LAST_AUTO_POSE, follower.pose());
-                // Aim at the hive; the robot's Y picks the top or bottom side.
-                if (turret != null) {
-                    turret.update(follower.pose());
-                }
-                // Flywheels track the robot's current shot target throughout the auto.
-                setShooterTarget(follower.pose());
             }
             Scheduler.execute();
             // Apply whatever the commands requested this loop to the hardware.
             intake.update();
-            outtake.update();
 
-            if (turret != null) {
-                turret.addTelemetry(telemetry);
-            } else {
-                telemetry.addData("Turret", "DISABLED (TURRET_ENABLED = false)");
-            }
             telemetry.addData("x", follower.pose().x());
             telemetry.addData("y", follower.pose().y());
             telemetry.addData("heading", follower.pose().heading());
-            telemetry.addData("Outtake RPM (L/R)", "%.0f / %.0f (atSpeed=%b)",
-                    outtake.getLeftRpm(), outtake.getRightRpm(), outtake.atSpeed());
-            if (firstShotSettings) {
-                telemetry.addData("Shooter", "FIRST SHOT values: %.0f RPM, P %.5f",
-                        RobotConstants.CircuitAutoPoints.FIRST_SHOT_RPM,
-                        RobotConstants.CircuitAutoPoints.FIRST_SHOT_P);
-            }
-            telemetry.addData("Shot efficiency", "%.3f (%s)", shotEfficiency(),
-                    Double.isNaN(shotEfficiencyOverride) ? "RobotConstants" : "set in this auto");
-            telemetry.addData("Outtake target RPM", "%.0f", outtake.getTargetRpm());
-            telemetry.addData("Outtake Gate", outtake.isGateOpen() ? "OPEN" : "CLOSED");
             // The last position sent to the servo, not a measurement of where it is.
             telemetry.addData("Flower servo command", "%.2f", flowerServo.getPosition());
 
@@ -590,10 +281,6 @@ public class CircuitAuto extends LinearOpMode {
         // Ends any path still running, so a Stop during the slowed curve cannot leave its
         // speed limit on for later OpModes.
         follower.stop();
-        outtake.stop();
         flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_A);
-        if (turret != null) {
-            turret.stop();
-        }
     }
 }

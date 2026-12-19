@@ -6,11 +6,10 @@ import com.pedropathing.math.Pose;
  * Works out the turn power that points the whole robot at the hive. It only does math: the
  * OpMode sends the returned power to the follower as its manual turn command.
  *
- * <p>It aims like the turret does: at the top hive side in the top half of the field and at
- * the bottom side in the bottom half, using the same hive coordinates, switch line and
- * hysteresis from {@link RobotConstants.Turret}. The heading it asks for points the robot's
- * center (the Pedro pose) straight at the hive; the turret pivot offset is not used. That
- * heading is then corrected by the spots tuned in {@link ChassisAlignTable}. Gains and
+ * <p>It aims at the top hive side in the top half of the field and at the bottom side in the
+ * bottom half, using the hive coordinates, switch line and hysteresis from
+ * {@link RobotConstants.ChassisAlign}. The heading it asks for points the robot's center
+ * (the Pedro pose) straight at the hive. That heading is then corrected by the spots tuned in {@link ChassisAlignTable}. Gains and
  * tolerances are in {@link RobotConstants.ChassisAlign}.
  */
 public class ChassisAligner {
@@ -93,20 +92,20 @@ public class ChassisAligner {
      */
     public static double headingToHive(double x, double y, boolean top) {
         double hiveX = top
-                ? RobotConstants.Turret.TOP_TARGET_X_INCHES
-                : RobotConstants.Turret.BOTTOM_TARGET_X_INCHES;
+                ? RobotConstants.ChassisAlign.TOP_TARGET_X_INCHES
+                : RobotConstants.ChassisAlign.BOTTOM_TARGET_X_INCHES;
         double hiveY = top
-                ? RobotConstants.Turret.TOP_TARGET_Y_INCHES
-                : RobotConstants.Turret.BOTTOM_TARGET_Y_INCHES;
+                ? RobotConstants.ChassisAlign.TOP_TARGET_Y_INCHES
+                : RobotConstants.ChassisAlign.BOTTOM_TARGET_Y_INCHES;
         // Points the robot's center (the Pedro pose, set by the Pinpoint pod offsets)
-        // straight at the hive. The turret pivot offset is not used here.
+        // straight at the hive.
         return wrap(Math.atan2(hiveY - y, hiveX - x)
                 + Math.toRadians(RobotConstants.ChassisAlign.TRIM_DEGREES));
     }
 
     private void selectSide(double y) {
-        double mid = RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
-        double band = RobotConstants.Turret.SIDE_HYSTERESIS_INCHES;
+        double mid = RobotConstants.ChassisAlign.SIDE_SWITCH_Y_INCHES;
+        double band = RobotConstants.ChassisAlign.SIDE_HYSTERESIS_INCHES;
         boolean top = topSide;
         if (y > mid + band) {
             top = true;
