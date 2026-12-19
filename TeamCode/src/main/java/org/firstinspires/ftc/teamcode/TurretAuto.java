@@ -29,12 +29,16 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 public class TurretAuto extends LinearOpMode {
 
     /**
-     * True aims the turret at the hive for the whole autonomous. It moves by itself from
-     * Play on. Point it straight forward before Play: that is where its zero is taken.
+     * True builds the turret for this autonomous. It stays switched off (servos stopped) from
+     * Play until the {@link #turretOn()} step of {@link #autoRoutine()}, and tracks the hive
+     * from there on. Point it straight forward before Play: that is where its zero is taken.
      * While {@code false} the turret servos are never touched and only the encoder is read,
      * so TeleOp knows the turret's real angle afterwards.
      */
     private static final boolean TURRET_ENABLED = true;
+
+    /** False from Play until {@link #turretOn()} runs; while false the turret does not move. */
+    private boolean turretOn = false;
 
     private Follower follower;
     private IntakeSubsystem intake;
@@ -75,6 +79,7 @@ public class TurretAuto extends LinearOpMode {
      * calculator with the shot efficiency.
      */
     private boolean firstShotSettings = true;
+    private boolean SecondShotSettings = false;
 
     /**
      * Shot efficiency set by {@link #setShotEfficiency(double)} for this autonomous only.
@@ -167,10 +172,7 @@ public class TurretAuto extends LinearOpMode {
         return sequential(
                 // First shot: FIRST_SHOT_RPM and FIRST_SHOT_P (see setShooterTarget).
                 shootBalls(),
-                instant(() -> firstShotSettings = false),
                 runIntakeAndTransfer(),
-                turretStraightAhead(),
-                setShotEfficiency(.90),
                 follow(follower, Paths.line(shootSpot, point1).linear(shootSpot, point1)),
                 follow(follower, Paths.line(point1, point2).constant(point2)
                         .with(Constants.foresightConfig.maxPathSpeed.at(Range.clip(
@@ -192,13 +194,15 @@ public class TurretAuto extends LinearOpMode {
                 // Same curve driven backwards, so the control points are in reverse order.
                 follow(follower, Paths.curve(point4, point4Control2, point4Control1, point3).linear(point4, point3)),
                 shootBalls(),
-                runIntakeAndTransfer(),
-                turretTrackHive(),
+                // The turret is off until here; from here on it tracks the hive.
+                turretOn(),
                 flowerPositionD(),
                 follow(follower, Paths.line(point3, somth).linear(point3, somth)),
-                setShotEfficiency(1.5),
-                waitMs(100),
+                runIntakeAndTransfer(),
+                instant(() -> firstShotSettings = false),
+                instant(() -> SecondShotSettings = true),
                 follow(follower, Paths.line(somth, point6).linear(somth, point6)),
+                waitMs(1000),
                 stopIntakeAndTransfer(),
                 waitMs(200),
                 shootBalls(),
@@ -308,11 +312,12 @@ public class TurretAuto extends LinearOpMode {
 
     /**
      * @return {@code true} if the shot does not need to wait for the turret: there is no
-     *         turret, it is aimed at the hive, it is not tracking, or a fault has stopped it
+     *         turret, it is still off, it is aimed at the hive, it is not tracking, or a fault has stopped it
      *         (it will not get any closer by waiting)
      */
     private boolean turretReadyToShoot() {
         return turret == null
+                || !turretOn
                 || turret.getMode() != TurretSubsystem.TurretMode.TRACKING
                 || turret.hasEncoderFault()
                 || turret.isAimedAtTarget();
@@ -333,8 +338,7 @@ public class TurretAuto extends LinearOpMode {
                 ),
                 // Do not fire while the turret is still swinging to the hive.
                 race(
-                        waitUntil(() -> turret == null
-                                || turret.isAimedAtTarget() || turret.hasEncoderFault()),
+                        waitUntil(() -> turretReadyToShoot()),
                         waitMs(RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS)
                 ),
                 instant(() -> outtake.setGateOpen(true)),
@@ -397,6 +401,20 @@ public class TurretAuto extends LinearOpMode {
         });
     }
 
+    /**
+     * Switches the turret on: from this step of {@link #autoRoutine()} it tracks the hive.
+     * Before it the turret is off and does not move, and shots do not wait for it.
+     */
+    public Command turretOn() {
+        return instant(() -> {
+            turretOn = true;
+            if (turret != null) {
+                turret.setEnabled(true);
+                turret.setMode(TurretSubsystem.TurretMode.TRACKING);
+            }
+        });
+    }
+
     /** Makes the turret track the hive again after {@link #turretStraightAhead()}. */
     public Command turretTrackHive() {
         return instant(() -> {
@@ -429,6 +447,10 @@ public class TurretAuto extends LinearOpMode {
             outtake.outtakeAt(RobotConstants.TurretAutoPoints.FIRST_SHOT_RPM,
                     RobotConstants.TurretAutoPoints.FIRST_SHOT_P);
             return;
+        }
+        else if (SecondShotSettings) {
+            outtake.outtakeAt(RobotConstants.TurretAutoPoints.SECOND_SHOT_RPM,
+                    RobotConstants.TurretAutoPoints.SECOND_SHOT_P);
         }
         if (false || ShooterRPMTable.TUNING_MODE) {
             outtake.outtakeFrom(pose);
@@ -465,9 +487,11 @@ public class TurretAuto extends LinearOpMode {
 
         // Turret: built AFTER the follower, because its encoder is read through a
         // drive motor port (Turret.ENCODER_PORT). Not built at all while disabled.
+        // It is switched off here and stays off until the turretOn() step of the routine.
         if (TURRET_ENABLED) {
             turret = new TurretSubsystem(hardwareMap);
             turret.setMode(TurretSubsystem.TurretMode.TRACKING);
+            turret.setEnabled(false);
         }
 
         // While waiting for Play, keep declaring "where the turret points now" as
@@ -503,6 +527,8 @@ public class TurretAuto extends LinearOpMode {
                     RobotConstants.TurretAutoPoints.START_HEADING_DEG);
             if (turret == null) {
                 telemetry.addLine("Turret: DISABLED in this auto (TURRET_ENABLED = false)");
+            } else {
+                telemetry.addLine("Turret: off at Play, starts tracking at the turretOn() step");
             }
             telemetry.addLine("Point the turret STRAIGHT FORWARD (same way as the robot)."
                     + " Its zero is taken when you press Play.");

@@ -758,125 +758,40 @@ public final class RobotConstants {
     }
 
     /**
-     * The shooting spots of Main TeleOp, each with its own flywheel RPM, Kp (P value, volts
-     * per RPM of error, both wheels) and turret direction. While the robot is within
-     * {@link #RELEASE_DISTANCE_INCHES} of a spot, the flywheels run at exactly that spot's RPM
-     * and Kp and the turret uses exactly that spot's correction, instead of the values
-     * {@link ShooterRPMTable} and {@link TurretAngleTable} blend from all the spots.
+     * Optional flywheel RPM and Kp (P value, volts per RPM of error, both wheels) for each
+     * shooting spot Main TeleOp drives to. An RPM of 0 uses {@link ShooterRPMTable}, like
+     * everywhere else. A positive RPM replaces the table after that spot's button, until the robot is farther than
+     * {@link #RELEASE_DISTANCE_INCHES} from that spot and no longer driving to it.
+     * {@code ShooterRPMTable.TUNING_MODE} overrides them.
      *
-     * <p>The spots are the measured spots of {@link ShooterSettings} (A to H on the bottom
-     * half, TOP_A to TOP_E on the top half) and the four drive-to-pose buttons of Gamepad 1.
-     * The X, Y and heading of a measured spot are set in {@link ShooterSettings}.
+     * <p>A Kp of 0 uses the Kp values in {@link OuttakeControllerConfig}.
      *
-     * <ul>
-     *    <li>RPM: 0 means the spot has no RPM of its own and {@link ShooterRPMTable} is used.
-     *        A spot's RPM is used as it is, without the table's MIN_RPM and MAX_RPM.</li>
-     *    <li>KP: 0 uses the Kp values in {@link OuttakeControllerConfig}.</li>
-     *    <li>TURRET: the direction the turret points when the balls score from the spot, in
-     *        field degrees (turret angle on the robot plus robot heading). Off the exact
-     *        spot the turret keeps aiming at the hive and only the spot's correction is kept,
-     *        so it does not matter which way the robot faces. NaN (NOT_MEASURED) means the
-     *        spot has no direction of its own and {@link TurretAngleTable} is used.</li>
-     * </ul>
-     *
-     * <p>A drive-to-pose button also switches the flywheels to its spot's RPM as soon as it is
-     * pressed, until the robot is farther than {@link #RELEASE_DISTANCE_INCHES} from that spot
-     * and no longer driving to it. {@code ShooterRPMTable.TUNING_MODE} and
-     * {@code TurretAngleTable.TUNING_MODE} override the spots.
-     *
-     * <p>Tunable from Panels (RobotConstants > ShotSpots). The measured spots start from
-     * {@link ShooterSettings}, and so do {@link ShooterRPMTable}'s points: a Panels edit here
-     * changes the value used near the spot, not the table's. Panels edits are NOT saved to
-     * this file and are lost when the Robot Controller app restarts: when a value is right,
-     * copy it into {@link ShooterSettings}.
+     * <p>Tunable from Panels (RobotConstants > ShotSpots). Panels edits are NOT saved
+     * to this file and are lost when the Robot Controller app restarts: when a value is
+     * right, copy it here.
      */
     @Configurable
     public static final class ShotSpots {
-        /**
-         * True uses a spot's values whenever the robot is near it. False uses a spot only
-         * after its drive-to-pose button, and only its RPM and Kp (as before).
-         */
-        public static boolean USE_WHEN_NEAR = true;
-
-        /** How far (inches) from a spot the robot can be and still use its values. */
-        public static double RELEASE_DISTANCE_INCHES = 5.0;
-
-        // ---- Drive-to-pose buttons. RPM 0 and TURRET NaN: the measured spots are used. ----
+        // All 0: the measured ShooterRPMTable is used. Set a value only to override it.
 
         /** Gamepad 1 Dpad Right: {@link Field#BOTTOM_ANGLE_SHOOT}. */
         public static double BOTTOM_ANGLE_SHOOT_RPM = ShooterSettings.DPAD_RIGHT_RPM;
         public static double BOTTOM_ANGLE_SHOOT_KP = ShooterSettings.DPAD_RIGHT_P;
-        public static double BOTTOM_ANGLE_SHOOT_TURRET = ShooterSettings.DPAD_RIGHT_TURRET;
 
         /** Gamepad 1 Dpad Left: {@link Field#TOP_ANGLE_SHOOT}. */
         public static double TOP_ANGLE_SHOOT_RPM = ShooterSettings.DPAD_LEFT_RPM;
         public static double TOP_ANGLE_SHOOT_KP = ShooterSettings.DPAD_LEFT_P;
-        public static double TOP_ANGLE_SHOOT_TURRET = ShooterSettings.DPAD_LEFT_TURRET;
 
         /** Gamepad 1 Square: {@link Field#BOTTOM_SHOOT}. */
         public static double BOTTOM_SHOOT_RPM = ShooterSettings.SQUARE_RPM;
         public static double BOTTOM_SHOOT_KP = ShooterSettings.SQUARE_P;
-        public static double BOTTOM_SHOOT_TURRET = ShooterSettings.SQUARE_TURRET;
 
         /** Gamepad 1 Circle: {@link Field#OPPOSE_POSE}. */
         public static double OPPOSE_POSE_RPM = ShooterSettings.CIRCLE_RPM;
         public static double OPPOSE_POSE_KP = ShooterSettings.CIRCLE_P;
-        public static double OPPOSE_POSE_TURRET = ShooterSettings.CIRCLE_TURRET;
 
-        // ---- Measured spots of ShooterSettings: A to H (bottom half, F to H are spares) ----
-        // ---- and TOP_A to TOP_E (top half).                                              ----
-
-        public static double A_RPM = ShooterSettings.A_RPM;
-        public static double A_KP = ShooterSettings.A_P;
-        public static double A_TURRET = ShooterSettings.A_TURRET;
-
-        public static double B_RPM = ShooterSettings.B_RPM;
-        public static double B_KP = ShooterSettings.B_P;
-        public static double B_TURRET = ShooterSettings.B_TURRET;
-
-        public static double C_RPM = ShooterSettings.C_RPM;
-        public static double C_KP = ShooterSettings.C_P;
-        public static double C_TURRET = ShooterSettings.C_TURRET;
-
-        public static double D_RPM = ShooterSettings.D_RPM;
-        public static double D_KP = ShooterSettings.D_P;
-        public static double D_TURRET = ShooterSettings.D_TURRET;
-
-        public static double E_RPM = ShooterSettings.E_RPM;
-        public static double E_KP = ShooterSettings.E_P;
-        public static double E_TURRET = ShooterSettings.E_TURRET;
-
-        public static double F_RPM = ShooterSettings.F_RPM;
-        public static double F_KP = ShooterSettings.F_P;
-        public static double F_TURRET = ShooterSettings.F_TURRET;
-
-        public static double G_RPM = ShooterSettings.G_RPM;
-        public static double G_KP = ShooterSettings.G_P;
-        public static double G_TURRET = ShooterSettings.G_TURRET;
-
-        public static double H_RPM = ShooterSettings.H_RPM;
-        public static double H_KP = ShooterSettings.H_P;
-        public static double H_TURRET = ShooterSettings.H_TURRET;
-
-        public static double TOP_A_RPM = ShooterSettings.TOP_A_RPM;
-        public static double TOP_A_KP = ShooterSettings.TOP_A_P;
-        public static double TOP_A_TURRET = ShooterSettings.TOP_A_TURRET;
-
-        public static double TOP_B_RPM = ShooterSettings.TOP_B_RPM;
-        public static double TOP_B_KP = ShooterSettings.TOP_B_P;
-        public static double TOP_B_TURRET = ShooterSettings.TOP_B_TURRET;
-
-        public static double TOP_C_RPM = ShooterSettings.TOP_C_RPM;
-        public static double TOP_C_KP = ShooterSettings.TOP_C_P;
-        public static double TOP_C_TURRET = ShooterSettings.TOP_C_TURRET;
-
-        public static double TOP_D_RPM = ShooterSettings.TOP_D_RPM;
-        public static double TOP_D_KP = ShooterSettings.TOP_D_P;
-        public static double TOP_D_TURRET = ShooterSettings.TOP_D_TURRET;
-
-        public static double TOP_E_RPM = ShooterSettings.TOP_E_RPM;
-        public static double TOP_E_KP = ShooterSettings.TOP_E_P;
-        public static double TOP_E_TURRET = ShooterSettings.TOP_E_TURRET;
+        /** How far (inches) from the spot the robot can be and still use its RPM and Kp. */
+        public static double RELEASE_DISTANCE_INCHES = 5.0;
     }
 
     /**
@@ -1087,15 +1002,19 @@ public final class RobotConstants {
         // one too, or it is listed at the bottom.
 
         // ---- Start pose (the pose the follower and the turret start from) ----
-        @Sorter(sort = 0) public static double START_X = 56;
+        @Sorter(sort = 0) public static double START_X = 59;
         @Sorter(sort = 1) public static double START_Y = 8;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
         // ---- First shot only. Later shots use the shooter calculator ----
         /** Flywheel speed for the first shot. */
-        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1640;
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
         /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.025;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
+
+        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1600;
+        /** Flywheel P value for the first shot. */
+        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.025;
 
         // ---- Point 1: straight line from start ----
         @Sorter(sort = 10) public static double POINT1_X = 11;
@@ -1117,7 +1036,7 @@ public final class RobotConstants {
         @Sorter(sort = 25) public static double POINT2_SPEED = 0.5;
 
         // ---- Point 3: curve from point 2 (a shot is taken here) ----
-        @Sorter(sort = 30) public static double POINT3_X = 59;
+        @Sorter(sort = 30) public static double POINT3_X = 60;
         @Sorter(sort = 31) public static double POINT3_Y = 126;
         @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
         /** First Bezier control point of the point 2 -> point 3 curve. */
@@ -1139,7 +1058,7 @@ public final class RobotConstants {
         @Sorter(sort = 46) public static double POINT4_CONTROL2_Y = 110;
 
         // ---- Point 5: straight line from point 4 and back ----
-        @Sorter(sort = 50) public static double POINT5_X = 16.5;
+        @Sorter(sort = 50) public static double POINT5_X = 17;
         @Sorter(sort = 51) public static double POINT5_Y = 49;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 
@@ -1152,8 +1071,111 @@ public final class RobotConstants {
 
         // ---- Park: final straight line from point 6 ----
         @Sorter(sort = 70) public static double PARK_X = 17;
-        @Sorter(sort = 71) public static double PARK_Y = 94;
-        @Sorter(sort = 72) public static double PARK_HEADING_DEG = 270;
+        @Sorter(sort = 71) public static double PARK_Y = 90;
+        @Sorter(sort = 72) public static double PARK_HEADING_DEG = 90;
+    }
+
+    /**
+     * Path points and first-shot values for {@link CircuitAuto}, editable from Panels
+     * (RobotConstants > CircuitAutoPoints). A separate set from {@link TurretAutoPoints}:
+     * editing one does not change the other auto. They start as a copy of the
+     * {@link TurretAuto} values.
+     *
+     * <p>Units: X and Y are inches in the same Pedro Pathing field frame as the rest of the
+     * code (origin at a field corner, both axes 0 to 144). HEADING is degrees (0 = facing
+     * +X, counterclockwise positive). A control point only has X and Y: it shapes a Bezier
+     * curve and has no heading.
+     *
+     * <p>{@link CircuitAuto} reads these while it waits for Play (every INIT loop) and once
+     * more when Play is pressed, and builds all of its paths at that moment. So edit them
+     * before pressing Play; a value changed after Play does not affect a run that is already
+     * going. Editing the START values while waiting also moves the follower to the new start
+     * pose.
+     *
+     * <p>Panels edits are NOT saved to this file and are lost when the Robot Controller app
+     * restarts: when a value is right, copy the number here.
+     *
+     * <p>The order the points are driven in is set by {@code autoRoutine()} in
+     * {@code CircuitAuto.java}.
+     */
+    @Configurable
+    public static final class CircuitAutoPoints {
+
+        // @Sorter sets the order Panels lists these in (lowest first). Give every new value
+        // one too, or it is listed at the bottom.
+
+        // ---- Start pose (the pose the follower and the turret start from) ----
+        @Sorter(sort = 0) public static double START_X = 59;
+        @Sorter(sort = 1) public static double START_Y = 8;
+        @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
+
+        // ---- First shot only. Later shots use the shooter calculator ----
+        /** Flywheel speed for the first shot. */
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
+        /** Flywheel P value for the first shot. */
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
+
+        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1600;
+        /** Flywheel P value for the first shot. */
+        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.025;
+
+        // ---- Point 1: straight line from start ----
+        @Sorter(sort = 10) public static double POINT1_X = 11;
+        @Sorter(sort = 11) public static double POINT1_Y = 25;
+        @Sorter(sort = 12) public static double POINT1_HEADING_DEG = 270;
+
+        // ---- Point 2: curve from point 1, heading held at the point 2 heading ----
+        @Sorter(sort = 20) public static double POINT2_X = 11;
+        @Sorter(sort = 21) public static double POINT2_Y = 10;
+        @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 270;
+        /** Bezier control point of the point 1 -> point 2 curve. */
+        @Sorter(sort = 23) public static double POINT2_CONTROL1_X = 40;
+        @Sorter(sort = 24) public static double POINT2_CONTROL1_Y = 15
+                ;
+        /**
+         * Speed limit for the point 1 -> point 2 curve only, as a fraction of the robot's
+         * top speed: 0.3 is 70% slower, 1 is no limit. Kept between 0.1 and 1.
+         */
+        @Sorter(sort = 25) public static double POINT2_SPEED = 0.5;
+
+        // ---- Point 3: curve from point 2 (a shot is taken here) ----
+        @Sorter(sort = 30) public static double POINT3_X = 60;
+        @Sorter(sort = 31) public static double POINT3_Y = 126;
+        @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
+        /** First Bezier control point of the point 2 -> point 3 curve. */
+        @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 30;
+        @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 110;
+        /** Second Bezier control point of the point 2 -> point 3 curve. */
+        @Sorter(sort = 35) public static double POINT3_CONTROL2_X = 31;
+        @Sorter(sort = 36) public static double POINT3_CONTROL2_Y = 100;
+
+        // ---- Point 4: curve from point 3; also the start of the point 4 -> point 3 return ----
+        @Sorter(sort = 40) public static double POINT4_X = 37;
+        @Sorter(sort = 41) public static double POINT4_Y = 49;
+        @Sorter(sort = 42) public static double POINT4_HEADING_DEG = 180;
+        /** First Bezier control point of the point 3 -> point 4 curve (last on the way back). */
+        @Sorter(sort = 43) public static double POINT4_CONTROL1_X = 39;
+        @Sorter(sort = 44) public static double POINT4_CONTROL1_Y = 100;
+        /** Second Bezier control point of the point 3 -> point 4 curve (first on the way back). */
+        @Sorter(sort = 45) public static double POINT4_CONTROL2_X = 24;
+        @Sorter(sort = 46) public static double POINT4_CONTROL2_Y = 110;
+
+        // ---- Point 5: straight line from point 4 and back ----
+        @Sorter(sort = 50) public static double POINT5_X = 17;
+        @Sorter(sort = 51) public static double POINT5_Y = 49;
+        @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
+
+        // ---- Point 6: straight line from point 3 ----
+        @Sorter(sort = 60) public static double POINT6_X = 54.5;
+        @Sorter(sort = 61) public static double POINT6_Y = 127;
+        @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 90;
+
+
+
+        // ---- Park: final straight line from point 6 ----
+        @Sorter(sort = 70) public static double PARK_X = 17;
+        @Sorter(sort = 71) public static double PARK_Y = 90;
+        @Sorter(sort = 72) public static double PARK_HEADING_DEG = 90;
     }
 
     /**

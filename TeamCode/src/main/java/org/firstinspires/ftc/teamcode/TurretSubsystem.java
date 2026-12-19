@@ -338,11 +338,6 @@ public class TurretSubsystem {
     /** Last loop's {@link TurretAngleTable} tuning state, to spot a jump in the target. */
     private boolean wasTuning = false;
     private double previousTuningAngleDeg = 0.0;
-    /**
-     * Correction (degrees) used in place of the {@link TurretAngleTable} blend, or NaN to use
-     * the table. See {@link #setSpotCorrectionDegrees(double)}.
-     */
-    private double spotCorrectionDeg = Double.NaN;
     private boolean enabled = true;
 
 
@@ -733,10 +728,8 @@ public class TurretSubsystem {
         if (tuning) {
             relativeTargetAngle = AngleUnit.normalizeRadians(Math.toRadians(tuningAngleDeg));
         } else if (autoSelectSide) {
-            relativeTargetAngle = Double.isNaN(spotCorrectionDeg)
-                    ? TurretAngleTable.aimAngle(relativeTargetAngle, currentPose, aimingAtTopSide)
-                    : AngleUnit.normalizeRadians(
-                            relativeTargetAngle + Math.toRadians(spotCorrectionDeg));
+            relativeTargetAngle = TurretAngleTable.aimAngle(
+                    relativeTargetAngle, currentPose, aimingAtTopSide);
         }
 
 
@@ -1245,25 +1238,6 @@ public class TurretSubsystem {
             onTarget = false;
         }
         this.autoSelectSide = autoSelectSide;
-    }
-
-
-    /**
-     * Makes TRACKING use one fixed correction (degrees) on top of the calculated angle to the
-     * hive, in place of the {@link TurretAngleTable} blend. Main TeleOp sets it while the
-     * robot is near a shot spot, with that spot's own correction. NaN goes back to the table.
-     * Safe to call every loop: nothing happens while the value stays the same.
-     */
-    public void setSpotCorrectionDegrees(double degrees) {
-        boolean same = Double.isNaN(degrees)
-                ? Double.isNaN(spotCorrectionDeg) : degrees == spotCorrectionDeg;
-        if (same) {
-            return;
-        }
-        spotCorrectionDeg = degrees;
-        // The target is about to jump: do not read the jump as target velocity.
-        firstTargetSample = true;
-        onTarget = false;
     }
 
 

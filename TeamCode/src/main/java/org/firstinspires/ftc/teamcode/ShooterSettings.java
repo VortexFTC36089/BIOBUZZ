@@ -70,14 +70,13 @@ public final class ShooterSettings {
     public static final double RPM_TOLERANCE = 50;
 
     // ------------------------------------------------------------------------------------------
-    // OPTIONAL: one fixed speed and turret direction for a drive-to-spot button (Gamepad 1).
-    // RPM 0 and TURRET NOT_MEASURED = use the spots above, which is the normal setting.
-    // TURRET is in field degrees, like the spots above.
+    // OPTIONAL: one fixed speed for a drive-to-spot button (Gamepad 1). RPM 0 = use the spots
+    // above, which is the normal setting.
     // ------------------------------------------------------------------------------------------
-    public static final double SQUARE_RPM = 0, SQUARE_P = 0.02, SQUARE_TURRET = NOT_MEASURED;
-    public static final double CIRCLE_RPM = 0, CIRCLE_P = 0.02, CIRCLE_TURRET = NOT_MEASURED;
-    public static final double DPAD_LEFT_RPM = 0, DPAD_LEFT_P = 0.02, DPAD_LEFT_TURRET = NOT_MEASURED;
-    public static final double DPAD_RIGHT_RPM = 0, DPAD_RIGHT_P = 0.02, DPAD_RIGHT_TURRET = NOT_MEASURED;
+    public static final double SQUARE_RPM = 0, SQUARE_P = 0.02;
+    public static final double CIRCLE_RPM = 0, CIRCLE_P = 0.02;
+    public static final double DPAD_LEFT_RPM = 0, DPAD_LEFT_P = 0.02;
+    public static final double DPAD_RIGHT_RPM = 0, DPAD_RIGHT_P = 0.02;
 
     // ------------------------------------------------------------------------------------------
     // FLYWHEEL MOTOR TUNING. Change only when retuning the motors. KS and KV give the base

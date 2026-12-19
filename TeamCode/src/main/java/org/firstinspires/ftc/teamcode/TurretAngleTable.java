@@ -149,28 +149,6 @@ public final class TurretAngleTable {
         return AngleUnit.normalizeRadians(calculatedRadians + correction);
     }
 
-    /**
-     * The correction (degrees) of ONE spot on its own: the turret angle tuned there minus the
-     * angle calculated there. Main TeleOp uses it while the robot is near a shot spot, in
-     * place of the blend of all the spots.
-     *
-     * @param x              spot X, Pedro field inches
-     * @param y              spot Y, Pedro field inches (72 or more is the top half)
-     * @param headingDegrees field heading the robot had when the spot was tuned
-     * @param fieldDegrees   direction the turret pointed when the balls scored, field degrees
-     * @return the correction, or NaN when {@code fieldDegrees} is NaN (not measured)
-     */
-    public static double spotCorrectionDegrees(double x, double y, double headingDegrees,
-                                               double fieldDegrees) {
-        if (Double.isNaN(fieldDegrees)) {
-            return Double.NaN;
-        }
-        boolean top = y >= RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
-        double calculated = Math.toDegrees(
-                calculatedAngle(x, y, Math.toRadians(headingDegrees), top));
-        return AngleUnit.normalizeDegrees(fieldDegrees - headingDegrees - calculated);
-    }
-
     /** @return the blended correction (degrees) at a pose, 0 if that side has no tuned spot */
     public static double correctionDegrees(Pose pose, boolean top) {
         double weightedSum = 0.0;
