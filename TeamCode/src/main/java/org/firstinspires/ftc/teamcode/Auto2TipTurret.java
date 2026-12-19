@@ -127,7 +127,8 @@ public class Auto2TipTurret extends LinearOpMode {
     // point and 200 ms after the intake stops.
     public Command autoRoutine() {
         return sequential(
-                // Shoot from the start position, then start the intake.
+                // Wait at the start position, shoot from there, then start the intake.
+                waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_BEFORE_FIRST_SHOT_MS),
                 shootBalls(),
                 instant(() -> firstShotSettings = false),
                 runIntakeAndTransfer(),

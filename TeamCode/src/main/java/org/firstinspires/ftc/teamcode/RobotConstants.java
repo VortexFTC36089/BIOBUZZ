@@ -1173,15 +1173,19 @@ public final class RobotConstants {
         // @Sorter sets the order Panels lists these in (lowest first).
 
         // ---- Start pose ----
-        @Sorter(sort = 0) public static double START_X = 11;
-        @Sorter(sort = 1) public static double START_Y = 15;
-        @Sorter(sort = 2) public static double START_HEADING_DEG = 270;
+        @Sorter(sort = 0) public static double START_X = 56;
+        @Sorter(sort = 1) public static double START_Y = 8;
+        @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
         // ---- First shot only (at the start). Later shots use the measured table ----
         /** Flywheel speed for the first shot. */
         @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1685;
         /** Flywheel P value for the first shot. */
         @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.02321;
+
+        // ---- Wait at the start before the first shot ----
+        /** Wait at the start position before the first shot. */
+        @Sorter(sort = 7) public static double WAIT_BEFORE_FIRST_SHOT_MS = 500;
 
         // ---- Point 1: line from the start, the corner pick-up ----
         @Sorter(sort = 10) public static double POINT1_X = 11;
