@@ -27,9 +27,10 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
  *
  * <p>All points, waits and the first-shot RPM/P are in {@link RobotConstants.Auto2TipTurretConfig} (Panels).
  *
- * <p>Order: shoot at the start, intake while driving to the corner (11,7), shoot at (33,129),
- * flower ramp down and intake to (51.9,129), shoot there, drive to (15.4,50.9), ramp down
- * and intake along the wall and back to (15.5,49), then shoot at (8.6,129).
+ * <p>Order: shoot at the start, intake while driving to the corner (point 1), shoot at point 2,
+ * flower ramp down and intake to points 3 and 4, shoot at point 4, back to point 5, curve to
+ * point 6 (ramp down, intake), into the wall at point 7 and back to point 8, then shoot at
+ * point 9 with the ramp down.
  */
 @Autonomous(name = "2_TIP_TURRET_AUTO", group = "Autonomous",
         preselectTeleOp = RobotConstants.OpModeNames.TELEOP_AFTER_AUTO)
@@ -66,11 +67,12 @@ public class Auto2TipTurret extends LinearOpMode {
     private Pose point3Control1;
     private Pose point4;
     private Pose point5;
-    private Pose point5Control1;
     private Pose point6;
+    private Pose point6Control1;
     private Pose point7;
     private Pose point8;
-    private Pose point8Control1;
+    private Pose point9;
+    private Pose point9Control1;
 
     // The start pose last given to the follower, so an edit of it can be detected.
     private boolean startApplied = false;
@@ -82,30 +84,19 @@ public class Auto2TipTurret extends LinearOpMode {
     private void refreshPoints() {
         start = poseFactory.of(RobotConstants.Auto2TipTurretConfig.START_X, RobotConstants.Auto2TipTurretConfig.START_Y,
                 RobotConstants.Auto2TipTurretConfig.START_HEADING_DEG);
-        point1 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT1_X, RobotConstants.Auto2TipTurretConfig.POINT1_Y,
-                RobotConstants.Auto2TipTurretConfig.POINT1_HEADING_DEG);
-        point2 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT2_X, RobotConstants.Auto2TipTurretConfig.POINT2_Y,
-                RobotConstants.Auto2TipTurretConfig.POINT2_HEADING_DEG);
-        point2Control1 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT2_CONTROL1_X,
-                RobotConstants.Auto2TipTurretConfig.POINT2_CONTROL1_Y, 0);
-        point3 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT3_X, RobotConstants.Auto2TipTurretConfig.POINT3_Y,
-                RobotConstants.Auto2TipTurretConfig.POINT3_HEADING_DEG);
-        point3Control1 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT3_CONTROL1_X,
-                RobotConstants.Auto2TipTurretConfig.POINT3_CONTROL1_Y, 0);
-        point4 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT4_X, RobotConstants.Auto2TipTurretConfig.POINT4_Y,
-                RobotConstants.Auto2TipTurretConfig.POINT4_HEADING_DEG);
-        point5 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT5_X, RobotConstants.Auto2TipTurretConfig.POINT5_Y,
-                RobotConstants.Auto2TipTurretConfig.POINT5_HEADING_DEG);
-        point5Control1 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT5_CONTROL1_X,
-                RobotConstants.Auto2TipTurretConfig.POINT5_CONTROL1_Y, 0);
-        point6 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT6_X, RobotConstants.Auto2TipTurretConfig.POINT6_Y,
-                RobotConstants.Auto2TipTurretConfig.POINT6_HEADING_DEG);
-        point7 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT7_X, RobotConstants.Auto2TipTurretConfig.POINT7_Y,
-                RobotConstants.Auto2TipTurretConfig.POINT7_HEADING_DEG);
-        point8 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT8_X, RobotConstants.Auto2TipTurretConfig.POINT8_Y,
-                RobotConstants.Auto2TipTurretConfig.POINT8_HEADING_DEG);
-        point8Control1 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT8_CONTROL1_X,
-                RobotConstants.Auto2TipTurretConfig.POINT8_CONTROL1_Y, 0);
+        point1 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT1_X, RobotConstants.Auto2TipTurretConfig.POINT1_Y, RobotConstants.Auto2TipTurretConfig.POINT1_HEADING_DEG);
+        point2 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT2_X, RobotConstants.Auto2TipTurretConfig.POINT2_Y, RobotConstants.Auto2TipTurretConfig.POINT2_HEADING_DEG);
+        point2Control1 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT2_CONTROL1_X, RobotConstants.Auto2TipTurretConfig.POINT2_CONTROL1_Y, 0);
+        point3 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT3_X, RobotConstants.Auto2TipTurretConfig.POINT3_Y, RobotConstants.Auto2TipTurretConfig.POINT3_HEADING_DEG);
+        point3Control1 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT3_CONTROL1_X, RobotConstants.Auto2TipTurretConfig.POINT3_CONTROL1_Y, 0);
+        point4 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT4_X, RobotConstants.Auto2TipTurretConfig.POINT4_Y, RobotConstants.Auto2TipTurretConfig.POINT4_HEADING_DEG);
+        point5 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT5_X, RobotConstants.Auto2TipTurretConfig.POINT5_Y, RobotConstants.Auto2TipTurretConfig.POINT5_HEADING_DEG);
+        point6 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT6_X, RobotConstants.Auto2TipTurretConfig.POINT6_Y, RobotConstants.Auto2TipTurretConfig.POINT6_HEADING_DEG);
+        point6Control1 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT6_CONTROL1_X, RobotConstants.Auto2TipTurretConfig.POINT6_CONTROL1_Y, 0);
+        point7 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT7_X, RobotConstants.Auto2TipTurretConfig.POINT7_Y, RobotConstants.Auto2TipTurretConfig.POINT7_HEADING_DEG);
+        point8 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT8_X, RobotConstants.Auto2TipTurretConfig.POINT8_Y, RobotConstants.Auto2TipTurretConfig.POINT8_HEADING_DEG);
+        point9 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT9_X, RobotConstants.Auto2TipTurretConfig.POINT9_Y, RobotConstants.Auto2TipTurretConfig.POINT9_HEADING_DEG);
+        point9Control1 = poseFactory.of(RobotConstants.Auto2TipTurretConfig.POINT9_CONTROL1_X, RobotConstants.Auto2TipTurretConfig.POINT9_CONTROL1_Y, 0);
     }
 
     /**
@@ -132,8 +123,8 @@ public class Auto2TipTurret extends LinearOpMode {
     }
 
     // Autonomous routine. Ramp positions and waits follow TestAuto ("2_Tip_Auto"):
-    // ramp down (C) while collecting, up (A) before a shot, 750 ms after the intake starts,
-    // 1500 ms at the pick-up point and 200 ms after the intake stops.
+    // ramp down (C) while collecting, 750 ms after the intake starts, 1500 ms at the pick-up
+    // point and 200 ms after the intake stops.
     public Command autoRoutine() {
         return sequential(
                 // Shoot from the start position, then start the intake.
@@ -143,32 +134,34 @@ public class Auto2TipTurret extends LinearOpMode {
                 // Forward into the corner to pick those balls.
                 follow(follower, path1()),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),
-                // To (33,129) and shoot.
+                // To point 2 and shoot.
                 follow(follower, path2()),
                 stopIntakeAndTransfer(),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_STOP_MS),
                 shootBalls(),
-                // Next: ramp down, intake and transfer running, to (51.9,129) and shoot.
+                // Next: ramp down, intake and transfer running, to point 3, then point 4.
                 flowerPositionDown(),
                 runIntakeAndTransfer(),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),
                 follow(follower, path3()),
                 follow(follower, path4()),
+                waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),
                 stopIntakeAndTransfer(),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_STOP_MS),
+                follow(follower, path5()),
                 flowerPositionUp(),
                 shootBalls(),
-                // To (15.4,50.9); there the ramp goes down and the intake runs for the next point.
-                follow(follower, path5()),
+                follow(follower, path6()),
                 flowerPositionDown(),
                 runIntakeAndTransfer(),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),
-                follow(follower, path6()),
-                waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AT_WALL_MS),
-                // Back to (15.5,49).
+                // Into the wall (point 7), then back out to point 8.
                 follow(follower, path7()),
-                // To (8.6,129) with the ramp down and shoot.
+                waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AT_WALL_MS),
                 follow(follower, path8()),
+                flowerPositionUp(),
+                // To point 9 with the ramp down and shoot.
+                follow(follower, path9()),
                 stopIntakeAndTransfer(),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_STOP_MS),
                 flowerPositionDown(),
@@ -402,18 +395,22 @@ public class Auto2TipTurret extends LinearOpMode {
     }
 
     public Path path5() {
-        return Paths.curve(point4, point5Control1, point5).linear(point4, point5);
+        return Paths.line(point4, point5).linear(point4, point5);
     }
 
     public Path path6() {
-        return Paths.line(point5, point6).linear(point5, point6);
+        return Paths.curve(point5, point6Control1, point6).linear(point5, point6);
     }
 
     public Path path7() {
-        return Paths.line(point6, point7).reverseTangent();
+        return Paths.line(point6, point7).linear(point6, point7);
     }
 
     public Path path8() {
-        return Paths.curve(point7, point8Control1, point8).linear(point7, point8);
+        return Paths.line(point7, point8).linear(point7, point8);
+    }
+
+    public Path path9() {
+        return Paths.curve(point8, point9Control1, point9).linear(point8, point9);
     }
 }
