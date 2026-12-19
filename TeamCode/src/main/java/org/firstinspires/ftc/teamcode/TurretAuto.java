@@ -49,7 +49,7 @@ public class TurretAuto extends LinearOpMode {
     // are not final. Control points only use X and Y (a Bezier control point has no heading).
     private Pose start;
     private final Pose shootSpot = poseFactory.of(58, 15, 90);
-    private final Pose somth = poseFactory.of(54.5, 114.5, 90);
+    private final Pose somth = poseFactory.of(53.5, 114.5, 90);
     private final Pose somth1 = poseFactory.of(55,96, 0);
     private final Pose somth2 = poseFactory.of(47.5,124.89, 90);
     public static final Pose TOP_ANGLE_SHOOT = new Pose(29.5, 144.1, Math.toRadians(285));
@@ -68,6 +68,13 @@ public class TurretAuto extends LinearOpMode {
 
     private Pose point6;
     private Pose park;
+
+    /**
+     * True until the first shot is done; while true the flywheels use FIRST_SHOT_RPM and
+     * FIRST_SHOT_P from {@link RobotConstants.TurretAutoPoints}. Later shots use the shooter
+     * calculator with the shot efficiency.
+     */
+    private boolean firstShotSettings = true;
 
     /**
      * Shot efficiency set by {@link #setShotEfficiency(double)} for this autonomous only.
@@ -158,9 +165,12 @@ public class TurretAuto extends LinearOpMode {
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
+                // First shot: FIRST_SHOT_RPM and FIRST_SHOT_P (see setShooterTarget).
                 shootBalls(),
+                instant(() -> firstShotSettings = false),
                 runIntakeAndTransfer(),
-                setShotEfficiency(.95),
+                turretStraightAhead(),
+                setShotEfficiency(.90),
                 follow(follower, Paths.line(shootSpot, point1).linear(shootSpot, point1)),
                 follow(follower, Paths.line(point1, point2).constant(point2)
                         .with(Constants.foresightConfig.maxPathSpeed.at(Range.clip(
@@ -170,7 +180,7 @@ public class TurretAuto extends LinearOpMode {
                 follow(follower, Paths.curve(point2,point3Control1,point3Control2, point3).linear(point2, point3)),
                 shootBalls(),
                 follow(follower, Paths.curve(point3, point4Control1, point4Control2, point4).linear(point3, point4)),
-                flowerPositionC(),
+                flowerPositionD(),
                 runIntakeAndTransfer(),
                 waitMs(750),
                 follow(follower, Paths.line(point4, point5).linear(point4, point5)),
@@ -183,9 +193,10 @@ public class TurretAuto extends LinearOpMode {
                 follow(follower, Paths.curve(point4, point4Control2, point4Control1, point3).linear(point4, point3)),
                 shootBalls(),
                 runIntakeAndTransfer(),
-                flowerPositionC(),
+                turretTrackHive(),
+                flowerPositionD(),
                 follow(follower, Paths.line(point3, somth).linear(point3, somth)),
-                setShotEfficiency(1.35),
+                setShotEfficiency(1.5),
                 waitMs(100),
                 follow(follower, Paths.line(somth, point6).linear(somth, point6)),
                 stopIntakeAndTransfer(),
@@ -207,6 +218,11 @@ public class TurretAuto extends LinearOpMode {
     /** Moves the flower servo to position B. */
     public Command flowerPositionB() {
         return instant(() -> flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_B));
+    }
+
+    /** Moves the flower servo to position B. */
+    public Command flowerPositionD() {
+        return instant(() -> flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_D));
     }
 
     /**
@@ -358,6 +374,38 @@ public class TurretAuto extends LinearOpMode {
         return instant(() -> shotEfficiencyOverride = efficiency > 0.0 ? efficiency : Double.NaN);
     }
 
+    /**
+     * Stops tracking the hive and turns the turret to 0: straight ahead on the robot, the
+     * way it pointed when its zero was taken. It holds that until
+     * The shot is then aimed by the robot's heading alone.
+     */
+    public Command turretStraightAhead() {
+        return instant(() -> {
+            if (turret != null) {
+                turret.setHomeAngle(0.0);
+                turret.setMode(TurretSubsystem.TurretMode.HOME);
+            }
+        });
+    }
+
+    public Command turretShootAhead() {
+        return instant(() -> {
+            if (turret != null) {
+                turret.setHomeAngle(86.2);
+                turret.setMode(TurretSubsystem.TurretMode.HOME);
+            }
+        });
+    }
+
+    /** Makes the turret track the hive again after {@link #turretStraightAhead()}. */
+    public Command turretTrackHive() {
+        return instant(() -> {
+            if (turret != null) {
+                turret.setMode(TurretSubsystem.TurretMode.TRACKING);
+            }
+        });
+    }
+
     /** Goes back to the shot efficiency in {@link RobotConstants.Outtake#SHOT_EFFICIENCY}. */
     public Command resetShotEfficiency() {
         return instant(() -> shotEfficiencyOverride = Double.NaN);
@@ -371,10 +419,17 @@ public class TurretAuto extends LinearOpMode {
     }
 
     /**
-     * Keeps the flywheel target current with the robot's position. The calculator is
-     * used when enabled, with the measured table as a fallback for invalid shots.
+     * Keeps the flywheel target current with the robot's position. Until the first shot is
+     * done it is the fixed FIRST_SHOT_RPM and FIRST_SHOT_P from
+     * {@link RobotConstants.TurretAutoPoints}; after that the calculator is used, with the
+     * measured table as a fallback for invalid shots.
      */
     private void setShooterTarget(Pose pose) {
+        if (firstShotSettings) {
+            outtake.outtakeAt(RobotConstants.TurretAutoPoints.FIRST_SHOT_RPM,
+                    RobotConstants.TurretAutoPoints.FIRST_SHOT_P);
+            return;
+        }
         if (false || ShooterRPMTable.TUNING_MODE) {
             outtake.outtakeFrom(pose);
             return;
@@ -498,6 +553,11 @@ public class TurretAuto extends LinearOpMode {
             telemetry.addData("heading", follower.pose().heading());
             telemetry.addData("Outtake RPM (L/R)", "%.0f / %.0f (atSpeed=%b)",
                     outtake.getLeftRpm(), outtake.getRightRpm(), outtake.atSpeed());
+            if (firstShotSettings) {
+                telemetry.addData("Shooter", "FIRST SHOT values: %.0f RPM, P %.5f",
+                        RobotConstants.TurretAutoPoints.FIRST_SHOT_RPM,
+                        RobotConstants.TurretAutoPoints.FIRST_SHOT_P);
+            }
             telemetry.addData("Shot efficiency", "%.3f (%s)", shotEfficiency(),
                     Double.isNaN(shotEfficiencyOverride) ? "RobotConstants" : "set in this auto");
             telemetry.addData("Outtake target RPM", "%.0f", outtake.getTargetRpm());

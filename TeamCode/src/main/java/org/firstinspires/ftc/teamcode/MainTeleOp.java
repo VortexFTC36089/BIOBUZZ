@@ -644,7 +644,7 @@ public class MainTeleOp extends OpMode {
         if (backToggle.update(driverPad.share)) {
             stopAlign();
             drivingToPose = false;
-            follower.setPose(new Pose(1.5, 67.5, Math.toRadians(0.0)));
+            follower.setPose(new Pose(11, 60, Math.toRadians(0.0)));
             follower.manual(0.0, 0.0, 0.0);
             fieldCentricOffsetRad = 0.0;
         }

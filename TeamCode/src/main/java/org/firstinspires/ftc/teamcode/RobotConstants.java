@@ -505,7 +505,7 @@ public final class RobotConstants {
          * edit those three too.
          */
         // TODO(team): measure on the robot (0.08 is only a placeholder)
-        public static final double SERVO_DEADBAND_POWER = 0.08;
+        public static final double SERVO_DEADBAND_POWER = 0.085;
 
         /**
          * Smallest power used for a correction TOWARD the target while the turret is outside
@@ -708,7 +708,7 @@ public final class RobotConstants {
          * and the turret hunts left and right around the target, because one correction
          * carries it past the band.
          */
-        public static double ANGLE_TOLERANCE_DEGREES = 1.5;
+        public static double ANGLE_TOLERANCE_DEGREES = .75;
 
         /**
          * Degrees. Once aimed on a stationary target, the turret stays still until the error
@@ -716,7 +716,7 @@ public final class RobotConstants {
          * ONE correction kick: the degrees the turret moves in one loop at MIN_COMMAND_POWER,
          * plus about 1 degree.
          */
-        public static double ANGLE_EXIT_TOLERANCE_DEGREES = 3.5;
+        public static double ANGLE_EXIT_TOLERANCE_DEGREES = 1.5;
     }
 
     /**
@@ -904,11 +904,12 @@ public final class RobotConstants {
          * Second pose.
          */
         // TODO(team): measure this on the robot
-        public static double POSITION_B = .47;
+        public static double POSITION_B = .5;
 
         /** Third pose. {@link TestAuto} moves here before it collects. */
         // TODO(team): measure this on the robot
-        public static double POSITION_C = .47;
+        public static double POSITION_C = .5;
+        public static double POSITION_D = .5;
 
         /**
          * The flower twitch moves between this and {@link #POSITION_B}
@@ -1090,6 +1091,12 @@ public final class RobotConstants {
         @Sorter(sort = 1) public static double START_Y = 8;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
+        // ---- First shot only. Later shots use the shooter calculator ----
+        /** Flywheel speed for the first shot. */
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1640;
+        /** Flywheel P value for the first shot. */
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.025;
+
         // ---- Point 1: straight line from start ----
         @Sorter(sort = 10) public static double POINT1_X = 11;
         @Sorter(sort = 11) public static double POINT1_Y = 25;
@@ -1110,7 +1117,7 @@ public final class RobotConstants {
         @Sorter(sort = 25) public static double POINT2_SPEED = 0.5;
 
         // ---- Point 3: curve from point 2 (a shot is taken here) ----
-        @Sorter(sort = 30) public static double POINT3_X = 54.5;
+        @Sorter(sort = 30) public static double POINT3_X = 59;
         @Sorter(sort = 31) public static double POINT3_Y = 126;
         @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
         /** First Bezier control point of the point 2 -> point 3 curve. */
