@@ -31,7 +31,7 @@ public final class ShooterSettings {
     public static final double D_X = 83, D_Y = 12, D_HEADING = 90, D_RPM = 1625, D_P = 0.0245, D_TURRET = 118;
     public static final double E_X = 128, E_Y = 15, E_HEADING = 90, E_RPM = 1775, E_P = 0.0245, E_TURRET = 149;
     // Spares for new spots.
-    public static final double F_X = 0, F_Y = 0, F_HEADING = 0, F_RPM = 0, F_P = 0, F_TURRET = NOT_MEASURED;
+    public static final double F_X = 56, F_Y = 8, F_HEADING = 90, F_RPM = 1644, F_P = .021, F_TURRET = 86.2;
     public static final double G_X = 0, G_Y = 0, G_HEADING = 0, G_RPM = 0, G_P = 0, G_TURRET = NOT_MEASURED;
     public static final double H_X = 0, H_Y = 0, H_HEADING = 0, H_RPM = 0, H_P = 0, H_TURRET = NOT_MEASURED;
 

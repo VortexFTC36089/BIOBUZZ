@@ -929,7 +929,7 @@ public final class RobotConstants {
     public static final class Auto {
         /** Longest time to wait for the flywheels to reach speed before shooting anyway. */
         // TODO(team): tune on the robot
-        public static final double SPIN_UP_TIMEOUT_MS = 2000.0;
+        public static final double SPIN_UP_TIMEOUT_MS = 3000.0;
 
         /** Time given to the gate servo to finish opening before balls are fed. */
         // TODO(team): tune on the robot
@@ -1110,9 +1110,9 @@ public final class RobotConstants {
         @Sorter(sort = 25) public static double POINT2_SPEED = 0.5;
 
         // ---- Point 3: curve from point 2 (a shot is taken here) ----
-        @Sorter(sort = 30) public static double POINT3_X = 45;
+        @Sorter(sort = 30) public static double POINT3_X = 54.5;
         @Sorter(sort = 31) public static double POINT3_Y = 126;
-        @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
+        @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 90;
         /** First Bezier control point of the point 2 -> point 3 curve. */
         @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 30;
         @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 110;
@@ -1137,8 +1137,8 @@ public final class RobotConstants {
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 
         // ---- Point 6: straight line from point 3 ----
-        @Sorter(sort = 60) public static double POINT6_X = 47.5;
-        @Sorter(sort = 61) public static double POINT6_Y = 119.89;
+        @Sorter(sort = 60) public static double POINT6_X = 45.5;
+        @Sorter(sort = 61) public static double POINT6_Y = 122.5;
         @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 90;
 
 
@@ -1196,7 +1196,7 @@ public final class RobotConstants {
 
         // ---- Point 2: line from point 1, the corner pick-up ----
         @Sorter(sort = 20) public static double POINT2_X = 11;
-        @Sorter(sort = 21) public static double POINT2_Y = 12;
+        @Sorter(sort = 21) public static double POINT2_Y = 11;
         @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 270;
 
         // ---- Point 3: curve from point 2 (shoot here) ----
@@ -1215,7 +1215,7 @@ public final class RobotConstants {
 
         // ---- Point 5: line from point 4 (shoot here) ----
         @Sorter(sort = 50) public static double POINT5_X = 52;
-        @Sorter(sort = 51) public static double POINT5_Y = 125;
+        @Sorter(sort = 51) public static double POINT5_Y = 127;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 90;
 
         // ---- Point 6: line back from point 5 ----
@@ -1251,7 +1251,7 @@ public final class RobotConstants {
         /** Wait after the intake and transfer start, before driving on. */
         @Sorter(sort = 110) public static double WAIT_AFTER_INTAKE_START_MS = 750;
         /** Wait after the intake and transfer stop, before a shot. */
-        @Sorter(sort = 111) public static double WAIT_AFTER_INTAKE_STOP_MS = 200;
+        @Sorter(sort = 111) public static double WAIT_AFTER_INTAKE_STOP_MS = 500;
         /** Wait at point 8 (the wall) so the balls are taken in. */
         @Sorter(sort = 112) public static double WAIT_AT_WALL_MS = 1500;
     }

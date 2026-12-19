@@ -155,9 +155,9 @@ public class Auto2TipTurret extends LinearOpMode {
                 stopIntakeAndTransfer(),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_STOP_MS),
                 // Back to point 6 and shoot with the ramp up.
-                follow(follower, path6()),
                 flowerPositionUp(),
                 shootBalls(),
+                follow(follower, path6()),
                 // Curve to point 7; there the ramp goes down and the intake runs.
                 follow(follower, path7()),
                 flowerPositionDown(),

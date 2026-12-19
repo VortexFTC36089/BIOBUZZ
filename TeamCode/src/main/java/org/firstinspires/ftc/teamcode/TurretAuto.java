@@ -48,8 +48,8 @@ public class TurretAuto extends LinearOpMode {
     // are rebuilt by refreshPoints() while waiting for Play and when Play is pressed, so they
     // are not final. Control points only use X and Y (a Bezier control point has no heading).
     private Pose start;
-    private final Pose shootSpot = poseFactory.of(56, 14, 90);
-    private final Pose somth = poseFactory.of(23.5, 57, 180);
+    private final Pose shootSpot = poseFactory.of(58, 15, 90);
+    private final Pose somth = poseFactory.of(54.5, 118.5, 90);
     private final Pose somth1 = poseFactory.of(55,96, 0);
     private final Pose somth2 = poseFactory.of(47.5,124.89, 90);
     public static final Pose TOP_ANGLE_SHOOT = new Pose(29.5, 144.1, Math.toRadians(285));
@@ -68,6 +68,12 @@ public class TurretAuto extends LinearOpMode {
 
     private Pose point6;
     private Pose park;
+
+    /**
+     * Shot efficiency set by {@link #setShotEfficiency(double)} for this autonomous only.
+     * {@code NaN} means "not set": {@link RobotConstants.Outtake#SHOT_EFFICIENCY} is used.
+     */
+    private double shotEfficiencyOverride = Double.NaN;
 
     // The start pose last given to the follower, so an edit of it can be detected.
     private boolean startApplied = false;
@@ -152,7 +158,6 @@ public class TurretAuto extends LinearOpMode {
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
-                follow(follower, Paths.line(start, shootSpot).linear(start, shootSpot)),
                 shootBalls(),
                 runIntakeAndTransfer(),
                 follow(follower, Paths.line(shootSpot, point1).linear(shootSpot, point1)),
@@ -161,7 +166,8 @@ public class TurretAuto extends LinearOpMode {
                                 RobotConstants.TurretAutoPoints.POINT2_SPEED, 0.1, 1.0)))),
                 waitMs(750),
                 stopIntakeAndTransfer(),
-                follow(follower, Paths.line(point2, point3).linear(point2, point3)),
+                setShotEfficiency(1.35),
+                follow(follower, Paths.curve(point2,point3Control1,point3Control2, point3).linear(point2, point3)),
                 shootBalls(),
                 follow(follower, Paths.curve(point3, point4Control1, point4Control2, point4).linear(point3, point4)),
                 flowerPositionC(),
@@ -174,9 +180,15 @@ public class TurretAuto extends LinearOpMode {
                 waitMs(200),
                 flowerPositionA(),
                 // Same curve driven backwards, so the control points are in reverse order.
-                follow(follower, Paths.curve(point4, point4Control2, point4Control1, point3).linear(point4, point3)),
+                follow(follower, Paths.curve(point4, point4Control2, point4Control1, somth).linear(point4, somth)),
+                flowerPositionC(),
                 shootBalls(),
-                follow(follower, Paths.line(point3, park).linear(point3, park))
+                runIntakeAndTransfer(),
+                follow(follower, Paths.line(point3, point6).linear(point5, point6)),
+                stopIntakeAndTransfer(),
+                waitMs(200),
+                shootBalls(),
+                follow(follower, Paths.line(point6, park).linear(point6, park))
         );
     }
 
@@ -289,10 +301,22 @@ public class TurretAuto extends LinearOpMode {
 
     public Command shootBalls() {
         return sequential(
-                instant(() -> setShooterTarget(follower.pose())),
+                instant(() -> {
+                    // The turret may be held at its start angle; from the first shot it tracks the hive.
+                    if (turret != null) {
+                        turret.releaseStartAngle();
+                    }
+                    setShooterTarget(follower.pose());
+                }),
                 race(
                         waitUntil(() -> outtake.atSpeed()),
                         waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
+                ),
+                // Do not fire while the turret is still swinging to the hive.
+                race(
+                        waitUntil(() -> turret == null
+                                || turret.isAimedAtTarget() || turret.hasEncoderFault()),
+                        waitMs(RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS)
                 ),
                 instant(() -> outtake.setGateOpen(true)),
                 waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
@@ -309,11 +333,46 @@ public class TurretAuto extends LinearOpMode {
     }
 
     /**
+     * Changes the shot efficiency used by the shooter calculator from this step of the
+     * autonomous on. Put it in {@link #autoRoutine()} before the shot it is for, e.g.
+     * <pre>
+     *     setShotEfficiency(0.92),
+     *     shootBalls(),
+     * </pre>
+     * It stays in use for every later shot until it is changed again or
+     * {@link #resetShotEfficiency()} runs. Only this autonomous is affected: the value in
+     * {@link RobotConstants.Outtake#SHOT_EFFICIENCY} is not changed.
+     *
+     * <p>A LOWER efficiency gives a HIGHER flywheel RPM (RPM = calculated RPM / efficiency):
+     * lower it if the shot falls short, raise it if the shot goes long. The flywheels take
+     * the new speed on the next loop, and {@link #shootBalls()} waits for them to reach it.
+     *
+     * @param efficiency fraction of the wheel speed that reaches the POLLEN, above 0
+     *                   (1.0 = all of it). 0, a negative value or NaN goes back to the
+     *                   value in RobotConstants.
+     */
+    public Command setShotEfficiency(double efficiency) {
+        return instant(() -> shotEfficiencyOverride = efficiency > 0.0 ? efficiency : Double.NaN);
+    }
+
+    /** Goes back to the shot efficiency in {@link RobotConstants.Outtake#SHOT_EFFICIENCY}. */
+    public Command resetShotEfficiency() {
+        return instant(() -> shotEfficiencyOverride = Double.NaN);
+    }
+
+    /** @return the shot efficiency in use right now: the one set in this auto, else the RobotConstants one */
+    private double shotEfficiency() {
+        return Double.isNaN(shotEfficiencyOverride)
+                ? RobotConstants.Outtake.SHOT_EFFICIENCY
+                : shotEfficiencyOverride;
+    }
+
+    /**
      * Keeps the flywheel target current with the robot's position. The calculator is
      * used when enabled, with the measured table as a fallback for invalid shots.
      */
     private void setShooterTarget(Pose pose) {
-        if (!RobotConstants.Outtake.USE_SHOOTER_CALCULATOR || ShooterRPMTable.TUNING_MODE) {
+        if (false || ShooterRPMTable.TUNING_MODE) {
             outtake.outtakeFrom(pose);
             return;
         }
@@ -325,7 +384,7 @@ public class TurretAuto extends LinearOpMode {
                 pose.y(),
                 isRedAlliance,
                 RobotConstants.Outtake.FLYWHEEL_DIAMETER_INCHES,
-                RobotConstants.Outtake.SHOT_EFFICIENCY);
+                shotEfficiency());
         if (!(rpm > 0.0) || Double.isInfinite(rpm) || Double.isNaN(rpm)) {
             rpm = ShooterRPMTable.rpmFor(pose);
         } else {
@@ -436,6 +495,9 @@ public class TurretAuto extends LinearOpMode {
             telemetry.addData("heading", follower.pose().heading());
             telemetry.addData("Outtake RPM (L/R)", "%.0f / %.0f (atSpeed=%b)",
                     outtake.getLeftRpm(), outtake.getRightRpm(), outtake.atSpeed());
+            telemetry.addData("Shot efficiency", "%.3f (%s)", shotEfficiency(),
+                    Double.isNaN(shotEfficiencyOverride) ? "RobotConstants" : "set in this auto");
+            telemetry.addData("Outtake target RPM", "%.0f", outtake.getTargetRpm());
             telemetry.addData("Outtake Gate", outtake.isGateOpen() ? "OPEN" : "CLOSED");
             // The last position sent to the servo, not a measurement of where it is.
             telemetry.addData("Flower servo command", "%.2f", flowerServo.getPosition());
