@@ -204,6 +204,83 @@ public final class RobotConstants {
     }
 
     /**
+     * Hardware map names and flywheel RPM settings for the dual-motor outtake
+     * mechanism.
+     *
+     * <p>Both outtake motors use custom voltage feedforward and proportional
+     * velocity feedback to hold a target RPM.
+     */
+    @Configurable
+    public static final class Outtake {
+        public static final String LEFT_MOTOR = "outtake_left";
+        public static final String RIGHT_MOTOR = "outtake_right";
+
+        /**
+         * Encoder ticks per flywheel revolution. 28 is the current assumption
+         * for a bare goBILDA motor with no external reduction; verify it against
+         * the exact motor's encoder specification before relying on RPM values.
+         */
+        // TODO(team): verify the SDK encoder ticks per revolution for the exact motor
+        public static double TICKS_PER_REV = 28.0;
+
+        /**
+         * Fixed flywheel RPM used whenever the outtake is spun up.
+         */
+        // TODO(team): tune so pieces score cleanly
+        public static double TARGET_RPM = ShooterSettings.BACKUP_RPM;
+        /** Alternate target used by the outtake tuning OpMode; tune for the second shot mode. */
+        public static double SECONDARY_TARGET_RPM = ShooterSettings.SECOND_TUNING_RPM;
+        /**
+         * How close actual RPM must be to target to count as at speed.
+         */
+        // Some spots only score within a few dozen RPM. Do not go below about 45: the hub
+        // measures a 28-tick motor in steps of about 43 RPM.
+        public static double RPM_TOLERANCE = ShooterSettings.RPM_TOLERANCE;
+
+        /**
+         * True makes Main TeleOp take the flywheel RPM from {@link ShooterCalculator}
+         * (projectile physics) instead of the measured {@link ShooterRPMTable}.
+         * The Kp is then fixed at {@link #SHOOTER_CALCULATOR_KP}. Shot spots do not change the flywheels while
+         * this is true (the drive-to-pose buttons still drive there);
+         * {@code ShooterRPMTable.TUNING_MODE} still overrides everything.
+         */
+        // Off until the calculator is checked against measured shots, so TeleOp and
+        // autonomous both use ShooterRPMTable.
+        public static boolean USE_SHOOTER_CALCULATOR = false;
+        /**
+         * Kp (volts per RPM of error, both wheels) used at every distance while the
+         * calculator sets the RPM. 0 uses the Kp values in {@link OuttakeControllerConfig}.
+         */
+        public static double SHOOTER_CALCULATOR_KP = 0.0245;
+        /** Flywheel diameter in inches, used by {@link ShooterCalculator}. */
+        public static double FLYWHEEL_DIAMETER_INCHES = 2.834645669;
+        /**
+         * Fraction of the calculated wheel speed that actually reaches the POLLEN, used by
+         * {@link ShooterCalculator}. Lower it if shots fall short, raise it if they go long.
+         */
+        // TODO(team): placeholder; tune on the robot
+        public static double SHOT_EFFICIENCY = 1.0;
+
+        /**
+         * Gate servo that holds game pieces back from the flywheels. It is
+         * opened manually (Gamepad 2 L2 in TeleOp) and is closed
+         * otherwise.
+         */
+        public static final String GATE_SERVO = "outtake_gate";
+        // TODO(team): set both gate positions on the robot (0.0 to 1.0)
+        public static double GATE_CLOSED_POSITION = .6;
+        public static double GATE_OPEN_POSITION = .72;
+
+        /**
+         * Where shots start, measured from the robot center (robot-frame inches, +X forward,
+         * +Y left). {@link ShooterRPMTable} moves the robot pose by this before measuring the
+         * distance to the hive. Same values the turret pivot offset had.
+         */
+        public static double SHOT_ORIGIN_OFFSET_X_INCHES = -4.37;
+        public static double SHOT_ORIGIN_OFFSET_Y_INCHES = 0.0;
+    }
+
+    /**
      * Gamepad 1 Triangle in Main TeleOp: the chassis turns to face the hive (see
      * {@link ChassisAligner}). It points the robot's center at the hive, using the hive
      * coordinates and side switch below.
