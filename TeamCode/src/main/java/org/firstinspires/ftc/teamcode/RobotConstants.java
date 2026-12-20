@@ -1076,13 +1076,13 @@ public final class RobotConstants {
 
         // ---- First shot only. Later shots use the shooter calculator ----
         /** Flywheel speed for the first shot. */
-        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1634;
         /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.032;
 
-        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1600;
+        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1590;
         /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.025;
+        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.032;
 
         // ---- Point 1: straight line from start ----
         @Sorter(sort = 10) public static double POINT1_X = 11;
