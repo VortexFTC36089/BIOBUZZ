@@ -32,15 +32,22 @@ public final class ShooterCalculator {
     /** Field side length (inches). Origin (0, 0) is the bottom-left corner. */
     public static final double FIELD_SIZE_IN = 144.0;
 
-    /** Red HIVE center, field X (inches). */
-    public static final double RED_HIVE_X_IN = 72.0;
-    /** Red HIVE center, field Y (inches). */
-    public static final double RED_HIVE_Y_IN = 59.25;
+    // The HIVE aim points are the turret's, so the flywheels and the turret always aim at
+    // the same spot. The Red HIVE (robot on the lower half of the field) is the Audience CELL
+    // and the Blue HIVE (upper half) is the Scoring CELL; both are set in TurretSubsystem
+    // and are live-tunable from Panels there.
 
-    /** Blue HIVE center, field X (inches). */
-    public static final double BLUE_HIVE_X_IN = 72.0;
-    /** Blue HIVE center, field Y (inches). */
-    public static final double BLUE_HIVE_Y_IN = 84.75;
+    /** @return HIVE aim point X for either alliance (inches), from {@link TurretSubsystem} */
+    public static double getTargetX(boolean isRedAlliance) {
+        return TurretSubsystem.TARGET_X_INCHES;
+    }
+
+    /** @return HIVE aim point Y (inches), from {@link TurretSubsystem}'s CELL for that side */
+    public static double getTargetY(boolean isRedAlliance) {
+        return isRedAlliance
+                ? TurretSubsystem.AUDIENCE_CELL_Y_INCHES
+                : TurretSubsystem.SCORING_CELL_Y_INCHES;
+    }
 
     /** Height of the HIVE target center above the floor (inches). Same for both alliances. */
     public static final double HIVE_TARGET_HEIGHT_IN = 59.55;
@@ -100,8 +107,8 @@ public final class ShooterCalculator {
      * @return distance in inches
      */
     public static double getDistanceToHive(double robotX, double robotY, boolean isRedAlliance) {
-        double targetX = isRedAlliance ? RED_HIVE_X_IN : BLUE_HIVE_X_IN;
-        double targetY = isRedAlliance ? RED_HIVE_Y_IN : BLUE_HIVE_Y_IN;
+        double targetX = getTargetX(isRedAlliance);
+        double targetY = getTargetY(isRedAlliance);
         return Math.hypot(robotX - targetX, robotY - targetY);
     }
 
