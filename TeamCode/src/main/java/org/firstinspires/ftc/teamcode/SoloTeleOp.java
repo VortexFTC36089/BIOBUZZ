@@ -49,6 +49,7 @@ public class SoloTeleOp extends MainTeleOp {
                 + (flowerServo ? "  |  Cross = servo A/B  |  R2 hold = twitch flower" : ""));
         telemetry.addLine("  Circle hold = reverse transfer  |  Dpad Up = zero the turret (must point straight ahead)");
         telemetry.addLine("Turret tracks the Red HIVE from Play on (audience/scoring cell picked from the robot's Y)");
+        telemetry.addLine("Shooter flywheels run from Play on at the RPM ShooterCalculator gives for the distance to the hive");
         telemetry.addLine("Check now: press the touchpad down. The next line must change to HELD."
                 + " If it does not, pick another button in SoloGamepad.shiftHeld().");
     }

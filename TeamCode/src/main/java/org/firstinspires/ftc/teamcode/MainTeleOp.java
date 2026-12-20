@@ -48,9 +48,24 @@ public class MainTeleOp extends OpMode {
      */
     private static final boolean TURRET_ENABLED = true;
 
+    /**
+     * Set to {@code false} to run TeleOp without the shooter flywheels. While {@code false}
+     * the two outtake motors and the gate servo are never touched (no hardware lookup, no
+     * power), so TeleOp runs fine without them configured.
+     */
+    private static final boolean SHOOTER_ENABLED = true;
+
     private Follower follower;
     private IntakeSubsystem intake;
     private TurretSubsystem turret;
+    private OuttakeSubsystem outtake;
+
+    /** Last {@link ShooterCalculator} result, for telemetry. */
+    private double calculatorDistanceInches;
+    private double calculatorRpm;
+    private boolean calculatorTargetIsRed;
+    /** True when the calculator had no valid shot and the table RPM was used instead. */
+    private boolean calculatorFellBack;
     private Servo servo;
 
     /**
@@ -134,6 +149,10 @@ public class MainTeleOp extends OpMode {
         // Zeroed here, so it must point straight ahead now. Skipped entirely while
         // TURRET_ENABLED is false.
         turret = TURRET_ENABLED ? new TurretSubsystem(hardwareMap) : null;
+
+        // Flywheels: their RPM comes from ShooterCalculator every loop. The gate stays
+        // closed (the constructor closes it); nothing in this OpMode opens it.
+        outtake = SHOOTER_ENABLED ? new OuttakeSubsystem(hardwareMap) : null;
 
         drivingToPose = false;
         aligning = false;
@@ -233,6 +252,7 @@ public class MainTeleOp extends OpMode {
         telemetry.addLine("G2: Square hold = transfer  |  Circle hold = reverse transfer");
         telemetry.addLine("Turret tracks the Red HIVE from Play on (audience/scoring cell picked from the robot's Y)");
         telemetry.addLine("G2: Dpad Up = zero the turret here (it must point straight ahead)");
+        telemetry.addLine("Shooter flywheels run from Play on at the RPM ShooterCalculator gives for the distance to the hive");
     }
 
     /**
@@ -390,6 +410,12 @@ public class MainTeleOp extends OpMode {
         // ---- Hardware write ----
         Scheduler.execute();
         intake.update();
+        if (outtake != null) {
+            // Flywheels follow the distance to the hive from ShooterCalculator.
+            outtake.outtakeAt(calculatorRpmFor(follower.pose()),
+                    RobotConstants.Outtake.SHOOTER_CALCULATOR_KP);
+            outtake.update();
+        }
         follower.update();
         // Aim with the freshest pose, every loop.
         if (turret != null) {
@@ -414,10 +440,35 @@ public class MainTeleOp extends OpMode {
         if (turret != null) {
             turret.stop();
         }
+        if (outtake != null) {
+            outtake.stop();
+            outtake.update();
+        }
         if (follower != null) {
             follower.manual(0.0, 0.0, 0.0);
             follower.update();
         }
+    }
+
+    /**
+     * Flywheel RPM from {@link ShooterCalculator} for the hive on the robot's half of the
+     * field (Y below the switch line is the Red hive, the same split the turret uses),
+     * kept inside the table's MIN_RPM to MAX_RPM. Where the calculator has no valid shot
+     * (too close to the hive, or bad constants) the {@link ShooterRPMTable} RPM is used, so
+     * the flywheels never drop to zero mid-match.
+     */
+    private double calculatorRpmFor(Pose pose) {
+        calculatorTargetIsRed = pose.y() < RobotConstants.ChassisAlign.SIDE_SWITCH_Y_INCHES;
+        calculatorDistanceInches =
+                ShooterCalculator.getDistanceToHive(pose.x(), pose.y(), calculatorTargetIsRed);
+        calculatorRpm = ShooterCalculator.calculateRPM(pose.x(), pose.y(), calculatorTargetIsRed,
+                RobotConstants.Outtake.FLYWHEEL_DIAMETER_INCHES,
+                RobotConstants.Outtake.SHOT_EFFICIENCY);
+        calculatorFellBack = !(calculatorRpm > 0.0) || Double.isInfinite(calculatorRpm);
+        if (calculatorFellBack) {
+            return ShooterRPMTable.rpmFor(pose);
+        }
+        return Math.max(ShooterRPMTable.MIN_RPM, Math.min(ShooterRPMTable.MAX_RPM, calculatorRpm));
     }
 
     /**
@@ -548,6 +599,24 @@ public class MainTeleOp extends OpMode {
                     turret.getCurrentAngleDeg(), turret.getRelativeAngleDeg(), turret.getPower());
         } else {
             telemetry.addData("Turret", "DISABLED (TURRET_ENABLED = false)");
+        }
+        if (outtake != null) {
+            telemetry.addData("Hive distance (in)", "%.1f to %s hive (no shot inside %.1f)",
+                    calculatorDistanceInches, calculatorTargetIsRed ? "RED" : "BLUE",
+                    ShooterCalculator.MIN_SHOT_DISTANCE_IN);
+            telemetry.addData("Shooter RPM", "target %.0f (%s)", outtake.getTargetRpm(),
+                    calculatorFellBack ? "TABLE, calculator has no shot here"
+                            : calculatorRpm != outtake.getTargetRpm()
+                            ? String.format(java.util.Locale.US,
+                                    "calculator wants %.0f, limited", calculatorRpm)
+                            : "from calculator");
+            telemetry.addData("Shooter RPM (L/R)", "%.0f / %.0f, atSpeed=%b",
+                    outtake.getLeftRpm(), outtake.getRightRpm(), outtake.atSpeed());
+            if (!outtake.getControllerFault().isEmpty()) {
+                telemetry.addData("Shooter controller fault", outtake.getControllerFault());
+            }
+        } else {
+            telemetry.addData("Shooter", "DISABLED (SHOOTER_ENABLED = false)");
         }
         if (aligning) {
             telemetry.addData("Chassis align", "%s hive, error %.1f deg%s",
