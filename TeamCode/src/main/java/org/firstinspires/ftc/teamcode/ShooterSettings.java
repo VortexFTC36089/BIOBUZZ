@@ -25,13 +25,13 @@ public final class ShooterSettings {
     // NOT_MEASURED means no turret correction from this spot.
     // ------------------------------------------------------------------------------------------
     public static final double NOT_MEASURED = Double.NaN;
-    public static final double A_X = 58, A_Y = 15, A_HEADING = 90, A_RPM = 1645, A_P = 0.0245, A_TURRET = 90;
-    public static final double B_X = 34, B_Y = 14, B_HEADING = 90, B_RPM = 1640, B_P = 0.0245, B_TURRET = 65.2;
-    public static final double C_X = 15, C_Y = 12, C_HEADING = 90, C_RPM = 1665, C_P = 0.0265, C_TURRET = 44.5;
-    public static final double D_X = 83, D_Y = 12, D_HEADING = 90, D_RPM = 1625, D_P = 0.0245, D_TURRET = 118;
-    public static final double E_X = 128, E_Y = 15, E_HEADING = 90, E_RPM = 1775, E_P = 0.0245, E_TURRET = 149;
+    public static final double A_X = 58, A_Y = 15, A_HEADING = 90, A_RPM = 1635, A_P = 0.032, A_TURRET = 90;
+    public static final double B_X = 34, B_Y = 14, B_HEADING = 90, B_RPM = 1630, B_P = 0.032, B_TURRET = 65.2;
+    public static final double C_X = 15, C_Y = 12, C_HEADING = 90, C_RPM = 1655, C_P = 0.032, C_TURRET = 44.5;
+    public static final double D_X = 83, D_Y = 12, D_HEADING = 90, D_RPM = 1615, D_P = 0.032, D_TURRET = 118;
+    public static final double E_X = 128, E_Y = 15, E_HEADING = 90, E_RPM = 1765, E_P = 0.032, E_TURRET = 149;
     // Spares for new spots.
-    public static final double F_X = 56, F_Y = 8, F_HEADING = 90, F_RPM = 1644, F_P = .021, F_TURRET = 86.2;
+    public static final double F_X = 56, F_Y = 8, F_HEADING = 90, F_RPM = 1634, F_P = .021, F_TURRET = 86.2;
     public static final double G_X = 0, G_Y = 0, G_HEADING = 0, G_RPM = 0, G_P = 0, G_TURRET = NOT_MEASURED;
     public static final double H_X = 0, H_Y = 0, H_HEADING = 0, H_RPM = 0, H_P = 0, H_TURRET = NOT_MEASURED;
 

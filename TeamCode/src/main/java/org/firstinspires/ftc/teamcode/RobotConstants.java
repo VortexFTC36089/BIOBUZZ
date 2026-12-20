@@ -163,7 +163,7 @@ public final class RobotConstants {
          * Target velocity in RPM for the transfer motor when using encoder velocity control.
          */
         // TODO(team): tune transfer target RPM on the robot
-        public static double TRANSFER_TARGET_RPM = 1420;
+        public static double TRANSFER_TARGET_RPM = 1845;
 
         /**
          * Velocity PIDF coefficients applied to the transfer motor in
