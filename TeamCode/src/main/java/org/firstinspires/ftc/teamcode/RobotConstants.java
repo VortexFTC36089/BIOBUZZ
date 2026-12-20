@@ -334,6 +334,43 @@ public final class RobotConstants {
     }
 
     /**
+     * Optional flywheel RPM and Kp (P value, volts per RPM of error, both wheels) for each
+     * shooting spot Main TeleOp drives to. An RPM of 0 uses {@link ShooterRPMTable}, like
+     * everywhere else. A positive RPM replaces the table after that spot's button, until the robot is farther than
+     * {@link #RELEASE_DISTANCE_INCHES} from that spot and no longer driving to it.
+     * {@code ShooterRPMTable.TUNING_MODE} overrides them.
+     *
+     * <p>A Kp of 0 uses the Kp values in {@link OuttakeControllerConfig}.
+     *
+     * <p>Tunable from Panels (RobotConstants > ShotSpots). Panels edits are NOT saved
+     * to this file and are lost when the Robot Controller app restarts: when a value is
+     * right, copy it here.
+     */
+    @Configurable
+    public static final class ShotSpots {
+        // All 0: the measured ShooterRPMTable is used. Set a value only to override it.
+
+        /** Gamepad 1 Dpad Right: {@link Field#BOTTOM_ANGLE_SHOOT}. */
+        public static double BOTTOM_ANGLE_SHOOT_RPM = ShooterSettings.DPAD_RIGHT_RPM;
+        public static double BOTTOM_ANGLE_SHOOT_KP = ShooterSettings.DPAD_RIGHT_P;
+
+        /** Gamepad 1 Dpad Left: {@link Field#TOP_ANGLE_SHOOT}. */
+        public static double TOP_ANGLE_SHOOT_RPM = ShooterSettings.DPAD_LEFT_RPM;
+        public static double TOP_ANGLE_SHOOT_KP = ShooterSettings.DPAD_LEFT_P;
+
+        /** Gamepad 1 Square: {@link Field#BOTTOM_SHOOT}. */
+        public static double BOTTOM_SHOOT_RPM = ShooterSettings.SQUARE_RPM;
+        public static double BOTTOM_SHOOT_KP = ShooterSettings.SQUARE_P;
+
+        /** Gamepad 1 Circle: {@link Field#OPPOSE_POSE}. */
+        public static double OPPOSE_POSE_RPM = ShooterSettings.CIRCLE_RPM;
+        public static double OPPOSE_POSE_KP = ShooterSettings.CIRCLE_P;
+
+        /** How far (inches) from the spot the robot can be and still use its RPM and Kp. */
+        public static double RELEASE_DISTANCE_INCHES = 5.0;
+    }
+
+    /**
      * Two-position flower ramp servo.
      *
      * <p>Servo positions are unitless in {@code [0.0, 1.0]}. 0.0 and 1.0
@@ -376,6 +413,23 @@ public final class RobotConstants {
         /** Time the twitch holds each of the two poses before switching, milliseconds. */
         // TODO(team): tune on the robot
         public static double TWITCH_INTERVAL_MS = 500;
+    }
+
+    /**
+     * Timings for the "shoot balls" command in {@code SecondAuto} and {@code MainTeleOp}.
+     */
+    public static final class Auto {
+        /** Longest time to wait for the flywheels to reach speed before shooting anyway. */
+        // TODO(team): tune on the robot
+        public static final double SPIN_UP_TIMEOUT_MS = 3000.0;
+
+        /** Time given to the gate servo to finish opening before balls are fed. */
+        // TODO(team): tune on the robot
+        public static final double GATE_OPEN_WAIT_MS = 800.0;
+
+        /** How long the intake and transfer run to feed every ball into the flywheels. */
+        // TODO(team): tune on the robot (long enough for all balls to leave)
+        public static final double FEED_TIME_MS = 1000.0;
     }
 
     /**

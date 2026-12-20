@@ -39,17 +39,17 @@ public class SoloTeleOp extends MainTeleOp {
         telemetry.addLine("LX/LY drive, RX turn (robot-centric)  |  Share = reset pose");
         telemetry.addLine("Dpad Up/Down = speed +/-  |  R1 hold = slow");
         telemetry.addLine("Triangle (Y) = drive to top spot (opposite pose)"
-                + "  |  Circle (B) = drive to bottom spot");
+                + "  |  Circle (B) = drive to bottom shooting spot");
         telemetry.addLine("Dpad Left = drive to top angle spot  |  Dpad Right = bottom angle spot"
                 + "  |  any stick cancels");
         telemetry.addLine("Cross (A) hold = intake  |  L1 hold = outtake (intake backwards)");
-        telemetry.addLine("Square (X) hold or L2 hold = transfer");
+        telemetry.addLine("Square (X) hold or L2 hold = transfer  |  R2 hold = shoot balls");
         telemetry.addLine("OTHER JOBS: hold the TOUCHPAD down, then press:");
         telemetry.addLine("  Triangle = align chassis to the hive on/off (turn stick cancels)"
                 + (flowerServo ? "  |  Cross = servo A/B  |  R2 hold = twitch flower" : ""));
-        telemetry.addLine("  Circle hold = reverse transfer  |  Dpad Up = zero the turret (must point straight ahead)");
+        telemetry.addLine("  Circle hold = reverse transfer  |  L2 hold = open gate  |  Dpad Up = zero the turret (must point straight ahead)");
         telemetry.addLine("Turret tracks the Red HIVE from Play on (audience/scoring cell picked from the robot's Y)");
-        telemetry.addLine("Shooter flywheels run from Play on at the RPM ShooterCalculator gives for the distance to the hive");
+        telemetry.addLine("Outtake flywheels run the whole time after Play");
         telemetry.addLine("Check now: press the touchpad down. The next line must change to HELD."
                 + " If it does not, pick another button in SoloGamepad.shiftHeld().");
     }

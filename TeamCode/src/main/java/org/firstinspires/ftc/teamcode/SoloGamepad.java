@@ -21,6 +21,7 @@ import com.qualcomm.robotcore.hardware.Gamepad;
  *   <li>Dpad Left / Right = drive to the top / bottom angle spot</li>
  *   <li>Triangle (Y) = drive to the top spot, Circle (B) = drive to the bottom spot</li>
  *   <li>Cross (A) hold = intake, L1 hold = outtake (the intake backwards)</li>
+ *   <li>R2 hold = shoot balls</li>
  *   <li>Square (X) hold, or L2 hold = transfer</li>
  *   <li>R1 hold = slow mode</li>
  * </ul>
@@ -31,7 +32,7 @@ import com.qualcomm.robotcore.hardware.Gamepad;
  * <ul>
  *   <li>Triangle = align the chassis to the hive on/off, Cross = flower servo A/B,
  *       R2 hold = twitch the flower servo</li>
- *   <li>Circle hold = reverse transfer</li>
+ *   <li>Circle hold = reverse transfer, L2 hold = open the gate</li>
  *   <li>Dpad Up = zero the turret (it must point straight ahead)</li>
  * </ul>
  *
@@ -44,7 +45,7 @@ public class SoloGamepad {
     /** Stands in for Gamepad 1: drive, speed, drive to a spot, align, flower servo. */
     public final Gamepad driver = new Gamepad();
 
-    /** Stands in for Gamepad 2: intake and transfer. */
+    /** Stands in for Gamepad 2: intake, transfer, gate, shoot, turret zero. */
     public final Gamepad operator = new Gamepad();
 
     private final TwoJobButton triangle = new TwoJobButton();
@@ -116,11 +117,13 @@ public class SoloGamepad {
 
         leftTrigger.update(leftTriggerHeld, shift);
         // Square (X) or L2: transfer. Square has no touchpad job, so it always transfers.
-        // L2 with the touchpad held does nothing.
         operator.square = pad.square || leftTrigger.normal();
+        // + touchpad, L2: open the gate
+        operator.left_trigger = leftTrigger.shifted() ? pad.left_trigger : 0f;
 
         rightTrigger.update(rightTriggerHeld, shift);
-        // R2 + touchpad: twitch the flower servo. R2 alone does nothing.
+        operator.right_bumper = rightTrigger.normal();    // R2: shoot balls
+        // + touchpad: twitch the flower servo
         driver.right_trigger = rightTrigger.shifted() ? pad.right_trigger : 0f;
 
         dpadUp.update(pad.dpad_up, shift);

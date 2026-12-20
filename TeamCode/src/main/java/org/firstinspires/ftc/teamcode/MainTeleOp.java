@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
+import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
@@ -14,7 +15,15 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
+import java.util.function.DoubleSupplier;
+
 import static com.pedropathing.api.Paths.line;
+import static com.pedropathing.ivy.Scheduler.schedule;
+import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.commands.Commands.waitUntil;
+import static com.pedropathing.ivy.groups.Groups.race;
+import static com.pedropathing.ivy.groups.Groups.sequential;
 
 /**
  * Match TeleOp: mecanum drive through Pedro's follower, plus intake, transfer
@@ -55,11 +64,47 @@ public class MainTeleOp extends OpMode {
      */
     private static final boolean SHOOTER_ENABLED = true;
 
+    /**
+     * A drive-to-pose spot with its own flywheel RPM and Kp, set in
+     * {@link RobotConstants.ShotSpots}. The values are read every loop so Panels edits
+     * apply right away.
+     */
+    private enum ShotSpot {
+        BOTTOM_ANGLE_SHOOT(RobotConstants.Field.BOTTOM_ANGLE_SHOOT,
+                () -> RobotConstants.ShotSpots.BOTTOM_ANGLE_SHOOT_RPM,
+                () -> RobotConstants.ShotSpots.BOTTOM_ANGLE_SHOOT_KP),
+        TOP_ANGLE_SHOOT(RobotConstants.Field.TOP_ANGLE_SHOOT,
+                () -> RobotConstants.ShotSpots.TOP_ANGLE_SHOOT_RPM,
+                () -> RobotConstants.ShotSpots.TOP_ANGLE_SHOOT_KP),
+        BOTTOM_SHOOT(RobotConstants.Field.BOTTOM_SHOOT,
+                () -> RobotConstants.ShotSpots.BOTTOM_SHOOT_RPM,
+                () -> RobotConstants.ShotSpots.BOTTOM_SHOOT_KP),
+        OPPOSE_POSE(RobotConstants.Field.OPPOSE_POSE,
+                () -> RobotConstants.ShotSpots.OPPOSE_POSE_RPM,
+                () -> RobotConstants.ShotSpots.OPPOSE_POSE_KP);
+
+        final Pose pose;
+        final DoubleSupplier rpm;
+        final DoubleSupplier kp;
+
+        ShotSpot(Pose pose, DoubleSupplier rpm, DoubleSupplier kp) {
+            this.pose = pose;
+            this.rpm = rpm;
+            this.kp = kp;
+        }
+    }
+
     private Follower follower;
     private IntakeSubsystem intake;
     private TurretSubsystem turret;
     private OuttakeSubsystem outtake;
 
+    /**
+     * Spot whose RPM and Kp the flywheels use while the calculator is switched off, or
+     * {@code null} to use the table. Ignored while the calculator is in use.
+     */
+    private ShotSpot shotSpot;
+    private Command activeShoot;
     /** Last {@link ShooterCalculator} result, for telemetry. */
     private double calculatorDistanceInches;
     private double calculatorRpm;
@@ -155,6 +200,7 @@ public class MainTeleOp extends OpMode {
         outtake = SHOOTER_ENABLED ? new OuttakeSubsystem(hardwareMap) : null;
 
         drivingToPose = false;
+        shotSpot = null;
         aligning = false;
         speedMultiplier = RobotConstants.Drive.DEFAULT_SPEED_MULTIPLIER;
 
@@ -245,14 +291,15 @@ public class MainTeleOp extends OpMode {
         telemetry.addLine("G1: LX/LY drive, RX turn (robot-centric)");
         telemetry.addLine("G1: Dpad Up/Down = speed +/-  |  L1 hold = slow");
         telemetry.addLine("G1: Dpad Left = drive to top angle spot  |  Dpad Right = bottom angle spot");
-        telemetry.addLine("G1: Square = drive to bottom spot  |  Circle = drive to opposite pose  |  any stick cancels"
+        telemetry.addLine("G1: Square = drive to bottom shooting spot  |  Circle = drive to opposite pose  |  any stick cancels"
                 + (flowerServo ? "  |  Cross = servo A/B  |  R2 hold = twitch flower" : ""));
         telemetry.addLine("G1: Triangle = align chassis to the hive on/off  |  turn stick cancels");
         telemetry.addLine("G2: Cross hold = intake  |  Triangle hold = reverse intake");
         telemetry.addLine("G2: Square hold = transfer  |  Circle hold = reverse transfer");
         telemetry.addLine("Turret tracks the Red HIVE from Play on (audience/scoring cell picked from the robot's Y)");
         telemetry.addLine("G2: Dpad Up = zero the turret here (it must point straight ahead)");
-        telemetry.addLine("Shooter flywheels run from Play on at the RPM ShooterCalculator gives for the distance to the hive");
+        telemetry.addLine("G2: L2 hold = open gate  |  R1 hold = shoot balls");
+        telemetry.addLine("Outtake flywheels run the whole time after Play");
     }
 
     /**
@@ -355,23 +402,23 @@ public class MainTeleOp extends OpMode {
         // Gamepad 1 D-pad Left/Right: drive to the top/bottom angle pose.
         if (topAngleShootToggle.update(driverPad.dpad_left)) {
             stopAlign();
-            startDriveToPose(RobotConstants.Field.TOP_ANGLE_SHOOT);
+            startDriveToShot(ShotSpot.TOP_ANGLE_SHOOT);
         }
         if (bottomAngleShootToggle.update(driverPad.dpad_right)) {
             stopAlign();
-            startDriveToPose(RobotConstants.Field.BOTTOM_ANGLE_SHOOT);
+            startDriveToShot(ShotSpot.BOTTOM_ANGLE_SHOOT);
         }
 
         // Gamepad 1 Square: drive to the bottom spot.
         if (homeToggle.update(driverPad.square)) {
             stopAlign();
-            startDriveToPose(RobotConstants.Field.BOTTOM_SHOOT);
+            startDriveToShot(ShotSpot.BOTTOM_SHOOT);
         }
 
         // Gamepad 1 Circle: drive to the opposite start pose.
         if (opposeToggle.update(driverPad.circle)) {
             stopAlign();
-            startDriveToPose(RobotConstants.Field.OPPOSE_POSE);
+            startDriveToShot(ShotSpot.OPPOSE_POSE);
         }
 
         // ---- Drive ----
@@ -404,16 +451,58 @@ public class MainTeleOp extends OpMode {
             }
         }
 
-        // ---- Intake / transfer ----
-        updateIntakeFromGamepad();
+        // ---- Shoot balls (Gamepad 2 R1, the right bumper) ----
+        // Repeat the sequence while held. Face buttons and L2 are ignored while
+        // shooting, and releasing R1 cancels the sequence and stops the feed.
+        boolean shooting = false;
+        if (outtake != null) {
+            boolean shootPressed = operatorPad.right_bumper;
+            shooting = isShootActive();
+            if (shootPressed && !shooting) {
+                activeShoot = com.pedropathing.ivy.groups.Groups.loop(shootBalls());
+                schedule(activeShoot);
+                shooting = true;
+            } else if (!shootPressed && shooting) {
+                Scheduler.cancel(activeShoot);
+                intake.stop();
+                outtake.setGateOpen(false);
+                shooting = false;
+            }
+
+            // ---- Flywheels ----
+            // They stay on for the whole TeleOp, including during shoot. Their RPM follows
+            // the distance to the hive from ShooterCalculator physics. With the calculator
+            // switched off it follows the measured ShooterRPMTable instead, except at a shot
+            // spot picked with a drive-to-pose button that has its own RPM set.
+            if (shotSpot != null && !drivingToPose
+                    && follower.pose().distance(shotSpot.pose)
+                    > RobotConstants.ShotSpots.RELEASE_DISTANCE_INCHES) {
+                shotSpot = null;
+            }
+            if (usingShooterCalculator()) {
+                // Shot spots do not change the flywheels while the calculator is in use.
+                outtake.outtakeAt(calculatorRpmFor(follower.pose()),
+                        RobotConstants.Outtake.SHOOTER_CALCULATOR_KP);
+            } else if (usingShotSpot()) {
+                outtake.outtakeAt(shotSpot.rpm.getAsDouble(), shotSpot.kp.getAsDouble());
+            } else {
+                outtake.outtakeFrom(follower.pose());
+            }
+        }
+
+        // ---- Intake / transfer / gate (Gamepad 2 L2 holds the gate open) ----
+        if (!shooting) {
+            updateIntakeFromGamepad();
+            if (outtake != null) {
+                outtake.setGateOpen(
+                        operatorPad.left_trigger > RobotConstants.Intake.TRIGGER_DEADZONE);
+            }
+        }
 
         // ---- Hardware write ----
         Scheduler.execute();
         intake.update();
         if (outtake != null) {
-            // Flywheels follow the distance to the hive from ShooterCalculator.
-            outtake.outtakeAt(calculatorRpmFor(follower.pose()),
-                    RobotConstants.Outtake.SHOOTER_CALCULATOR_KP);
             outtake.update();
         }
         follower.update();
@@ -433,6 +522,7 @@ public class MainTeleOp extends OpMode {
     @Override
     public void stop() {
         Scheduler.reset();
+        activeShoot = null;
         if (intake != null) {
             intake.stop();
             intake.update();
@@ -448,6 +538,63 @@ public class MainTeleOp extends OpMode {
             follower.manual(0.0, 0.0, 0.0);
             follower.update();
         }
+    }
+
+    /** True when the picked shot spot has its own RPM; with 0 the table is used. */
+    private boolean usingShotSpot() {
+        return shotSpot != null && shotSpot.rpm.getAsDouble() > 0.0
+                && !ShooterRPMTable.TUNING_MODE;
+    }
+
+    /** True when the flywheel RPM comes from {@link ShooterCalculator} rather than the table. */
+    private boolean usingShooterCalculator() {
+        return RobotConstants.Outtake.USE_SHOOTER_CALCULATOR && !ShooterRPMTable.TUNING_MODE;
+    }
+
+    /** Drives to a shot spot and switches the flywheels to its RPM and Kp. */
+    private void startDriveToShot(ShotSpot spot) {
+        shotSpot = spot;
+        startDriveToPose(spot.pose);
+    }
+
+    /**
+     * TeleOp shoot sequence: wait for the already-running flywheels to be at speed (and the
+     * turret to be aimed), open the gate, feed with intake and transfer, then stop the feed
+     * and close the gate. The flywheels are left running.
+     *
+     * <p>The readiness wait has a timeout of the longer subsystem limit, so a slow flywheel
+     * or a turret that never settles delays the shot but cannot block it forever.
+     */
+    private Command shootBalls() {
+        return sequential(
+                // Do not push balls into the closed gate while waiting.
+                race(
+                        waitUntil(() -> outtake.atSpeed() && turretReadyToShoot()),
+                        waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
+                ),
+                instant(() -> outtake.setGateOpen(true)),
+                waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
+                instant(() -> {
+                    intake.intake();
+                    intake.transfer();
+                }),
+                waitMs(RobotConstants.Auto.FEED_TIME_MS),
+                instant(() -> {
+                    intake.stop();
+                    outtake.setGateOpen(false);
+                })
+        );
+    }
+
+    /** @return true if there is no turret or it is within its deadband of the target */
+    private boolean turretReadyToShoot() {
+        return turret == null || turret.isOnTarget();
+    }
+
+    /** @return true if the shoot-balls Ivy command is still scheduled or running */
+    private boolean isShootActive() {
+        return activeShoot != null
+                && (Scheduler.isScheduled(activeShoot) || Scheduler.isRunning(activeShoot));
     }
 
     /**
@@ -601,20 +748,36 @@ public class MainTeleOp extends OpMode {
             telemetry.addData("Turret", "DISABLED (TURRET_ENABLED = false)");
         }
         if (outtake != null) {
-            telemetry.addData("Hive distance (in)", "%.1f to %s hive (no shot inside %.1f)",
-                    calculatorDistanceInches, calculatorTargetIsRed ? "RED" : "BLUE",
-                    ShooterCalculator.MIN_SHOT_DISTANCE_IN);
-            telemetry.addData("Shooter RPM", "target %.0f (%s)", outtake.getTargetRpm(),
-                    calculatorFellBack ? "TABLE, calculator has no shot here"
-                            : calculatorRpm != outtake.getTargetRpm()
-                            ? String.format(java.util.Locale.US,
-                                    "calculator wants %.0f, limited", calculatorRpm)
-                            : "from calculator");
-            telemetry.addData("Shooter RPM (L/R)", "%.0f / %.0f, atSpeed=%b",
-                    outtake.getLeftRpm(), outtake.getRightRpm(), outtake.atSpeed());
-            if (!outtake.getControllerFault().isEmpty()) {
-                telemetry.addData("Shooter controller fault", outtake.getControllerFault());
+            if (usingShooterCalculator()) {
+                telemetry.addData("Hive distance (in)", "%.1f to %s hive (no shot inside %.1f)",
+                        calculatorDistanceInches, calculatorTargetIsRed ? "RED" : "BLUE",
+                        ShooterCalculator.MIN_SHOT_DISTANCE_IN);
+                telemetry.addData("Shooter RPM", "%.0f (%s)", outtake.getTargetRpm(),
+                        calculatorFellBack ? "TABLE, calculator has no shot here"
+                                : calculatorRpm != outtake.getTargetRpm()
+                                ? String.format(java.util.Locale.US,
+                                        "calculator wants %.0f, limited", calculatorRpm)
+                                : "from calculator");
+                telemetry.addData("Shooter Kp", "L %.5f / R %.5f (fixed)",
+                        outtake.getLeftKp(), outtake.getRightKp());
+            } else if (usingShotSpot()) {
+                telemetry.addData("Shooter spot", "%s: %.0f RPM, Kp L %.5f / R %.5f",
+                        shotSpot, outtake.getTargetRpm(), outtake.getLeftKp(), outtake.getRightKp());
+            } else {
+                ShooterRPMTable.addTelemetry(telemetry, pose);
             }
+            telemetry.addData("Outtake Motor", outtake.getMotorState());
+            telemetry.addData("Outtake RPM (L/R)", "%.0f / %.0f (target=%.0f, atSpeed=%b)",
+                    outtake.getLeftRpm(), outtake.getRightRpm(), outtake.getTargetRpm(),
+                    outtake.atSpeed());
+            telemetry.addData("Outtake Vbat / command (L/R)", "%.2f V / %.2f V, %.2f V",
+                    outtake.getBatteryVoltage(), outtake.getLeftVoltageCommand(),
+                    outtake.getRightVoltageCommand());
+            if (!outtake.getControllerFault().isEmpty()) {
+                telemetry.addData("Outtake controller fault", outtake.getControllerFault());
+            }
+            telemetry.addData("Outtake Gate", outtake.isGateOpen() ? "OPEN" : "CLOSED");
+            telemetry.addData("Shoot balls", isShootActive() ? "RUNNING" : "OFF");
         } else {
             telemetry.addData("Shooter", "DISABLED (SHOOTER_ENABLED = false)");
         }
