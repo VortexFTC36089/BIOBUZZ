@@ -131,18 +131,6 @@ public class MainTeleOp extends OpMode {
     /** True while Gamepad 2 Dpad Left/Right was jogging the turret on the last loop. */
     private boolean turretJogging;
 
-    /** Length of the vibration on both gamepads when the intake becomes full (4 balls). */
-    private static final int INTAKE_FULL_RUMBLE_MS = 500;
-    /** Watches the intake motor current and tells when the intake is full. */
-    private final IntakeFullDetector intakeFull = new IntakeFullDetector();
-    /** How many times the gamepads have vibrated for a full intake since Init. */
-    private int intakeFullBuzzCount;
-    /**
-     * True from the moment the intake became full (4 balls) until the balls start leaving:
-     * a shot starts, the gate is opened by hand, or the intake is reversed. While true the
-     * intake button does nothing (see {@link #intakeIsLocked()}).
-     */
-    private boolean intakeLocked;
     /**
      * Every motor port and its encoder count at Init. The init screen uses it to show
      * which port's count changes when the turret is turned by hand, which is the port
@@ -426,8 +414,6 @@ public class MainTeleOp extends OpMode {
         telemetry.addLine("G2: Cross hold = intake  |  Triangle hold = reverse intake");
         telemetry.addLine("G2: Square hold = transfer  |  Circle hold = reverse transfer");
         telemetry.addLine("G2: L2 hold = open gate  |  R1 hold = shoot balls");
-        telemetry.addLine("G1 and G2 vibrate when the intake is full (4 balls)."
-                + " The intake button then does nothing until you shoot");
         telemetry.addLine("Outtake flywheels run the whole time after Play");
         if (turretPresent) {
             telemetry.addLine("Turret tracks the HIVE from Play on (top/bottom side picked from the robot's Y)");
@@ -471,7 +457,6 @@ public class MainTeleOp extends OpMode {
     @Override
     public void start() {
         lastLoopNanos = System.nanoTime();
-        intakeLocked = false;
         // TeleOp started on its own (no autonomous zero was kept): turn the turret to its
         // start angle and hold it until the first shot or Gamepad 2 Dpad Down / Up.
         // Straight after an autonomous the turret keeps tracking instead.
@@ -617,8 +602,6 @@ public class MainTeleOp extends OpMode {
             activeShoot = com.pedropathing.ivy.groups.Groups.loop(shootBalls());
             schedule(activeShoot);
             shooting = true;
-            // The balls are leaving: the intake button works again.
-            intakeLocked = false;
         } else if (!shootPressed && shooting) {
             Scheduler.cancel(activeShoot);
             intake.stop();
@@ -647,10 +630,6 @@ public class MainTeleOp extends OpMode {
         }
         if (!shooting) {
             boolean gateHeld = operatorPad.left_trigger > RobotConstants.Intake.TRIGGER_DEADZONE;
-            if (gateHeld) {
-                // A shot by hand: the balls are leaving, and the intake is needed to feed them.
-                intakeLocked = false;
-            }
             updateIntakeFromGamepad();
             outtake.setGateOpen(gateHeld);
         }
@@ -664,10 +643,6 @@ public class MainTeleOp extends OpMode {
         Scheduler.execute();
         intake.update();
         outtake.update();
-        // After both updates, so it sees this loop's intake state and gate. Before the
-        // follower, so the few milliseconds the current reading takes do not come between
-        // reading the pose and aiming the turret.
-        updateIntakeFullBuzz();
         follower.update();
         // Aim with the freshest localizer pose, every loop, no blocking.
         if (turret != null) {
@@ -858,15 +833,11 @@ public class MainTeleOp extends OpMode {
     /**
      * Gamepad 2 face buttons: Cross hold = intake, Triangle hold = reverse intake,
      * Square hold = transfer, Circle hold = reverse transfer.
-     *
-     * <p>While the intake is locked because it is full ({@link #intakeIsLocked()}), Cross
-     * does nothing. Reverse still works and unlocks the intake, since it pushes balls out.
      */
     private void updateIntakeFromGamepad() {
         if (operatorPad.triangle) {
             intake.reverse();
-            intakeLocked = false;
-        } else if (operatorPad.cross && !intakeIsLocked()) {
+        } else if (operatorPad.cross) {
             intake.intake();
         } else {
             intake.stopIntake();
@@ -925,83 +896,6 @@ public class MainTeleOp extends OpMode {
                 || turret.getMode() != TurretSubsystem.TurretMode.TRACKING
                 || turret.hasEncoderFault()
                 || turret.isAimedAtTarget();
-    }
-
-    /**
-     * Vibrates Gamepad 1 and Gamepad 2 once when the intake becomes full (4 balls on board),
-     * which {@link IntakeFullDetector} tells from the intake motor current, and locks the
-     * intake button from then on (see {@link #intakeIsLocked()}). It vibrates again only
-     * after the intake has stopped being full: the intake was let go, the balls were shot,
-     * or the current dropped.
-     *
-     * <p>The current is only watched while the intake is pulling balls in against the closed
-     * gate. With the gate open or a shot running the balls are leaving, so a high current
-     * there does not mean full. Call every loop after {@code intake.update()} and
-     * {@code outtake.update()}.
-     */
-    private void updateIntakeFullBuzz() {
-        boolean pullingIn = RobotConstants.Intake.FULL_BUZZ_ENABLED
-                && intake.getState() == IntakeSubsystem.IntakeState.INTAKING
-                && !outtake.isGateOpen()
-                && !isShootActive();
-        // Asking the hub for the current takes a few milliseconds, so only ask on the loops
-        // that use it.
-        double amps = pullingIn ? intake.getIntakeCurrentAmps() : 0.0;
-        if (intakeFull.update(pullingIn, amps)) {
-            // The real controllers, not driverPad / operatorPad: in SoloTeleOp those two
-            // are made up and cannot vibrate.
-            gamepad1.rumble(1.0, 1.0, INTAKE_FULL_RUMBLE_MS);
-            gamepad2.rumble(1.0, 1.0, INTAKE_FULL_RUMBLE_MS);
-            intakeFullBuzzCount++;
-            // From the next loop on the intake button does nothing, until the balls leave.
-            intakeLocked = true;
-        }
-    }
-
-    /**
-     * @return true while the intake button must not run the intake: the intake became full
-     *         (4 balls) and no shot, hand-opened gate or intake reverse has come since.
-     *         Always false with {@link RobotConstants.Intake#FULL_LOCK_ENABLED} or
-     *         {@link RobotConstants.Intake#FULL_BUZZ_ENABLED} off, so switching either off
-     *         in Panels frees a locked intake right away.
-     */
-    private boolean intakeIsLocked() {
-        return intakeLocked
-                && RobotConstants.Intake.FULL_LOCK_ENABLED
-                && RobotConstants.Intake.FULL_BUZZ_ENABLED;
-    }
-
-    /**
-     * Driver Station lines for the intake-full buzz. They show the numbers needed to set
-     * {@link RobotConstants.Intake#FULL_CURRENT_AMPS} and
-     * {@link RobotConstants.Intake#FULL_HOLD_MS}.
-     */
-    private void addIntakeFullTelemetry() {
-        if (!RobotConstants.Intake.FULL_BUZZ_ENABLED) {
-            telemetry.addData("Intake full buzz", "OFF (Intake.FULL_BUZZ_ENABLED is false)");
-            return;
-        }
-        if (intakeFull.isWatching()) {
-            telemetry.addData("Intake current", "%.2f A now, %.2f A highest this run",
-                    intakeFull.getAmps(), intakeFull.getHighestAmps());
-        } else {
-            // Only read while the intake pulls in against the closed gate.
-            telemetry.addData("Intake current", "not read now, %.2f A highest last run",
-                    intakeFull.getHighestAmps());
-        }
-        telemetry.addData("Intake full", "%s | needs %.2f A or more for %.0f ms, longest so far %.0f ms"
-                        + " | buzzes %d",
-                intakeFull.isFull() ? "YES" : "no",
-                RobotConstants.Intake.FULL_CURRENT_AMPS, RobotConstants.Intake.FULL_HOLD_MS,
-                intakeFull.getLongestHighMs(), intakeFullBuzzCount);
-        if (!RobotConstants.Intake.FULL_LOCK_ENABLED) {
-            telemetry.addData("Intake lock", "OFF (Intake.FULL_LOCK_ENABLED is false)");
-        } else if (intakeLocked) {
-            telemetry.addData("Intake lock", "LOCKED, 4 balls: intake button does nothing."
-                    + " Shoot, open the gate or reverse the intake to unlock");
-        } else {
-            telemetry.addData("Intake lock", "open");
-        }
     }
 
     /**
@@ -1114,7 +1008,6 @@ public class MainTeleOp extends OpMode {
         telemetry.addData("Drive speed", "%.0f%%", speedMultiplier * 100.0);
         telemetry.addData("Slow mode", slowMode ? "ON" : "OFF");
         telemetry.addData("Intake", intake.getState());
-        addIntakeFullTelemetry();
         telemetry.addData("Transfer", intake.getTransferState());
         if (usingShooterCalculator()) {
             telemetry.addData("Hive distance (in)", "%.1f to %s hive (no shot inside %.1f)",
