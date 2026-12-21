@@ -1292,6 +1292,20 @@ public class TurretSubsystem {
     }
 
 
+    /**
+     * Locks the turret where it points right now: the current measured angle becomes the
+     * HOME angle and the turret holds it with the encoder PIDF, pushing back if it is
+     * knocked. Unlike {@link TurretMode#DISABLED} (zero power, free to drift), it stays put.
+     * Ends with {@link #setMode} (for example TRACKING). Uses the angle from the last
+     * {@link #update(Pose)} or {@link #refresh()}; if the encoder has a fault the turret
+     * stops instead, like any HOME hold.
+     */
+    public void lockInPlace() {
+        setHomeAngle(currentAngleRad);
+        setMode(TurretMode.HOME);
+    }
+
+
     public void setMode(TurretMode mode) {
         // Any other mode request (Dpad buttons, align, ...) ends the start hold.
         holdingStartAngle = false;

@@ -11,6 +11,7 @@ import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
+import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.race;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
@@ -23,14 +24,14 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
 /**
  * 2_TIP_TURRET_AUTO: the turret aims at the hive for the whole auto and every shot waits for
- * the flywheels to be at speed (and the turret on target). The one exception is the shot at
- * point 3: there the turret is turned to 0 (straight ahead on the robot) for the shot, and
- * goes back to tracking the hive when the shot is done.
+ * the flywheels to be at speed (and the turret on target). The exceptions are the first shot
+ * and the shot at point 3: the turret is turned off (zero power) for those, and goes back to
+ * tracking the hive after the point 3 shot.
  *
  * <p>All points and waits are in {@link RobotConstants.Auto2TipTurretConfig} (Panels).
  *
  * <p>Order: shoot at the start, curve to point 1 and into the corner (point 2), shoot at point 3
- * (the TOP_ANGLE_SHOOT spot) with the turret straight ahead,
+ * (the TOP_ANGLE_SHOOT spot) with the turret off,
  * ramp down and intake to points 4 and 5, feed through the open gate at point 5, back to point 6, curve to point 7 (ramp down,
  * intake), into the wall at point 8 and back to point 9, then shoot at point 10 with the ramp
  * down.
@@ -134,9 +135,9 @@ public class Auto2TipTurret extends LinearOpMode {
     // point and 200 ms after the intake stops.
     public Command autoRoutine() {
         return sequential(
+                turretLockInPlace(),
                 // Wait at the start position, shoot from there, then start the intake.
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_BEFORE_FIRST_SHOT_MS),
-                turretStraightAhead(),
                 shootBalls(),
                 instant(() -> firstShotSettings = false),
                 runIntakeAndTransfer(),
@@ -144,25 +145,29 @@ public class Auto2TipTurret extends LinearOpMode {
                 follow(follower, path1()),
                 follow(follower, path2()),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),
-                // To point 3 (the TOP_ANGLE_SHOOT spot). Once there, turn the turret to 0
-                // (straight ahead on the robot), shoot, then track the hive again. The turret
-                // turns during the wait below, and shootBalls() waits for it to arrive.
-                turretStraightAhead(),
+                // To point 3 (the TOP_ANGLE_SHOOT spot). The turret stays locked in place
+                // for the shot, then tracks the hive again.
+                turretLockInPlace(),
                 follow(follower, path3()),
 
                 stopIntakeAndTransfer(),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_STOP_MS),
-                shootBalls(),
-                turretTrackHive(),
-                // Next: ramp down, intake and transfer running, to point 4, then point 5.
-                flowerPositionDown(),
-                runIntakeAndTransfer(),
+                // Shoot and lower the ramp at the same time.
+                parallel(
+                        shootBalls(),
+                        flowerPositionDown()
+                ),
+                parallel(
+                        turretTrackHive(),
+                        runIntakeAndTransfer()
+                ),
+
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),
                 follow(follower, path4()),
-                follow(follower, path5()),
-                // At point 5: ramp up, open the gate and run the intake and transfer to feed the balls.
                 instant(() -> outtake.setGateOpen(true)),
                 runIntakeAndTransfer(),
+                follow(follower, path5()),
+
                 waitMs(RobotConstants.Auto2TipTurretConfig.POINT5_FEED_TIME_MS),
                 stopIntakeAndTransfer(),
                 instant(() -> outtake.setGateOpen(false)),
@@ -171,8 +176,10 @@ public class Auto2TipTurret extends LinearOpMode {
                 flowerPositionUp(),
                 follow(follower, path7()),
                 // At point 7 the ramp goes down and the intake runs.
-                flowerPositionDown(),
-                runIntakeAndTransfer(),
+                parallel(
+                        flowerPositionDown(),
+                        runIntakeAndTransfer()
+                ),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),
                 // Into the wall (point 8), then back out to point 9.
                 follow(follower, path8()),
@@ -183,8 +190,10 @@ public class Auto2TipTurret extends LinearOpMode {
                 follow(follower, path10()),
                 stopIntakeAndTransfer(),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_STOP_MS),
-                flowerPositionDown(),
-                shootBalls()
+                parallel(
+                        flowerPositionDown(),
+                        shootBalls()
+                )
         );
     }
 
@@ -225,7 +234,32 @@ public class Auto2TipTurret extends LinearOpMode {
         });
     }
 
-    /** Makes the turret track the hive again after {@link #turretStraightAhead()}. */
+    /**
+     * Turns the turret off: it stops tracking and its servos get zero power (DISABLED mode)
+     * until {@link #turretTrackHive()}. The shot is then aimed by the robot's heading alone.
+     */
+    public Command turretOff() {
+        return instant(() -> {
+            if (turret != null) {
+                turret.setMode(TurretSubsystem.TurretMode.DISABLED);
+            }
+        });
+    }
+
+    /**
+     * Locks the turret where it points right now: it holds that angle with the encoder and
+     * pushes back if it is knocked (unlike {@link #turretOff()}, where it can drift). It
+     * holds until {@link #turretTrackHive()}. The shot is then aimed by the robot's heading.
+     */
+    public Command turretLockInPlace() {
+        return instant(() -> {
+            if (turret != null) {
+                turret.lockInPlace();
+            }
+        });
+    }
+
+    /** Makes the turret track the hive again after {@link #turretLockInPlace()}, {@link #turretOff()} or {@link #turretStraightAhead()}. */
     public Command turretTrackHive() {
         return instant(() -> {
             if (turret != null) {
@@ -236,12 +270,15 @@ public class Auto2TipTurret extends LinearOpMode {
 
     /**
      * @return true when a shot does not have to wait for the turret any longer: there is no
-     *         turret, a fault has stopped it (waiting will not move it), it is tracking and
-     *         on the hive, or it is holding a fixed angle ({@link #turretStraightAhead()})
+     *         turret, it is turned off ({@link #turretOff()}), a fault has stopped it
+     *         (waiting will not move it), it is tracking and
+     *         on the hive, or it is holding a fixed angle ({@link #turretLockInPlace()},
+     *         {@link #turretStraightAhead()})
      *         and has reached it
      */
     private boolean turretReadyToShoot() {
-        if (turret == null || turret.hasEncoderFault()) {
+        if (turret == null || turret.hasEncoderFault()
+                || turret.getMode() == TurretSubsystem.TurretMode.DISABLED) {
             return true;
         }
         return turret.getMode() == TurretSubsystem.TurretMode.HOME

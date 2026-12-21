@@ -210,12 +210,10 @@ public final class RobotConstants {
         public static double TRIGGER_DEADZONE = 0.15;
 
         /**
-         * Intake-full buzz in Main TeleOp and Solo TeleOp. With 4 balls on board the last
-         * ball cannot move on, so the intake motor strains against it: it slows down and
-         * pulls more current. While the intake is pulling in, TeleOp reads that current
-         * every loop and buzzes both controllers once when it stays at or above
-         * {@link #FULL_CURRENT_AMPS} for {@link #FULL_HOLD_MS}. See
-         * {@link IntakeFullDetector}.
+         * Intake-full buzz in Main TeleOp and Solo TeleOp. While the intake is pulling in,
+         * TeleOp reads the intake motor current every loop and counts one ball for every
+         * bump in it ({@link #BALL_RISE_AMPS}). At {@link #FULL_BALL_COUNT} balls it buzzes
+         * both controllers once. See {@link IntakeBallCounter}.
          *
          * <p>False turns the buzz off. The current is then not read at all (the read takes a
          * few milliseconds of every loop while the intake runs).
@@ -231,11 +229,54 @@ public final class RobotConstants {
          *
          * <p>False: the controllers still buzz, and the intake button always works. Set it
          * to false if the intake locks with fewer than 4 balls on board and
-         * {@link #FULL_CURRENT_AMPS} cannot be fixed in time. It has no effect while
+         * {@link #BALL_RISE_AMPS} cannot be fixed in time. It has no effect while
          * {@link #FULL_BUZZ_ENABLED} is false, because then nothing tells when the intake is
          * full.
          */
         public static boolean FULL_LOCK_ENABLED = true;
+
+        // ---- Ball counting (used by Main TeleOp and Solo TeleOp, see IntakeBallCounter) ----
+        // Every ball going in makes a short bump in the intake motor current. Each bump of
+        // at least BALL_RISE_AMPS above the intake's normal current counts as one ball.
+        // The count is kept when the intake is let go and goes back to 0 when you shoot.
+        // The Driver Station shows "Intake balls" and "Intake bumps" to tune these.
+
+        /** The robot is full, and the intake locks, at this many balls. */
+        public static int FULL_BALL_COUNT = 4;
+
+        /**
+         * How far (amps) the current must rise above the intake's normal current to count a
+         * ball. LOWER = more sensitive. Feed balls one at a time and watch "Intake bumps":
+         * set this to about half of the smallest bump a real ball makes.
+         * Count too LOW (a ball went in, no count): lower this.
+         * Count too HIGH (counts with no ball, or 2 for one ball): raise this, or raise
+         * {@link #BALL_GAP_MS}.
+         */
+        // TODO(team): a guess. Tune on the robot (see above).
+        public static double BALL_RISE_AMPS = 0.35;
+
+        /** A bump must last this long (ms) to count. Filters out single noisy readings. */
+        public static double BALL_MIN_MS = 40;
+
+        /**
+         * After a bump ends, a new bump within this time (ms) is the same ball, not a new
+         * one. Raise it if one ball counts twice; lower it if two balls close together
+         * count as one.
+         */
+        public static double BALL_GAP_MS = 200;
+
+        /**
+         * A bump that lasts this long (ms) means the last ball cannot move on: the robot
+         * counts as full even if the count is lower (a ball was missed). Raise it if the
+         * intake locks while a ball is only slow to go through.
+         */
+        public static double BALL_STUCK_MS = 700;
+
+        /** The current is ignored this long (ms) after the intake starts (start-up burst). */
+        public static double BALL_STARTUP_IGNORE_MS = 300;
+
+        /** True: both controllers get a short buzz for every ball counted (handy while tuning). */
+        public static boolean BALL_BUZZ_EACH = true;
 
         /**
          * Intake motor current, in amps, that counts as "full". It belongs between the
@@ -252,7 +293,9 @@ public final class RobotConstants {
          * If the 4th ball does not raise the current, the motor cannot tell that the intake
          * is full and this buzz cannot work: set {@link #FULL_BUZZ_ENABLED} to false.
          */
-        // TODO(team): 4.0 is a guess, NOT measured. Measure it on the robot (see above).
+        // OLD METHOD: TeleOp no longer uses FULL_CURRENT_AMPS, FULL_HOLD_MS or
+        // FULL_STARTUP_IGNORE_MS (it counts balls, see BALL_RISE_AMPS above). Only
+        // "Test: Intake Full Tuner" still uses these three.
         public static double FULL_CURRENT_AMPS = 2.85;
 
         /**
