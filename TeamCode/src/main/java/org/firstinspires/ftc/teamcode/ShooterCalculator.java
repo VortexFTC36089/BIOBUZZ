@@ -17,6 +17,14 @@ import com.qualcomm.robotcore.util.RobotLog;
  *   <li>From there it is a plain ballistic arc to the HIVE center.</li>
  * </ol>
  *
+ * <p>Transfer feed: the POLLEN does not enter the flywheels from rest. The transfer wheel
+ * hands it over already moving at its surface speed {@code vIn}
+ * (see {@link #getTransferSurfaceVelocity()}), so the flywheels only have to add the
+ * difference {@code vShooter - vIn}. The efficiency factor applies to that added speed only:
+ * <pre>vFlywheel = vIn + (vShooter - vIn) / efficiency</pre>
+ * With {@code TRANSFER_RPM = 0} this reduces to the old from-rest model
+ * ({@code vShooter / efficiency}).
+ *
  * <p>All lengths are inches, times are seconds, angles are degrees unless noted.
  * Field coordinates: 144" x 144" field, origin (0, 0) at the bottom-left corner.
  *
@@ -69,6 +77,17 @@ public final class ShooterCalculator {
 
     /** Gravitational acceleration (in/s^2). */
     public static final double GRAVITY_IN_PER_S2 = 386.09;
+
+    // ---------------------------------------------------------------- Transfer feed (tunable)
+
+    /** Transfer wheel speed (RPM) as the POLLEN is fed into the flywheels. 0 = enters from rest. */
+    public static double TRANSFER_RPM = 1420.0;
+
+    /**
+     * Transfer roller/wheel diameter (inches). This should match the physical transfer
+     * roller/wheel diameter in inches.
+     */
+    public static double TRANSFER_WHEEL_DIAMETER_INCHES = 2.834645669;
 
     private static final double LAUNCH_ANGLE_RAD = Math.toRadians(LAUNCH_ANGLE_DEG);
     private static final double TAN_LAUNCH = Math.tan(LAUNCH_ANGLE_RAD);
@@ -154,12 +173,38 @@ public final class ShooterCalculator {
         return Math.sqrt(v0 * v0 + 2.0 * GRAVITY_IN_PER_S2 * DEFLECTOR_GAP_IN);
     }
 
+    /**
+     * Linear surface speed of the transfer wheel, i.e. the speed the POLLEN already has when
+     * it reaches the flywheels.
+     *
+     * <pre>vIn = (TRANSFER_RPM / 60) * pi * TRANSFER_WHEEL_DIAMETER_INCHES</pre>
+     *
+     * @return transfer surface speed in in/s, or 0.0 if the RPM or diameter is not positive
+     */
+    public static double getTransferSurfaceVelocity() {
+        if (TRANSFER_RPM <= 0.0 || TRANSFER_WHEEL_DIAMETER_INCHES <= 0.0) {
+            return 0.0;
+        }
+        return (TRANSFER_RPM / 60.0) * (Math.PI * TRANSFER_WHEEL_DIAMETER_INCHES);
+    }
+
     // ---------------------------------------------------------------- Wheel setpoints
 
     /**
      * Target flywheel speed for a shot from the given field position.
      *
-     * <pre>RPM = vShooter / (pi * wheelDiameter) * 60 / efficiency</pre>
+     * <pre>
+     * vIn       = transfer surface speed (see {@link #getTransferSurfaceVelocity()})
+     * vFlywheel = vIn + (vShooter - vIn) / efficiency
+     * RPM       = vFlywheel / (pi * wheelDiameter) * 60
+     * </pre>
+     *
+     * <p>The transfer wheel feeds the POLLEN in at {@code vIn}, so the flywheels only
+     * accelerate it from {@code vIn} up to {@code vShooter}; efficiency applies to that
+     * added speed only. With {@code efficiency == 1} this gives {@code vFlywheel == vShooter},
+     * and with {@code TRANSFER_RPM == 0} it gives the old {@code vShooter / efficiency}.
+     * If {@code vFlywheel <= 0} (the transfer alone exceeds what a short shot needs) the
+     * result is 0.0 so the flywheels are never commanded backward.
      *
      * <p>The shooter has two counter-rotating flywheels gripping the POLLEN from both
      * sides, so the POLLEN leaves at the wheels' surface speed. (A single flywheel against
@@ -185,8 +230,12 @@ public final class ShooterCalculator {
         if (vShooter <= 0.0) {
             return 0.0;
         }
-        double wheelRevsPerSec = vShooter / (Math.PI * wheelDiameterInches);
-        return wheelRevsPerSec * 60.0 / efficiency;
+        double vIn = getTransferSurfaceVelocity();
+        double vFlywheel = vIn + (vShooter - vIn) / efficiency;
+        if (vFlywheel <= 0.0) {
+            return 0.0;
+        }
+        return (vFlywheel * 60.0) / (Math.PI * wheelDiameterInches);
     }
 
     /**

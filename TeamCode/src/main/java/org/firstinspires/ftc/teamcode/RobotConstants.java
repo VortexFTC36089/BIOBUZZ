@@ -163,7 +163,7 @@ public final class RobotConstants {
          * Target velocity in RPM for the transfer motor when using encoder velocity control.
          */
         // TODO(team): tune transfer target RPM on the robot
-        public static double TRANSFER_TARGET_RPM = 1845;
+        public static double TRANSFER_TARGET_RPM = 1550;
 
         /**
          * Velocity PIDF coefficients applied to the transfer motor in
@@ -386,7 +386,7 @@ public final class RobotConstants {
          */
         public static final String GATE_SERVO = "outtake_gate";
         // TODO(team): set both gate positions on the robot (0.0 to 1.0)
-        public static double GATE_CLOSED_POSITION = .6;
+        public static double GATE_CLOSED_POSITION = .58;
         public static double GATE_OPEN_POSITION = .72;
     }
 
@@ -930,12 +930,12 @@ public final class RobotConstants {
          * Second pose.
          */
         // TODO(team): measure this on the robot
-        public static double POSITION_B = .5;
+        public static double POSITION_B = .48;
 
         /** Third pose. {@link TestAuto} moves here before it collects. */
         // TODO(team): measure this on the robot
-        public static double POSITION_C = .5;
-        public static double POSITION_D = .5;
+        public static double POSITION_C = .48;
+        public static double POSITION_D = .48;
 
         /**
          * The flower twitch moves between this and {@link #POSITION_B}
@@ -1119,13 +1119,13 @@ public final class RobotConstants {
 
         // ---- First shot only. Later shots use the shooter calculator ----
         /** Flywheel speed for the first shot. */
-        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1634;
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1775;
         /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.032;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0318;
 
-        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1590;
+        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1731;
         /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.032;
+        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.0318;
 
         // ---- Point 1: straight line from start ----
         @Sorter(sort = 10) public static double POINT1_X = 11;
@@ -1320,9 +1320,9 @@ public final class RobotConstants {
 
         // ---- First shot only (at the start). Later shots use the measured table ----
         /** Flywheel speed for the first shot. */
-        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1685;
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1771;
         /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.02321;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0207;
 
         // ---- Wait at the start before the first shot ----
         /** Wait at the start position before the first shot. */

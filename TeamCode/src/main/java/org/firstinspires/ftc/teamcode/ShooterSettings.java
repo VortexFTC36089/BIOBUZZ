@@ -25,13 +25,13 @@ public final class ShooterSettings {
     // NOT_MEASURED means no turret correction from this spot.
     // ------------------------------------------------------------------------------------------
     public static final double NOT_MEASURED = Double.NaN;
-    public static final double A_X = 58, A_Y = 15, A_HEADING = 90, A_RPM = 1635, A_P = 0.032, A_TURRET = 90;
-    public static final double B_X = 34, B_Y = 14, B_HEADING = 90, B_RPM = 1630, B_P = 0.032, B_TURRET = 65.2;
-    public static final double C_X = 15, C_Y = 12, C_HEADING = 90, C_RPM = 1655, C_P = 0.032, C_TURRET = 44.5;
-    public static final double D_X = 83, D_Y = 12, D_HEADING = 90, D_RPM = 1615, D_P = 0.032, D_TURRET = 118;
-    public static final double E_X = 128, E_Y = 15, E_HEADING = 90, E_RPM = 1765, E_P = 0.032, E_TURRET = 149;
+    public static final double A_X = 57, A_Y = 13, A_HEADING = 90, A_RPM = 1776, A_P = 0.0318, A_TURRET = 90;
+    public static final double B_X = 34, B_Y = 14, B_HEADING = 90, B_RPM = 1775, B_P = 0.0318, B_TURRET = 65.2;
+    public static final double C_X = 15, C_Y = 12, C_HEADING = 90, C_RPM = 1796, C_P = 0.0318, C_TURRET = 44.5;
+    public static final double D_X = 83, D_Y = 12, D_HEADING = 90, D_RPM = 1756, D_P = 0.0318, D_TURRET = 118;
+    public static final double E_X = 128, E_Y = 15, E_HEADING = 90, E_RPM = 1806, E_P = 0.0318, E_TURRET = 149;
     // Spares for new spots.
-    public static final double F_X = 56, F_Y = 8, F_HEADING = 90, F_RPM = 1634, F_P = .021, F_TURRET = 86.2;
+    public static final double F_X = 56, F_Y = 8, F_HEADING = 90, F_RPM = 1775, F_P = .0318, F_TURRET = 86.2;
     public static final double G_X = 0, G_Y = 0, G_HEADING = 0, G_RPM = 0, G_P = 0, G_TURRET = NOT_MEASURED;
     public static final double H_X = 0, H_Y = 0, H_HEADING = 0, H_RPM = 0, H_P = 0, H_TURRET = NOT_MEASURED;
 
@@ -48,11 +48,11 @@ public final class ShooterSettings {
     // them on the robot the same way as A to E and put the numbers here. If every top RPM (or
     // every top P) is 0, the top half uses the bottom spots for that value instead.
     // ------------------------------------------------------------------------------------------
-    public static final double TOP_A_X = 58, TOP_A_Y = 129, TOP_A_HEADING = 270, TOP_A_RPM = 1645, TOP_A_P = 0.0245, TOP_A_TURRET = 270;
-    public static final double TOP_B_X = 34, TOP_B_Y = 130, TOP_B_HEADING = 270, TOP_B_RPM = 1640, TOP_B_P = 0.0245, TOP_B_TURRET = 294.8;
-    public static final double TOP_C_X = 15, TOP_C_Y = 132, TOP_C_HEADING = 270, TOP_C_RPM = 1665, TOP_C_P = 0.0265, TOP_C_TURRET = 315.5;
-    public static final double TOP_D_X = 83, TOP_D_Y = 132, TOP_D_HEADING = 270, TOP_D_RPM = 1625, TOP_D_P = 0.0245, TOP_D_TURRET = 242;
-    public static final double TOP_E_X = 128, TOP_E_Y = 129, TOP_E_HEADING = 270, TOP_E_RPM = 1775, TOP_E_P = 0.0245, TOP_E_TURRET = 211;
+    public static final double TOP_A_X = 58, TOP_A_Y = 129, TOP_A_HEADING = 270, TOP_A_RPM = 1776, TOP_A_P = 0.032, TOP_A_TURRET = 270;
+    public static final double TOP_B_X = 34, TOP_B_Y = 130, TOP_B_HEADING = 270, TOP_B_RPM = 1776, TOP_B_P = 0.032, TOP_B_TURRET = 294.8;
+    public static final double TOP_C_X = 15, TOP_C_Y = 132, TOP_C_HEADING = 270, TOP_C_RPM = 1781, TOP_C_P = 0.032, TOP_C_TURRET = 315.5;
+    public static final double TOP_D_X = 83, TOP_D_Y = 132, TOP_D_HEADING = 270, TOP_D_RPM = 1765, TOP_D_P = 0.032, TOP_D_TURRET = 242;
+    public static final double TOP_E_X = 128, TOP_E_Y = 129, TOP_E_HEADING = 270, TOP_E_RPM = 1775, TOP_E_P = 0.032, TOP_E_TURRET = 211;
 
     // ------------------------------------------------------------------------------------------
     // LIMITS AND BACKUP
