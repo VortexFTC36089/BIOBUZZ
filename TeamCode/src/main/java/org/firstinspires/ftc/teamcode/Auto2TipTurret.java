@@ -193,9 +193,14 @@ public class Auto2TipTurret extends LinearOpMode {
                 runIntakeAndTransfer(),
                 follow(follower, path5()),
 
+                // Arrived at point 5: hold the turret still while the rest of the balls leave.
+                instant(() -> setTurretShotFreeze(true)),
                 waitMs(RobotConstants.Auto2TipTurretConfig.POINT5_FEED_TIME_MS),
                 stopIntakeAndTransfer(),
-                instant(() -> outtake.setGateOpen(false)),
+                instant(() -> {
+                    outtake.setGateOpen(false);
+                    setTurretShotFreeze(false);
+                }),
                 nextShotAt(ShotSpot.POINT10),
                 // Points 6 and 7 back to back, nothing in between.
                 follow(follower, path6()),
@@ -300,6 +305,13 @@ public class Auto2TipTurret extends LinearOpMode {
         });
     }
 
+    /** Holds the turret still during a shot (see {@link TurretSubsystem#setShotFreeze}). */
+    private void setTurretShotFreeze(boolean freeze) {
+        if (turret != null) {
+            turret.setShotFreeze(freeze);
+        }
+    }
+
     /**
      * @return true when a shot does not have to wait for the turret any longer: there is no
      *         turret, it is turned off ({@link #turretOff()}), a fault has stopped it
@@ -344,7 +356,11 @@ public class Auto2TipTurret extends LinearOpMode {
                         waitUntil(() -> turretReadyToShoot()),
                         waitMs(RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS)
                 ),
-                instant(() -> outtake.setGateOpen(true)),
+                instant(() -> {
+                    // The turret stays perfectly still while the balls leave.
+                    setTurretShotFreeze(true);
+                    outtake.setGateOpen(true);
+                }),
                 waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
                 instant(() -> {
                     intake.intake();
@@ -354,6 +370,7 @@ public class Auto2TipTurret extends LinearOpMode {
                 instant(() -> {
                     intake.stop();
                     outtake.setGateOpen(false);
+                    setTurretShotFreeze(false);
                 })
         );
     }
