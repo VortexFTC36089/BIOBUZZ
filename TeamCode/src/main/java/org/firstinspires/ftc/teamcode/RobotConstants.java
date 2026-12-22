@@ -1381,9 +1381,9 @@ public final class RobotConstants {
         @Sorter(sort = 51) public static double POINT5_Y = 128;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 90;
         /** Flywheel speed for the shot at point 5. */
-        @Sorter(sort = 53) public static double POINT5_SHOT_RPM = 1776;
+        @Sorter(sort = 53) public static double POINT5_SHOT_RPM = 1650;
         /** Flywheel P value for the shot at point 5. */
-        @Sorter(sort = 54) public static double POINT5_SHOT_P = 0.032;
+        @Sorter(sort = 54) public static double POINT5_SHOT_P = 0.0265;
 
         // ---- Point 6: line back from point 5 ----
         @Sorter(sort = 60) public static double POINT6_X = 52;
