@@ -507,8 +507,9 @@ public final class RobotConstants {
          * Servo power used while the operator jogs the turret by hand with Gamepad 2
          * Dpad Left / Right. Also the quickest direction check: Dpad LEFT must turn the
          * turret LEFT (counterclockwise from above) and make measuredAngleDeg go UP.
+         * Keep it above SERVO_DEADBAND_POWER (0.085) or the turret will not move.
          */
-        public static double JOG_POWER = 0.33;
+        public static double JOG_POWER = 0.18;
 
         /**
          * Direction monitor: a commanded power at or above this (either sign) is expected
@@ -843,6 +844,17 @@ public final class RobotConstants {
          * and off when the gate closes. False: the turret keeps correcting during the shot.
          */
         public static boolean FREEZE_DURING_SHOT = true;
+
+        /**
+         * Seconds. Stops overshoot: when the turret, at the speed the encoder measures, would
+         * reach the tolerance band within this time, the power is cut and it coasts in. Covers
+         * one loop of delay plus the coast after the power is cut.
+         *
+         * <p>Tuning: if the turret still swings past the target and comes back, make this
+         * BIGGER. If it stops short and creeps in with small steps, make it smaller. 0 turns
+         * it off.
+         */
+        public static double STOP_LOOKAHEAD_SECONDS = 0.08;
     }
 
     /**

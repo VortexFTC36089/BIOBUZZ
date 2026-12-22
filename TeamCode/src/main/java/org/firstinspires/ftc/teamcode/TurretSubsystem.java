@@ -276,6 +276,8 @@ public class TurretSubsystem {
     private final ElapsedTime stallTimer = new ElapsedTime();
     // Measured turret speed, for the direction window's coast allowance.
     private double previousMonitorAngleRad = 0.0;
+    /** Turret speed measured from the encoder on the last update, radians/second (+ = CCW). */
+    private double measuredVelocityRadSec = 0.0;
     private final ElapsedTime monitorLoopTimer = new ElapsedTime();
 
 
@@ -873,6 +875,13 @@ public class TurretSubsystem {
             } else {
                 power = 0.0;
             }
+        } else if (willCoastIntoTolerance(enterTolerance)) {
+            // Stop early (no overshoot). The turret is already moving fast enough to coast
+            // into the tolerance band, or past the target, before the next loop can react.
+            // Cutting the power now lets it glide in; keeping it on would carry it through
+            // the band, and the kick back the other way is the back-and-forth jitter.
+            pidfController.resetTiming();
+            power = targetMoving ? pidfController.feedforward(targetAngularVelocityRadSec, kV) : 0.0;
         } else {
             // Main term: the turning speed profile (flat out far away, then slow down).
             power = pidfController.calculate(angleErrorRad, approachPower(angleErrorRad),
@@ -925,6 +934,29 @@ public class TurretSubsystem {
 
         double maxPower = RobotConstants.Turret.MAX_POWER;
         setServoPower(Range.clip(power, -maxPower, maxPower));
+    }
+
+
+    /**
+     * @return true if, at the speed the encoder measures now, the turret will be inside the
+     *         tolerance band (or past the target) within
+     *         {@link RobotConstants.Turret#STOP_LOOKAHEAD_SECONDS}, so the power should be cut
+     *         now. Always false while the turret is not moving toward the target, so a turret
+     *         at rest (or a dead encoder, which reads no speed) still gets its push.
+     */
+    private boolean willCoastIntoTolerance(double enterToleranceRad) {
+        double lookahead = RobotConstants.Turret.STOP_LOOKAHEAD_SECONDS;
+        if (!(lookahead > 0.0)) {
+            return false;
+        }
+        // The error shrinks at (turret speed - target speed) when the turret moves toward it.
+        double closingSpeed = (measuredVelocityRadSec - targetAngularVelocityRadSec)
+                * Math.signum(angleErrorRad);
+        if (closingSpeed <= 0.0) {
+            return false;
+        }
+        double predictedRemaining = Math.abs(angleErrorRad) - closingSpeed * lookahead;
+        return predictedRemaining <= enterToleranceRad;
     }
 
 
@@ -999,6 +1031,7 @@ public class TurretSubsystem {
         double velocityRadSec = (dt > 1e-4 && dt <= 0.5)
                 ? (currentAngleRad - previousMonitorAngleRad) / dt : 0.0;
         previousMonitorAngleRad = currentAngleRad;
+        measuredVelocityRadSec = velocityRadSec;
 
 
         boolean closedLoop = mode == TurretMode.HOME || mode == TurretMode.TRACKING;
@@ -1628,6 +1661,7 @@ public class TurretSubsystem {
         telemetry.addData("Turret encoderTicks", lastEncoderTicks);
         telemetry.addData("Turret targetGlobalDeg", "%.1f", getTargetGlobalDegrees());
         telemetry.addData("Turret aimed at target", isAimedAtTarget());
+        telemetry.addData("Turret measured speed (deg/s)", "%.1f", Math.toDegrees(measuredVelocityRadSec));
         telemetry.addData("Turret shot freeze", shotFreeze && RobotConstants.Turret.FREEZE_DURING_SHOT);
     }
 

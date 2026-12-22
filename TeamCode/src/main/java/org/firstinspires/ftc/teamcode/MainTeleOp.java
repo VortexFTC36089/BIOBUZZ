@@ -654,6 +654,8 @@ public class MainTeleOp extends OpMode {
             }
             updateIntakeFromGamepad();
             outtake.setGateOpen(gateHeld);
+            // A shot by hand (L2) also holds the turret still while the gate is open.
+            setTurretShotFreeze(gateHeld);
         }
 
         // ---- Turret target / override selection ----
