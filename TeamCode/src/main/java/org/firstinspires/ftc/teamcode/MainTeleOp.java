@@ -25,9 +25,7 @@ import java.util.function.DoubleSupplier;
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
-import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
-import static com.pedropathing.ivy.groups.Groups.race;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
 /**
@@ -609,12 +607,12 @@ public class MainTeleOp extends OpMode {
         }
 
         // ---- Shoot balls (Gamepad 2 R1, the right bumper) ----
-        // Repeat the sequence while held. Face buttons and L2 are ignored while
-        // shooting, and releasing R1 cancels the sequence and stops the feed.
+        // Fires at once and keeps feeding while held. Face buttons and L2 are ignored while
+        // shooting, and releasing R1 cancels the sequence, stops the feed and closes the gate.
         boolean shootPressed = operatorPad.right_bumper;
         boolean shooting = isShootActive();
         if (shootPressed && !shooting) {
-            activeShoot = com.pedropathing.ivy.groups.Groups.loop(shootBalls());
+            activeShoot = shootBalls();
             schedule(activeShoot);
             shooting = true;
             // The balls are leaving: the intake button works again.
@@ -885,39 +883,25 @@ public class MainTeleOp extends OpMode {
     }
 
     /**
-     * TeleOp shoot sequence: wait for the already-running flywheels to be at
-     * speed, wait for the turret to finish aiming, open the gate, feed with
-     * intake and transfer, then stop the feed and close the gate. The
-     * flywheels are left running.
+     * TeleOp shoot (Gamepad 2 R1): fires at once, with no waits. On the press the gate opens
+     * and the intake and transfer feed the balls into the flywheels (which run all TeleOp),
+     * and the turret is held still. It keeps feeding until R1 is released; the release
+     * stops the feed, closes the gate and lets the turret aim again (see the R1 code in
+     * {@code loop()}).
      *
-     * <p>The readiness wait has a timeout of the longer subsystem limit, so a
-     * slow flywheel or a turret that never settles delays the shot but cannot
-     * block it forever.
+     * <p>It does NOT wait for the flywheels to be at speed or for the turret to be aimed:
+     * a ball fired before that misses.
      */
     private Command shootBalls() {
         return sequential(
-                // Do not push balls into the closed gate while waiting.
-                race(
-                        waitUntil(() -> outtake.atSpeed() && turretReadyToShoot()),
-                        waitMs(Math.max(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS,
-                                RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS))
-                ),
                 instant(() -> {
-                    // The turret stays perfectly still while the balls leave.
                     setTurretShotFreeze(true);
                     outtake.setGateOpen(true);
-                }),
-                waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
-                instant(() -> {
                     intake.intake();
                     intake.transfer();
                 }),
-                waitMs(RobotConstants.Auto.FEED_TIME_MS),
-                instant(() -> {
-                    intake.stop();
-                    outtake.setGateOpen(false);
-                    setTurretShotFreeze(false);
-                })
+                // Keep feeding until the release of R1 cancels this command.
+                waitUntil(() -> false)
         );
     }
 
@@ -926,20 +910,6 @@ public class MainTeleOp extends OpMode {
         if (turret != null) {
             turret.setShotFreeze(freeze);
         }
-    }
-
-    /**
-     * @return {@code true} if the shot does not need to wait for the turret:
-     *         there is no turret, the turret is aimed at its target, the
-     *         operator has deliberately parked it (HOME / MANUAL / DISABLED) and
-     *         is aiming with the whole robot instead, or a fault has stopped it
-     *         (it will not get any closer by waiting)
-     */
-    private boolean turretReadyToShoot() {
-        return turret == null
-                || turret.getMode() != TurretSubsystem.TurretMode.TRACKING
-                || turret.hasEncoderFault()
-                || turret.isAimedAtTarget();
     }
 
     /**
