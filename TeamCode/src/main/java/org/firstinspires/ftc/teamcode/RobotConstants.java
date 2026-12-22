@@ -233,7 +233,7 @@ public final class RobotConstants {
          * {@link #FULL_BUZZ_ENABLED} is false, because then nothing tells when the intake is
          * full.
          */
-        public static boolean FULL_LOCK_ENABLED = true;
+        public static boolean FULL_LOCK_ENABLED = false;
 
         // ---- Ball counting (used by Main TeleOp and Solo TeleOp, see IntakeBallCounter) ----
         // Every ball going in makes a short bump in the intake motor current. Each bump of
@@ -979,9 +979,9 @@ public final class RobotConstants {
         // TODO(team): replace with measured field poses after localization is tuned
         public static final Pose HOME_POSE = new Pose(0.0, 0.0, Math.toRadians(0.0));
         public static final Pose START_POSE = new Pose(56, 8, Math.toRadians(90.0));
-        public static final Pose OPPOSE_POSE = new Pose(65, 127, Math.toRadians(270.0));
+        public static final Pose OPPOSE_POSE = new Pose(65, 130, Math.toRadians(270.0));
         /** Shooting spot in the bottom half; Main TeleOp drives here with Gamepad 1 Square. */
-        public static final Pose BOTTOM_SHOOT = new Pose(65, 15, Math.toRadians(90.0));
+        public static final Pose BOTTOM_SHOOT = new Pose(59, 8, Math.toRadians(90.0));
         public static final Pose BOTTOM_ANGLE_SHOOT = new Pose(30, 16, Math.toRadians(55));
         public static final Pose TOP_ANGLE_SHOOT = new Pose(32, 128, Math.toRadians(295));
         public static final Pose PICKUP_POSE = new Pose(24.0, 0.0, Math.toRadians(0.0));
@@ -1174,7 +1174,7 @@ public final class RobotConstants {
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 
         // ---- Point 6: straight line from point 3 ----
-        @Sorter(sort = 60) public static double POINT6_X = 54.5;
+        @Sorter(sort = 60) public static double POINT6_X = 52;
         @Sorter(sort = 61) public static double POINT6_Y = 127;
         @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 90;
 

@@ -53,7 +53,7 @@ public class TurretAuto extends LinearOpMode {
     // are not final. Control points only use X and Y (a Bezier control point has no heading).
     private Pose start;
     private final Pose shootSpot = poseFactory.of(58, 15, 90);
-    private final Pose somth = poseFactory.of(53.5, 114.5, 90);
+    private final Pose somth = poseFactory.of(52, 114.5, 90);
     private final Pose somth1 = poseFactory.of(55,96, 0);
     private final Pose somth2 = poseFactory.of(47.5,124.89, 90);
     public static final Pose TOP_ANGLE_SHOOT = new Pose(29.5, 144.1, Math.toRadians(285));
@@ -206,7 +206,8 @@ public class TurretAuto extends LinearOpMode {
                 stopIntakeAndTransfer(),
                 waitMs(200),
                 shootBalls(),
-                follow(follower, Paths.line(point6, park).linear(point6, park))
+                follow(follower, Paths.line(point6, park).linear(point6, park)),
+                turretStraightAhead()
         );
     }
 
