@@ -1314,15 +1314,15 @@ public final class RobotConstants {
         // @Sorter sets the order Panels lists these in (lowest first).
 
         // ---- Start pose (the first shot is taken here) ----
-        @Sorter(sort = 0) public static double START_X = 56;
+        @Sorter(sort = 0) public static double START_X = 59;
         @Sorter(sort = 1) public static double START_Y = 8;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
-        // ---- First shot only (at the start). Later shots use the measured table ----
+        // ---- First shot (at the start). Every shot spot has its own RPM and P, below ----
         /** Flywheel speed for the first shot. */
-        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1771;
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1775;
         /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0207;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0318;
 
         // ---- Wait at the start before the first shot ----
         /** Wait at the start position before the first shot. */
@@ -1349,6 +1349,10 @@ public final class RobotConstants {
                 headingDegrees(Field.TOP_ANGLE_SHOOT);
         @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 41.8772;
         @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 65;
+        /** Flywheel speed for the shot at point 3. */
+        @Sorter(sort = 35) public static double POINT3_SHOT_RPM = 1775;
+        /** Flywheel P value for the shot at point 3. */
+        @Sorter(sort = 36) public static double POINT3_SHOT_P = 0.032;
 
         // ---- Point 4: curve from point 3 (flower ramp down, intake and transfer running) ----
         @Sorter(sort = 40) public static double POINT4_X = 52;
@@ -1359,8 +1363,12 @@ public final class RobotConstants {
 
         // ---- Point 5: line from point 4 (shoot here) ----
         @Sorter(sort = 50) public static double POINT5_X = 52;
-        @Sorter(sort = 51) public static double POINT5_Y = 127;
+        @Sorter(sort = 51) public static double POINT5_Y = 128;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 90;
+        /** Flywheel speed for the shot at point 5. */
+        @Sorter(sort = 53) public static double POINT5_SHOT_RPM = 1776;
+        /** Flywheel P value for the shot at point 5. */
+        @Sorter(sort = 54) public static double POINT5_SHOT_P = 0.032;
 
         // ---- Point 6: line back from point 5 ----
         @Sorter(sort = 60) public static double POINT6_X = 52;
@@ -1390,6 +1398,10 @@ public final class RobotConstants {
         @Sorter(sort = 102) public static double POINT10_HEADING_DEG = 270;
         @Sorter(sort = 103) public static double POINT10_CONTROL1_X = 52;
         @Sorter(sort = 104) public static double POINT10_CONTROL1_Y = 106;
+        /** Flywheel speed for the shot at point 10. */
+        @Sorter(sort = 105) public static double POINT10_SHOT_RPM = 1781;
+        /** Flywheel P value for the shot at point 10. */
+        @Sorter(sort = 106) public static double POINT10_SHOT_P = 0.032;
 
         // ---- Waits (same values as 2_Tip_Auto) ----
         /** Wait after the intake and transfer start, before driving on. */

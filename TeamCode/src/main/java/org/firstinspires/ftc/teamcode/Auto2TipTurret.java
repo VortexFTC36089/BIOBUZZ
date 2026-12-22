@@ -18,7 +18,6 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
@@ -46,11 +45,34 @@ public class Auto2TipTurret extends LinearOpMode {
      */
     private static final boolean TURRET_ENABLED = true;
 
+    /** The shot spots of this auto. Each has its own flywheel RPM and P in Panels. */
+    private enum ShotSpot {
+        START, POINT3, POINT5, POINT10;
+
+        double rpm() {
+            switch (this) {
+                case START: return RobotConstants.Auto2TipTurretConfig.FIRST_SHOT_RPM;
+                case POINT3: return RobotConstants.Auto2TipTurretConfig.POINT3_SHOT_RPM;
+                case POINT5: return RobotConstants.Auto2TipTurretConfig.POINT5_SHOT_RPM;
+                default: return RobotConstants.Auto2TipTurretConfig.POINT10_SHOT_RPM;
+            }
+        }
+
+        double p() {
+            switch (this) {
+                case START: return RobotConstants.Auto2TipTurretConfig.FIRST_SHOT_P;
+                case POINT3: return RobotConstants.Auto2TipTurretConfig.POINT3_SHOT_P;
+                case POINT5: return RobotConstants.Auto2TipTurretConfig.POINT5_SHOT_P;
+                default: return RobotConstants.Auto2TipTurretConfig.POINT10_SHOT_P;
+            }
+        }
+    }
+
     /**
-     * True until the first shot is done; while true the flywheels use FIRST_SHOT_RPM and
-     * FIRST_SHOT_P from {@link RobotConstants.Auto2TipTurretConfig}. Later shots use the measured table.
+     * The next shot spot. The flywheels run at its RPM and P from Play on; it moves to the
+     * next spot right after each shot, so they spin up on the drive there.
      */
-    private boolean firstShotSettings = true;
+    private ShotSpot nextShot = ShotSpot.START;
 
     private Follower follower;
     private IntakeSubsystem intake;
@@ -135,28 +157,31 @@ public class Auto2TipTurret extends LinearOpMode {
     // point and 200 ms after the intake stops.
     public Command autoRoutine() {
         return sequential(
-                turretLockInPlace(),
+                turretOff(),
                 // Wait at the start position, shoot from there, then start the intake.
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_BEFORE_FIRST_SHOT_MS),
                 shootBalls(),
-                instant(() -> firstShotSettings = false),
+                nextShotAt(ShotSpot.POINT3),
                 runIntakeAndTransfer(),
                 // Curve to point 1, then into the corner (point 2) to pick those balls.
                 follow(follower, path1()),
                 follow(follower, path2()),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_START_MS),
-                // To point 3 (the TOP_ANGLE_SHOOT spot). The turret stays locked in place
+                // The intake and transfer stop at point 2, before driving on: they are off
+                // all the way to point 3.
+                stopIntakeAndTransfer(),
+                // To point 3 (the TOP_ANGLE_SHOOT spot). The turret stays off (disabled)
                 // for the shot, then tracks the hive again.
-                turretLockInPlace(),
+                turretOff(),
                 follow(follower, path3()),
 
-                stopIntakeAndTransfer(),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_STOP_MS),
                 // Shoot and lower the ramp at the same time.
                 parallel(
                         shootBalls(),
                         flowerPositionDown()
                 ),
+                nextShotAt(ShotSpot.POINT5),
                 parallel(
                         turretTrackHive(),
                         runIntakeAndTransfer()
@@ -171,6 +196,7 @@ public class Auto2TipTurret extends LinearOpMode {
                 waitMs(RobotConstants.Auto2TipTurretConfig.POINT5_FEED_TIME_MS),
                 stopIntakeAndTransfer(),
                 instant(() -> outtake.setGateOpen(false)),
+                nextShotAt(ShotSpot.POINT10),
                 // Points 6 and 7 back to back, nothing in between.
                 follow(follower, path6()),
                 flowerPositionUp(),
@@ -185,16 +211,22 @@ public class Auto2TipTurret extends LinearOpMode {
                 follow(follower, path8()),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AT_WALL_MS),
                 follow(follower, path9()),
+                // The intake and transfer stop at point 9: they are off all the way to point 10.
+                stopIntakeAndTransfer(),
                 flowerPositionUp(),
                 // To point 10 with the ramp down and shoot.
                 follow(follower, path10()),
-                stopIntakeAndTransfer(),
                 waitMs(RobotConstants.Auto2TipTurretConfig.WAIT_AFTER_INTAKE_STOP_MS),
                 parallel(
                         flowerPositionDown(),
                         shootBalls()
                 )
         );
+    }
+
+    /** Switches the flywheels to the RPM and P of the given shot spot. */
+    private Command nextShotAt(ShotSpot spot) {
+        return instant(() -> nextShot = spot);
     }
 
     /** Moves the flower ramp up (position A, the one used for shooting). */
@@ -292,7 +324,7 @@ public class Auto2TipTurret extends LinearOpMode {
      * the hive, or at the angle it was told to hold (or
      * {@link RobotConstants.Turret#AIM_WAIT_TIMEOUT_MS} passes), opens the gate,
      * feeds for {@link RobotConstants.Auto#FEED_TIME_MS}, then closes the gate. The flywheels
-     * keep tracking the robot's position (see the loop in {@link #runOpMode()}).
+     * run at the next shot spot's RPM and P (see {@link #setShooterTarget}).
      */
     public Command shootBalls() {
         return sequential(
@@ -327,33 +359,11 @@ public class Auto2TipTurret extends LinearOpMode {
     }
 
     /**
-     * Keeps the flywheel target current with the robot's position, the same way
-     * {@link TestAuto} does: the calculator when enabled, the measured table as a fallback.
+     * Sets the flywheels to the RPM and P of the next shot spot (see {@link ShotSpot}).
+     * The values are read every loop, so a Panels edit takes effect right away.
      */
     private void setShooterTarget(Pose pose) {
-        if (firstShotSettings) {
-            outtake.outtakeAt(RobotConstants.Auto2TipTurretConfig.FIRST_SHOT_RPM,
-                    RobotConstants.Auto2TipTurretConfig.FIRST_SHOT_P);
-            return;
-        }
-        if (!RobotConstants.Outtake.USE_SHOOTER_CALCULATOR || ShooterRPMTable.TUNING_MODE) {
-            outtake.outtakeFrom(pose);
-            return;
-        }
-        boolean isRedAlliance =
-                pose.y() < RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
-        double rpm = ShooterCalculator.calculateRPM(
-                pose.x(),
-                pose.y(),
-                isRedAlliance,
-                RobotConstants.Outtake.FLYWHEEL_DIAMETER_INCHES,
-                RobotConstants.Outtake.SHOT_EFFICIENCY);
-        if (!(rpm > 0.0) || Double.isInfinite(rpm) || Double.isNaN(rpm)) {
-            rpm = ShooterRPMTable.rpmFor(pose);
-        } else {
-            rpm = Range.clip(rpm, ShooterRPMTable.MIN_RPM, ShooterRPMTable.MAX_RPM);
-        }
-        outtake.outtakeAt(rpm, RobotConstants.Outtake.SHOOTER_CALCULATOR_KP);
+        outtake.outtakeAt(nextShot.rpm(), nextShot.p());
     }
 
     @Override
