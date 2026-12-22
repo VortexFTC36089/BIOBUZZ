@@ -210,10 +210,10 @@ public final class RobotConstants {
         public static double TRIGGER_DEADZONE = 0.15;
 
         /**
-         * Intake-full buzz in Main TeleOp and Solo TeleOp. While the intake is pulling in,
-         * TeleOp reads the intake motor current every loop and counts one ball for every
-         * bump in it ({@link #BALL_RISE_AMPS}). At {@link #FULL_BALL_COUNT} balls it buzzes
-         * both controllers once. See {@link IntakeBallCounter}.
+         * Intake-full buzz in Main TeleOp. While the intake is pulling in against the closed
+         * gate, TeleOp reads the intake motor current every loop. When it stays at or above
+         * {@link #FULL_CURRENT_AMPS} for {@link #FULL_HOLD_MS} (4 balls: the last one cannot
+         * move on), it buzzes both controllers once. See {@link IntakeFullDetector}.
          *
          * <p>False turns the buzz off. The current is then not read at all (the read takes a
          * few milliseconds of every loop while the intake runs).
@@ -229,11 +229,11 @@ public final class RobotConstants {
          *
          * <p>False: the controllers still buzz, and the intake button always works. Set it
          * to false if the intake locks with fewer than 4 balls on board and
-         * {@link #BALL_RISE_AMPS} cannot be fixed in time. It has no effect while
+         * {@link #FULL_HOLD_MS} cannot be fixed in time. It has no effect while
          * {@link #FULL_BUZZ_ENABLED} is false, because then nothing tells when the intake is
          * full.
          */
-        public static boolean FULL_LOCK_ENABLED = false;
+        public static boolean FULL_LOCK_ENABLED = true;
 
         // ---- Ball counting (used by Main TeleOp and Solo TeleOp, see IntakeBallCounter) ----
         // Every ball going in makes a short bump in the intake motor current. Each bump of
@@ -293,10 +293,11 @@ public final class RobotConstants {
          * If the 4th ball does not raise the current, the motor cannot tell that the intake
          * is full and this buzz cannot work: set {@link #FULL_BUZZ_ENABLED} to false.
          */
-        // OLD METHOD: TeleOp no longer uses FULL_CURRENT_AMPS, FULL_HOLD_MS or
-        // FULL_STARTUP_IGNORE_MS (it counts balls, see BALL_RISE_AMPS above). Only
-        // "Test: Intake Full Tuner" still uses these three.
-        public static double FULL_CURRENT_AMPS = 2.85;
+        // USED by Main TeleOp (IntakeFullDetector) for the buzz and the lock. The BALL_* values
+        // above are NOT used: nothing runs IntakeBallCounter.
+        // Measured 2026-12-21 with "Test: Intake Full Tuner", 3 rounds: 3 or fewer balls
+        // settle at up to 1.60 A, 4 balls at 3.45 A or more. 2.55 A is halfway.
+        public static double FULL_CURRENT_AMPS = 2.55;
 
         /**
          * How long, in milliseconds, the current must stay at or above
@@ -308,17 +309,33 @@ public final class RobotConstants {
          * {@code Intake full} line shows the longest time the current stayed up, so set this
          * above the time it shows when a ball passes. Lower it if the buzz comes too late.
          */
-        // TODO(team): a guess, NOT measured. Tune on the robot.
-        public static double FULL_HOLD_MS = 150;
+        // The tuner asked for 150 (a placed ball never reached the level). 300 leaves room for
+        // a ball hitting the intake hard or two coming in together in a match. Lower it back
+        // toward 150 if the buzz comes too late; raise it if it still locks early.
+        public static double FULL_HOLD_MS = 300;
 
         /**
          * The current is ignored for this long, in milliseconds, after the intake starts
          * pulling in. A motor pulls a burst of current while it gets up to speed, and that
          * burst must not count as a full intake.
          */
-        // TODO(team): a guess, NOT measured. Raise it if the buzz comes right after the
-        // intake button is pressed with no balls in the robot.
-        public static double FULL_STARTUP_IGNORE_MS = 700;
+        // Measured with the tuner: start-up burst up to 473 ms; the largest of the 3 results.
+        public static double FULL_STARTUP_IGNORE_MS = 850;
+
+        /**
+         * True: the intake current is scaled to {@link #FULL_REFERENCE_VOLTS} before it is
+         * compared with {@link #FULL_CURRENT_AMPS}, so the full level works the same on a
+         * fresh or a tired battery (a straining motor pulls less current at lower voltage).
+         * The Intake Full Tuner shows the scaled current too.
+         */
+        public static boolean FULL_VOLTAGE_COMPENSATION = true;
+
+        /**
+         * Battery voltage the FULL_ values are measured at, in volts. The tuning on
+         * 2026-12-21 was done at about 12.9 V (12.87 to 13.03 V on the Driver Station).
+         * Re-tuning with the tuner gives values for this voltage automatically.
+         */
+        public static double FULL_REFERENCE_VOLTS = 12.9;
     }
 
     /**

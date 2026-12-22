@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
@@ -46,6 +47,9 @@ public class IntakeSubsystem {
 
     private final DcMotorEx motor;
     private final DcMotorEx transferMotor;
+    /** The hub's battery voltage reading, for {@link #getIntakeCurrentAmpsCompensated()}; null if none. */
+    private final VoltageSensor batteryVoltage;
+    private double lastBatteryVolts = 0.0;
     private IntakeState state;
     private TransferState transferState;
     private double appliedTransferKp;
@@ -61,6 +65,8 @@ public class IntakeSubsystem {
     public IntakeSubsystem(HardwareMap hardwareMap) {
         motor = hardwareMap.get(DcMotorEx.class, RobotConstants.Intake.MOTOR);
         transferMotor = hardwareMap.get(DcMotorEx.class, RobotConstants.Intake.TRANSFER_MOTOR);
+        java.util.Iterator<VoltageSensor> voltageSensors = hardwareMap.voltageSensor.iterator();
+        batteryVoltage = voltageSensors.hasNext() ? voltageSensors.next() : null;
 
         // Brake so a game piece does not coast out when we command stop.
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -265,6 +271,43 @@ public class IntakeSubsystem {
      */
     public double getIntakeCurrentAmps() {
         return motor.getCurrent(CurrentUnit.AMPS);
+    }
+
+    /**
+     * The intake current scaled to what it would be at
+     * {@link RobotConstants.Intake#FULL_REFERENCE_VOLTS}. A motor straining against a ball
+     * pulls current in proportion to the battery voltage, so the same 4 balls read lower on a
+     * tired battery than on a fresh one. Scaling every reading to one voltage lets one
+     * {@link RobotConstants.Intake#FULL_CURRENT_AMPS} work on any battery.
+     *
+     * <p>Returns the plain reading when {@link RobotConstants.Intake#FULL_VOLTAGE_COMPENSATION}
+     * is false or the voltage cannot be read. Two questions to the hub (current and voltage),
+     * so call it at most once per loop, and only on loops that use it.
+     *
+     * @return intake current in amps, as if the battery were at the reference voltage
+     */
+    public double getIntakeCurrentAmpsCompensated() {
+        double amps = getIntakeCurrentAmps();
+        if (!RobotConstants.Intake.FULL_VOLTAGE_COMPENSATION || batteryVoltage == null) {
+            lastBatteryVolts = 0.0;
+            return amps;
+        }
+        double volts = batteryVoltage.getVoltage();
+        lastBatteryVolts = volts;
+        double reference = RobotConstants.Intake.FULL_REFERENCE_VOLTS;
+        // A reading of 0 (no answer) or a wild value must not blow the current up.
+        if (!(volts >= 8.0 && volts <= 15.0) || !(reference > 0.0)) {
+            return amps;
+        }
+        return amps * reference / volts;
+    }
+
+    /**
+     * @return battery voltage read by the last {@link #getIntakeCurrentAmpsCompensated()},
+     *         0 if it was not read
+     */
+    public double getLastBatteryVolts() {
+        return lastBatteryVolts;
     }
 
     /**

@@ -99,7 +99,8 @@ public class IntakeFullTuner extends OpMode {
         if (active.size() == 0) {
             runTimer.reset();
         }
-        liveAmps = intake.getIntakeCurrentAmps();
+        // Scaled to the reference voltage, the same reading Main TeleOp uses.
+        liveAmps = intake.getIntakeCurrentAmpsCompensated();
         active.add(runTimer.seconds(), liveAmps);
 
         if (gamepad1.circle) {

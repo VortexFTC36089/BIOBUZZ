@@ -931,7 +931,7 @@ public class MainTeleOp extends OpMode {
                 && !isShootActive();
         // Asking the hub for the current takes a few milliseconds, so only ask on the loops
         // that use it.
-        double amps = pullingIn ? intake.getIntakeCurrentAmps() : 0.0;
+        double amps = pullingIn ? intake.getIntakeCurrentAmpsCompensated() : 0.0;
         if (intakeFull.update(pullingIn, amps)) {
             // The real controllers, not driverPad / operatorPad: in SoloTeleOp those two
             // are made up and cannot vibrate.
@@ -967,8 +967,10 @@ public class MainTeleOp extends OpMode {
             return;
         }
         if (intakeFull.isWatching()) {
-            telemetry.addData("Intake current", "%.2f A now, %.2f A highest this run",
-                    intakeFull.getAmps(), intakeFull.getHighestAmps());
+            telemetry.addData("Intake current", "%.2f A now, %.2f A highest this run"
+                            + " (scaled to %.1f V, battery %.1f V)",
+                    intakeFull.getAmps(), intakeFull.getHighestAmps(),
+                    RobotConstants.Intake.FULL_REFERENCE_VOLTS, intake.getLastBatteryVolts());
         } else {
             // Only read while the intake pulls in against the closed gate.
             telemetry.addData("Intake current", "not read now, %.2f A highest last run",
