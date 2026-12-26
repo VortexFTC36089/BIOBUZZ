@@ -22,7 +22,9 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
  * </pre>
  *
  * <ul>
- *    <li>Only the 3 spots on the aimed side of the field are used.</li>
+ *    <li>Only the spots on the aimed side of the field are used: the 3 points below plus the
+ *        measured spots of {@link ShooterSettings} that have a CHASSIS heading (edit them in
+ *        {@code ShooterSettings.java}; "Test: Shooter Point Tuner" measures them).</li>
  *    <li>On a tuned spot, the robot turns to exactly the heading tuned there.</li>
  *    <li>Between spots the corrections are blended, nearer spots counting more. The blend
  *        never goes beyond the smallest or largest tuned correction.</li>
@@ -157,20 +159,52 @@ public final class ChassisAlignTable {
         return Double.isNaN(result) || Double.isInfinite(result) ? 0.0 : result;
     }
 
-    /** The tuned spots of one half as {x, y, heading}; null where not tuned. */
+    /**
+     * The tuned spots of one half as {x, y, heading}; null where not tuned. These are the 3
+     * points of this file plus the measured spots of {@link ShooterSettings} that have a
+     * CHASSIS heading and lie on this half.
+     */
     private static double[][] points(boolean top) {
-        if (top) {
-            return new double[][] {
-                    point(TOP1_TUNED, TOP1_X, TOP1_Y, TOP1_HEADING_DEG),
-                    point(TOP2_TUNED, TOP2_X, TOP2_Y, TOP2_HEADING_DEG),
-                    point(TOP3_TUNED, TOP3_X, TOP3_Y, TOP3_HEADING_DEG),
-            };
-        }
         return new double[][] {
-                point(BOTTOM1_TUNED, BOTTOM1_X, BOTTOM1_Y, BOTTOM1_HEADING_DEG),
-                point(BOTTOM2_TUNED, BOTTOM2_X, BOTTOM2_Y, BOTTOM2_HEADING_DEG),
-                point(BOTTOM3_TUNED, BOTTOM3_X, BOTTOM3_Y, BOTTOM3_HEADING_DEG),
+                top ? point(TOP1_TUNED, TOP1_X, TOP1_Y, TOP1_HEADING_DEG)
+                        : point(BOTTOM1_TUNED, BOTTOM1_X, BOTTOM1_Y, BOTTOM1_HEADING_DEG),
+                top ? point(TOP2_TUNED, TOP2_X, TOP2_Y, TOP2_HEADING_DEG)
+                        : point(BOTTOM2_TUNED, BOTTOM2_X, BOTTOM2_Y, BOTTOM2_HEADING_DEG),
+                top ? point(TOP3_TUNED, TOP3_X, TOP3_Y, TOP3_HEADING_DEG)
+                        : point(BOTTOM3_TUNED, BOTTOM3_X, BOTTOM3_Y, BOTTOM3_HEADING_DEG),
+                spot(top, ShooterSettings.A_X, ShooterSettings.A_Y, ShooterSettings.A_CHASSIS),
+                spot(top, ShooterSettings.B_X, ShooterSettings.B_Y, ShooterSettings.B_CHASSIS),
+                spot(top, ShooterSettings.C_X, ShooterSettings.C_Y, ShooterSettings.C_CHASSIS),
+                spot(top, ShooterSettings.D_X, ShooterSettings.D_Y, ShooterSettings.D_CHASSIS),
+                spot(top, ShooterSettings.E_X, ShooterSettings.E_Y, ShooterSettings.E_CHASSIS),
+                spot(top, ShooterSettings.F_X, ShooterSettings.F_Y, ShooterSettings.F_CHASSIS),
+                spot(top, ShooterSettings.G_X, ShooterSettings.G_Y, ShooterSettings.G_CHASSIS),
+                spot(top, ShooterSettings.H_X, ShooterSettings.H_Y, ShooterSettings.H_CHASSIS),
+                spot(top, ShooterSettings.TOP_A_X, ShooterSettings.TOP_A_Y, ShooterSettings.TOP_A_CHASSIS),
+                spot(top, ShooterSettings.TOP_B_X, ShooterSettings.TOP_B_Y, ShooterSettings.TOP_B_CHASSIS),
+                spot(top, ShooterSettings.TOP_C_X, ShooterSettings.TOP_C_Y, ShooterSettings.TOP_C_CHASSIS),
+                spot(top, ShooterSettings.TOP_D_X, ShooterSettings.TOP_D_Y, ShooterSettings.TOP_D_CHASSIS),
+                spot(top, ShooterSettings.TOP_E_X, ShooterSettings.TOP_E_Y, ShooterSettings.TOP_E_CHASSIS),
+                spot(top, ShooterSettings.TOP_F_X, ShooterSettings.TOP_F_Y, ShooterSettings.TOP_F_CHASSIS),
+                spot(top, ShooterSettings.TOP_G_X, ShooterSettings.TOP_G_Y, ShooterSettings.TOP_G_CHASSIS),
+                spot(top, ShooterSettings.TOP_H_X, ShooterSettings.TOP_H_Y, ShooterSettings.TOP_H_CHASSIS),
+                spot(top, ShooterSettings.I_X, ShooterSettings.I_Y, ShooterSettings.I_CHASSIS),
+                spot(top, ShooterSettings.J_X, ShooterSettings.J_Y, ShooterSettings.J_CHASSIS),
+                spot(top, ShooterSettings.TOP_I_X, ShooterSettings.TOP_I_Y, ShooterSettings.TOP_I_CHASSIS),
+                spot(top, ShooterSettings.TOP_J_X, ShooterSettings.TOP_J_Y, ShooterSettings.TOP_J_CHASSIS),
         };
+    }
+
+    /**
+     * A measured spot of {@link ShooterSettings} as {x, y, heading}, or null when it has no
+     * CHASSIS heading or lies on the other half of the field.
+     */
+    private static double[] spot(boolean top, double x, double y, double chassisHeadingDegrees) {
+        if (Double.isNaN(chassisHeadingDegrees)
+                || (y >= RobotConstants.Turret.SIDE_SWITCH_Y_INCHES) != top) {
+            return null;
+        }
+        return new double[] {x, y, chassisHeadingDegrees};
     }
 
     private static double[] point(boolean tuned, double x, double y, double headingDegrees) {
@@ -192,7 +226,7 @@ public final class ChassisAlignTable {
         } else if (!ENABLED) {
             telemetry.addData("Align table", "OFF (calculated %.1f deg)", calculated);
         } else {
-            telemetry.addData("Align table", "%s: calculated %.1f %+.1f correction (%d of 3 points)",
+            telemetry.addData("Align table", "%s: calculated %.1f %+.1f correction (%d tuned points)",
                     top ? "TOP" : "BOTTOM", calculated, correctionDegrees(pose, top), tuned);
         }
     }

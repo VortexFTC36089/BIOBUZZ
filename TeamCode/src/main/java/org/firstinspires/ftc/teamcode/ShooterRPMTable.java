@@ -13,8 +13,10 @@ import java.util.Locale;
  *
  * <p>You tune spots on the field: put the robot on a spot, find the RPM and Kp that score,
  * and enter the spot's X, Y, heading, RPM and Kp as a point. The distance from every point
- * to the hive is worked out. Between two tuned distances the RPM (and the Kp) follows a
- * straight line from one to the other, so every tuned spot gets exactly its tuned value.
+ * to the hive is worked out. Every tuned spot gets exactly its tuned value. Between two tuned
+ * distances the RPM follows a smooth curve through the spots ({@link #SMOOTH_BETWEEN_SPOTS};
+ * the Kp follows a straight line). The curve never goes above the higher or below the lower
+ * of the two spots it is between.
  * Distances less than {@value #MIN_SPREAD_INCHES} inch apart are averaged into one.
  *
  * <p>The distance is measured from the turret pivot (the robot pose moved by the pivot
@@ -30,20 +32,23 @@ import java.util.Locale;
  * that end is held. It never guesses beyond what was tuned, so tune the nearest and the
  * farthest spots you shoot from.
  *
- * <p>A point's RPM and Kp count separately: 0 means "not tuned yet" and leaves that value out
- * of that curve only. The table's one Kp drives BOTH wheels, replacing the left and right
- * Kp in {@link OuttakeControllerConfig}. Those are used only while the table has no Kp, and by
- * code that does not use the table, such as the Ks Kv Kp tuner.
+ * <p>A point with an RPM of 0 is "not tuned yet" and is left out. A tuned point with a Kp of 0
+ * is left out of the Kp curve only. The table's one Kp drives BOTH wheels, replacing the left
+ * and right Kp in {@link OuttakeControllerConfig}. Those are used only while the table has no
+ * Kp, and by code that does not use the table, such as the Ks Kv Kp tuner. The Kp does not
+ * depend on the distance: {@link ShooterSettings#P} is the one value for every spot.
+ *
+ * <p>The easy way to tune the spots is the OpMode "Test: Shooter Point Tuner"
+ * ({@link ShooterPointTuner}). By hand it goes like this:
  *
  * <p>Tuning (Panels, {@code ShooterRPMTable}), in Main TeleOp:
  * <ol>
  *    <li>Set {@link #TUNING_MODE} to true. The flywheels now run at {@link #TUNING_RPM} with
  *        {@link #TUNING_KP}.</li>
- *    <li>Drive to a spot and change {@code TUNING_KP} and {@code TUNING_RPM} until the balls
- *        go in. Kp can shift the real wheel speed a little, so after changing it, check the
- *        RPM again.</li>
- *    <li>Put the X, Y and heading shown on the Driver Station, that RPM and that Kp into a spot
- *        in {@link ShooterSettings}.</li>
+ *    <li>Drive to a spot and change {@code TUNING_RPM} until the balls go in. Find the lowest
+ *        and the highest RPM that score a full volley and take the middle.</li>
+ *    <li>Put the X, Y and heading shown on the Driver Station and that RPM into a spot in
+ *        {@link ShooterSettings}.</li>
  *    <li>Set {@code TUNING_MODE} back to false.</li>
  * </ol>
  *
@@ -58,6 +63,14 @@ public final class ShooterRPMTable {
      * in {@link OuttakeControllerConfig}.
      */
     public static boolean ENABLED = true;
+
+    /**
+     * True joins the tuned RPMs with a smooth curve, false with straight lines. Both go
+     * exactly through every tuned spot. The smooth curve is closer to the truth where the
+     * RPM changes fast from one spot to the next (close to the hive); where the RPM changes
+     * slowly the two are within a few RPM of each other.
+     */
+    public static boolean SMOOTH_BETWEEN_SPOTS = true;
 
     /** True runs the flywheels at {@link #TUNING_RPM} and {@link #TUNING_KP} everywhere. */
     public static boolean TUNING_MODE = false;
@@ -128,7 +141,7 @@ public final class ShooterRPMTable {
     public static double POINT8_RPM = ShooterSettings.H_RPM;
     public static double POINT8_KP = ShooterSettings.H_P;
 
-    // Points 9 to 13: the top half copies of spots A to E (see ShooterSettings).
+    // Points 9 to 16: the top half spots (see ShooterSettings).
 
     // Point 9: Top copy of spot A.
     public static double POINT9_X = ShooterSettings.TOP_A_X;
@@ -165,6 +178,59 @@ public final class ShooterRPMTable {
     public static double POINT13_RPM = ShooterSettings.TOP_E_RPM;
     public static double POINT13_KP = ShooterSettings.TOP_E_P;
 
+    // Points 14 to 16: more top half spots.
+
+    // Point 14: Top spot F.
+    public static double POINT14_X = ShooterSettings.TOP_F_X;
+    public static double POINT14_Y = ShooterSettings.TOP_F_Y;
+    public static double POINT14_HEADING_DEG = ShooterSettings.TOP_F_HEADING;
+    public static double POINT14_RPM = ShooterSettings.TOP_F_RPM;
+    public static double POINT14_KP = ShooterSettings.TOP_F_P;
+
+    // Point 15: Top spot G.
+    public static double POINT15_X = ShooterSettings.TOP_G_X;
+    public static double POINT15_Y = ShooterSettings.TOP_G_Y;
+    public static double POINT15_HEADING_DEG = ShooterSettings.TOP_G_HEADING;
+    public static double POINT15_RPM = ShooterSettings.TOP_G_RPM;
+    public static double POINT15_KP = ShooterSettings.TOP_G_P;
+
+    // Point 16: Top spot H.
+    public static double POINT16_X = ShooterSettings.TOP_H_X;
+    public static double POINT16_Y = ShooterSettings.TOP_H_Y;
+    public static double POINT16_HEADING_DEG = ShooterSettings.TOP_H_HEADING;
+    public static double POINT16_RPM = ShooterSettings.TOP_H_RPM;
+    public static double POINT16_KP = ShooterSettings.TOP_H_P;
+
+    // Points 17 to 20: the extra spots I and J of each half.
+
+    // Point 17: Extra bottom spot I.
+    public static double POINT17_X = ShooterSettings.I_X;
+    public static double POINT17_Y = ShooterSettings.I_Y;
+    public static double POINT17_HEADING_DEG = ShooterSettings.I_HEADING;
+    public static double POINT17_RPM = ShooterSettings.I_RPM;
+    public static double POINT17_KP = ShooterSettings.I_P;
+
+    // Point 18: Extra bottom spot J.
+    public static double POINT18_X = ShooterSettings.J_X;
+    public static double POINT18_Y = ShooterSettings.J_Y;
+    public static double POINT18_HEADING_DEG = ShooterSettings.J_HEADING;
+    public static double POINT18_RPM = ShooterSettings.J_RPM;
+    public static double POINT18_KP = ShooterSettings.J_P;
+
+    // Point 19: Extra top spot I.
+    public static double POINT19_X = ShooterSettings.TOP_I_X;
+    public static double POINT19_Y = ShooterSettings.TOP_I_Y;
+    public static double POINT19_HEADING_DEG = ShooterSettings.TOP_I_HEADING;
+    public static double POINT19_RPM = ShooterSettings.TOP_I_RPM;
+    public static double POINT19_KP = ShooterSettings.TOP_I_P;
+
+    // Point 20: Extra top spot J.
+    public static double POINT20_X = ShooterSettings.TOP_J_X;
+    public static double POINT20_Y = ShooterSettings.TOP_J_Y;
+    public static double POINT20_HEADING_DEG = ShooterSettings.TOP_J_HEADING;
+    public static double POINT20_RPM = ShooterSettings.TOP_J_RPM;
+    public static double POINT20_KP = ShooterSettings.TOP_J_P;
+
     /** The table never asks for less than this, whatever the points say. */
     public static double MIN_RPM = ShooterSettings.MIN_RPM;
     /** The table never asks for more than this, whatever the points say. */
@@ -180,16 +246,48 @@ public final class ShooterRPMTable {
         // Utility class.
     }
 
-    /** A value against distance: straight lines between the tuned points. */
+    /**
+     * A value against distance, through the tuned points: straight lines between them, or a
+     * smooth curve that never overshoots them.
+     */
     public static final class Curve {
         private final double[] distances;
         private final double[] values;
+        /** Slope of the smooth curve at each point, or null for straight lines. */
+        private final double[] slopes;
         public final int pointCount;
 
-        private Curve(double[] distances, double[] values, int pointCount) {
+        private Curve(double[] distances, double[] values, int pointCount, boolean smooth) {
             this.distances = distances;
             this.values = values;
             this.pointCount = pointCount;
+            // Two points or fewer: a straight line is all there is.
+            this.slopes = smooth && distances.length >= 3 ? smoothSlopes(distances, values) : null;
+        }
+
+        /**
+         * Slopes for a monotone cubic curve (Fritsch-Carlson): flat at a point that is higher
+         * or lower than both its neighbours, so the curve stays between neighbouring points.
+         */
+        private static double[] smoothSlopes(double[] x, double[] y) {
+            int n = x.length;
+            double[] width = new double[n - 1];
+            double[] rise = new double[n - 1];
+            for (int i = 0; i < n - 1; i++) {
+                width[i] = x[i + 1] - x[i];
+                rise[i] = (y[i + 1] - y[i]) / width[i];
+            }
+            double[] slope = new double[n];
+            slope[0] = rise[0];
+            slope[n - 1] = rise[n - 2];
+            for (int i = 1; i < n - 1; i++) {
+                if (rise[i - 1] * rise[i] > 0.0) {
+                    double w1 = 2.0 * width[i] + width[i - 1];
+                    double w2 = width[i] + 2.0 * width[i - 1];
+                    slope[i] = (w1 + w2) / (w1 / rise[i - 1] + w2 / rise[i]);
+                }
+            }
+            return slope;
         }
 
         /** @return the value at a distance, held at the end values outside the tuned range */
@@ -203,9 +301,17 @@ public final class ShooterRPMTable {
             }
             for (int i = 1; i <= last; i++) {
                 if (distanceInches <= distances[i]) {
-                    double t = (distanceInches - distances[i - 1])
-                            / (distances[i] - distances[i - 1]);
-                    return values[i - 1] + t * (values[i] - values[i - 1]);
+                    double width = distances[i] - distances[i - 1];
+                    double t = (distanceInches - distances[i - 1]) / width;
+                    if (slopes == null) {
+                        return values[i - 1] + t * (values[i] - values[i - 1]);
+                    }
+                    double t2 = t * t;
+                    double t3 = t2 * t;
+                    return (2.0 * t3 - 3.0 * t2 + 1.0) * values[i - 1]
+                            + (t3 - 2.0 * t2 + t) * width * slopes[i - 1]
+                            + (-2.0 * t3 + 3.0 * t2) * values[i]
+                            + (t3 - t2) * width * slopes[i];
                 }
             }
             return values[last];
@@ -269,21 +375,32 @@ public final class ShooterRPMTable {
                 {POINT11_X, POINT11_Y, POINT11_RPM, POINT11_KP, POINT11_HEADING_DEG},
                 {POINT12_X, POINT12_Y, POINT12_RPM, POINT12_KP, POINT12_HEADING_DEG},
                 {POINT13_X, POINT13_Y, POINT13_RPM, POINT13_KP, POINT13_HEADING_DEG},
+                {POINT14_X, POINT14_Y, POINT14_RPM, POINT14_KP, POINT14_HEADING_DEG},
+                {POINT15_X, POINT15_Y, POINT15_RPM, POINT15_KP, POINT15_HEADING_DEG},
+                {POINT16_X, POINT16_Y, POINT16_RPM, POINT16_KP, POINT16_HEADING_DEG},
+                {POINT17_X, POINT17_Y, POINT17_RPM, POINT17_KP, POINT17_HEADING_DEG},
+                {POINT18_X, POINT18_Y, POINT18_RPM, POINT18_KP, POINT18_HEADING_DEG},
+                {POINT19_X, POINT19_Y, POINT19_RPM, POINT19_KP, POINT19_HEADING_DEG},
+                {POINT20_X, POINT20_Y, POINT20_RPM, POINT20_KP, POINT20_HEADING_DEG},
         };
-        Curve curve = curveFromHalf(table, column, top);
+        // Only the RPM is smoothed: the Kp is the same at every spot.
+        boolean smooth = SMOOTH_BETWEEN_SPOTS && column == RPM_COLUMN;
+        Curve curve = curveFromHalf(table, column, top, smooth);
         if (curve == null) {
-            curve = curveFromHalf(table, column, !top);
+            curve = curveFromHalf(table, column, !top, smooth);
         }
         return curve != null
-                ? curve : new Curve(new double[] {0.0}, new double[] {fallback}, 0);
+                ? curve : new Curve(new double[] {0.0}, new double[] {fallback}, 0, false);
     }
 
     /** @return the curve through the tuned points on one half, or null when it has none */
-    private static Curve curveFromHalf(double[][] table, int column, boolean top) {
+    private static Curve curveFromHalf(double[][] table, int column, boolean top, boolean smooth) {
         double[][] tuned = new double[table.length][];
         int count = 0;
         for (double[] point : table) {
-            if (point[column] > 0.0 && isTopHalf(point[1]) == top) {
+            // A spot with no RPM has not been measured: its place is not a real one, so it
+            // is left out of the Kp curve too.
+            if (point[column] > 0.0 && point[RPM_COLUMN] > 0.0 && isTopHalf(point[1]) == top) {
                 double distance = distanceToHive(point[0], point[1],
                         Math.toRadians(point[HEADING_COLUMN]));
                 tuned[count++] = new double[] {distance, point[column]};
@@ -310,7 +427,8 @@ public final class ShooterRPMTable {
                 start = i;
             }
         }
-        return new Curve(Arrays.copyOf(distances, groups), Arrays.copyOf(values, groups), count);
+        return new Curve(Arrays.copyOf(distances, groups), Arrays.copyOf(values, groups), count,
+                smooth);
     }
 
     /** @return the flywheel RPM to use with the robot at {@code pose} */
@@ -321,6 +439,14 @@ public final class ShooterRPMTable {
         if (TUNING_MODE) {
             return clip(TUNING_RPM, MIN_RPM, MAX_RPM);
         }
+        return tunedRpmAt(pose);
+    }
+
+    /**
+     * @return the RPM the tuned spots give with the robot at {@code pose}, also while
+     *         {@link #TUNING_MODE} is on or the table is switched off
+     */
+    public static double tunedRpmAt(Pose pose) {
         double distance = distanceToHive(pose.x(), pose.y(), pose.heading());
         double rpm = clip(rpmCurve(isTopHalf(pose.y())).valueAt(distance), MIN_RPM, MAX_RPM);
         // A bad pose must not reach the flywheels.

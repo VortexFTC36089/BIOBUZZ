@@ -27,7 +27,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
  *    <li>Only the spots on the aimed side of the field are used: the 3 points below plus the
  *        measured spots A to H of {@link ShooterSettings} that have a TURRET direction (field
  *        degrees, from the measurement sheet; edit them in {@code ShooterSettings.java}).
- *        The top half has its own copies of the bottom spots there (TOP_A to TOP_E).</li>
+ *        The top half has its own spots there (TOP_A to TOP_J).</li>
  *    <li>On a tuned spot, the turret goes to exactly the angle tuned there.</li>
  *    <li>Between spots the corrections are blended, nearer spots counting more. The blend
  *        never goes beyond the smallest or largest tuned correction.</li>
@@ -64,11 +64,11 @@ public final class TurretAngleTable {
     @Sorter(sort = 2) public static double TUNING_ANGLE_DEG = 0;
 
     /**
-     * 0 (default): the top half uses its own spots, the TOP_A to TOP_E copies in
+     * 0 (default): the top half uses its own spots, TOP_A to TOP_J in
      * {@link ShooterSettings}. Those are the bottom spots mirrored across the middle line
      * (Y = 72), which is the same as -1 here, and each one can be tuned on its own.
      *
-     * <p>Not 0: the bottom spots A to H are ALSO placed on the top half at the mirrored place
+     * <p>Not 0: the bottom spots A to J are ALSO placed on the top half at the mirrored place
      * (same X, Y = 144 - Y, heading mirrored), on top of the TOP spots, and this is how much
      * of each bottom correction they carry: 1 = the same correction in turret degrees (right
      * if the bottom error comes from the robot, e.g. the turret zero), -1 = the opposite sign
@@ -208,6 +208,13 @@ public final class TurretAngleTable {
                 spot(top, ShooterSettings.TOP_C_X, ShooterSettings.TOP_C_Y, ShooterSettings.TOP_C_HEADING, ShooterSettings.TOP_C_TURRET),
                 spot(top, ShooterSettings.TOP_D_X, ShooterSettings.TOP_D_Y, ShooterSettings.TOP_D_HEADING, ShooterSettings.TOP_D_TURRET),
                 spot(top, ShooterSettings.TOP_E_X, ShooterSettings.TOP_E_Y, ShooterSettings.TOP_E_HEADING, ShooterSettings.TOP_E_TURRET),
+                spot(top, ShooterSettings.TOP_F_X, ShooterSettings.TOP_F_Y, ShooterSettings.TOP_F_HEADING, ShooterSettings.TOP_F_TURRET),
+                spot(top, ShooterSettings.TOP_G_X, ShooterSettings.TOP_G_Y, ShooterSettings.TOP_G_HEADING, ShooterSettings.TOP_G_TURRET),
+                spot(top, ShooterSettings.TOP_H_X, ShooterSettings.TOP_H_Y, ShooterSettings.TOP_H_HEADING, ShooterSettings.TOP_H_TURRET),
+                spot(top, ShooterSettings.I_X, ShooterSettings.I_Y, ShooterSettings.I_HEADING, ShooterSettings.I_TURRET),
+                spot(top, ShooterSettings.J_X, ShooterSettings.J_Y, ShooterSettings.J_HEADING, ShooterSettings.J_TURRET),
+                spot(top, ShooterSettings.TOP_I_X, ShooterSettings.TOP_I_Y, ShooterSettings.TOP_I_HEADING, ShooterSettings.TOP_I_TURRET),
+                spot(top, ShooterSettings.TOP_J_X, ShooterSettings.TOP_J_Y, ShooterSettings.TOP_J_HEADING, ShooterSettings.TOP_J_TURRET),
         };
         double[][] mirrored = !top ? new double[0][] : new double[][] {
                 mirroredSpot(ShooterSettings.A_X, ShooterSettings.A_Y, ShooterSettings.A_HEADING, ShooterSettings.A_TURRET),
@@ -218,6 +225,8 @@ public final class TurretAngleTable {
                 mirroredSpot(ShooterSettings.F_X, ShooterSettings.F_Y, ShooterSettings.F_HEADING, ShooterSettings.F_TURRET),
                 mirroredSpot(ShooterSettings.G_X, ShooterSettings.G_Y, ShooterSettings.G_HEADING, ShooterSettings.G_TURRET),
                 mirroredSpot(ShooterSettings.H_X, ShooterSettings.H_Y, ShooterSettings.H_HEADING, ShooterSettings.H_TURRET),
+                mirroredSpot(ShooterSettings.I_X, ShooterSettings.I_Y, ShooterSettings.I_HEADING, ShooterSettings.I_TURRET),
+                mirroredSpot(ShooterSettings.J_X, ShooterSettings.J_Y, ShooterSettings.J_HEADING, ShooterSettings.J_TURRET),
         };
         double[][] all = new double[own.length + spots.length + mirrored.length][];
         System.arraycopy(own, 0, all, 0, own.length);

@@ -30,8 +30,7 @@ import com.qualcomm.robotcore.hardware.Gamepad;
  * jobs that have no button of their own in the list above. Each one is on the button it
  * has in Main TeleOp:
  * <ul>
- *   <li>Triangle = align the chassis to the hive on/off, Cross = flower servo A/B,
- *       R2 hold = twitch the flower servo</li>
+ *   <li>Triangle = align the chassis to the hive on/off, Cross = flower servo A/B</li>
  *   <li>Circle hold = reverse transfer, L2 hold = open the gate</li>
  *   <li>Dpad Up = turret straight ahead, Dpad Down = turret tracks the hive,
  *       Dpad Left / Right hold = move the turret by hand</li>
@@ -53,7 +52,6 @@ public class SoloGamepad {
     private final TwoJobButton cross = new TwoJobButton();
     private final TwoJobButton circle = new TwoJobButton();
     private final TwoJobButton leftTrigger = new TwoJobButton();
-    private final TwoJobButton rightTrigger = new TwoJobButton();
     private final TwoJobButton dpadUp = new TwoJobButton();
     private final TwoJobButton dpadDown = new TwoJobButton();
     private final TwoJobButton dpadLeft = new TwoJobButton();
@@ -121,10 +119,8 @@ public class SoloGamepad {
         // + touchpad, L2: open the gate
         operator.left_trigger = leftTrigger.shifted() ? pad.left_trigger : 0f;
 
-        rightTrigger.update(rightTriggerHeld, shift);
-        operator.right_bumper = rightTrigger.normal();    // R2: shoot balls
-        // + touchpad: twitch the flower servo
-        driver.right_trigger = rightTrigger.shifted() ? pad.right_trigger : 0f;
+        // R2: shoot balls. R2 has no touchpad job, so it always shoots.
+        operator.right_bumper = rightTriggerHeld;
 
         dpadUp.update(pad.dpad_up, shift);
         driver.dpad_up = dpadUp.normal();             // Dpad Up: speed +

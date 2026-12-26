@@ -12,6 +12,10 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
  * Up/Down changes the target RPM, and gamepad 2 Cross switches between the primary
  * and secondary target RPM presets. Values are also exposed through the
  * configurable panel.
+ *
+ * <p>The speed trim ({@link OuttakeControllerConfig#KI_VOLTS_PER_RPM_SECOND}) is switched
+ * off while this OpMode runs. It would hide a wrong Ks or Kv by correcting for it, and
+ * here the error must be seen to tune them.
  */
 @TeleOp(name = "Test: Outtake Ks Kv Kp Tuning", group = RobotConstants.OpModeGroups.TEST)
 public class OuttakeTuning extends OpMode {
@@ -42,10 +46,15 @@ public class OuttakeTuning extends OpMode {
     private double targetRpm;
     private boolean running;
     private boolean secondaryTargetSelected;
+    /** The speed trim gain before this OpMode switched it off, or NaN before init. */
+    private double trimGainBefore = Double.NaN;
 
     @Override
     public void init() {
         outtake = new OuttakeSubsystem(hardwareMap);
+        // Off here, so a wrong Ks or Kv shows as an RPM error instead of being corrected.
+        trimGainBefore = OuttakeControllerConfig.KI_VOLTS_PER_RPM_SECOND;
+        OuttakeControllerConfig.KI_VOLTS_PER_RPM_SECOND = 0.0;
         targetRpm = RobotConstants.Outtake.TARGET_RPM;
         outtake.stop();
 
@@ -128,6 +137,9 @@ public class OuttakeTuning extends OpMode {
                 outtake.getLeftRpm(), outtake.getRightRpm());
         telemetry.addData("Error RPM L/R", "%.0f / %.0f",
                 outtake.getLeftRpmError(), outtake.getRightRpmError());
+        // The reading above moves in steps of about 43 RPM; this is its half-second average.
+        telemetry.addData("Steady RPM L/R", "%.0f / %.0f (speed trim is off in this tuner)",
+                outtake.getAverageLeftRpm(), outtake.getAverageRightRpm());
         telemetry.addData("Battery voltage", "%.2f V", outtake.getBatteryVoltage());
         telemetry.addData("Command power L/R", "%.3f / %.3f",
                 outtake.getLeftPowerCommand(), outtake.getRightPowerCommand());
@@ -202,6 +214,10 @@ public class OuttakeTuning extends OpMode {
     @Override
     public void stop() {
         running = false;
+        if (!Double.isNaN(trimGainBefore)) {
+            OuttakeControllerConfig.KI_VOLTS_PER_RPM_SECOND = trimGainBefore;
+            trimGainBefore = Double.NaN;
+        }
         if (outtake != null) {
             outtake.stop();
         }

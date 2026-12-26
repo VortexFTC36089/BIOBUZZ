@@ -12,7 +12,6 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
@@ -25,7 +24,9 @@ import java.util.function.DoubleSupplier;
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
+import static com.pedropathing.ivy.groups.Groups.race;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
 /**
@@ -56,7 +57,7 @@ public class MainTeleOp extends OpMode {
 
     /**
      * Set to {@code true} to bring back the {@code flower} servo on Gamepad 1
-     * (Cross = positions A/B, hold R2 = twitch). While {@code false} the servo is never touched (no
+     * (Cross = positions A/B). While {@code false} the servo is never touched (no
      * hardware lookup, no position command), so TeleOp runs fine without it
      * configured.
      */
@@ -130,7 +131,7 @@ public class MainTeleOp extends OpMode {
     private boolean turretJogging;
 
     /** Length of the vibration on both gamepads when the intake becomes full (4 balls). */
-    private static final int INTAKE_FULL_RUMBLE_MS = 500;
+    private static final int INTAKE_FULL_RUMBLE_MS = 1500;
     /** Watches the intake motor current and tells when the intake is full. */
     private final IntakeFullDetector intakeFull = new IntakeFullDetector();
     /** How many times the gamepads have vibrated for a full intake since Init. */
@@ -164,10 +165,6 @@ public class MainTeleOp extends OpMode {
     /** True when the calculator had no valid shot and the table RPM was used instead. */
     private boolean calculatorFellBack;
     private boolean servoAtPositionB;
-    /** True while {@link #twitchFlower()} was running on the last loop. */
-    private boolean flowerTwitching;
-    /** Time since the current flower twitch started. */
-    private final ElapsedTime flowerTwitchTimer = new ElapsedTime();
     private Command activeShoot;
     private double speedMultiplier = RobotConstants.Drive.DEFAULT_SPEED_MULTIPLIER;
 
@@ -419,13 +416,15 @@ public class MainTeleOp extends OpMode {
         telemetry.addLine("G1: Dpad Up/Down = speed +/-  |  L1 hold = slow");
         telemetry.addLine("G1: Dpad Left = drive to top angle shot  |  Dpad Right = bottom angle shot");
         telemetry.addLine("G1: Square = drive to bottom shooting spot  |  Circle = drive to opposite pose  |  any stick cancels"
-                + (flowerServo ? "  |  Cross = servo A/B  |  R2 hold = twitch flower" : ""));
+                + (flowerServo ? "  |  Cross = servo A/B" : ""));
         telemetry.addLine("G1: Triangle = align chassis to the hive on/off  |  turn stick cancels");
         telemetry.addLine("G2: Cross hold = intake  |  Triangle hold = reverse intake");
         telemetry.addLine("G2: Square hold = transfer  |  Circle hold = reverse transfer");
         telemetry.addLine("G2: L2 hold = open gate  |  R1 hold = shoot balls");
         telemetry.addLine("G1 and G2 vibrate when the intake is full (4 balls)."
-                + " The intake button then does nothing until you shoot");
+                + (RobotConstants.Intake.FULL_LOCK_ENABLED
+                ? " The intake button then does nothing until you shoot"
+                : " The intake button keeps working"));
         telemetry.addLine("Outtake flywheels run the whole time after Play");
         if (turretPresent) {
             telemetry.addLine("Turret tracks the HIVE from Play on (top/bottom side picked from the robot's Y)");
@@ -448,6 +447,28 @@ public class MainTeleOp extends OpMode {
     /** Button that turns chassis align on, shown on the driving screen while it is off. */
     protected String alignButtonName() {
         return "G1 Triangle";
+    }
+
+    /**
+     * Extra lines at the very top of the driving screen. Nothing here;
+     * {@link ShooterPointTuner} shows its tuning readout there.
+     */
+    protected void addTopTelemetry() {
+    }
+
+    /** @return the robot pose from the follower, for OpModes built on this one */
+    protected Pose robotPose() {
+        return follower.pose();
+    }
+
+    /** @return the turret, or null while it is switched off, for OpModes built on this one */
+    protected TurretSubsystem turretOrNull() {
+        return turret;
+    }
+
+    /** @return the flywheels and gate, for OpModes built on this one */
+    protected OuttakeSubsystem flywheels() {
+        return outtake;
     }
 
     /**
@@ -590,29 +611,24 @@ public class MainTeleOp extends OpMode {
             commandManualDrive(forward, strafe, turn);
         }
 
-        // ---- Flower ramp servo (Gamepad 1 Cross toggles, R2 hold twitches) ----
+        // ---- Flower ramp servo (Gamepad 1 Cross switches between A and B) ----
         if (servo != null) {
             if (servoToggle.update(driverPad.cross)) {
                 servoAtPositionB = !servoAtPositionB;
             }
-            if (driverPad.right_trigger > RobotConstants.Intake.TRIGGER_DEADZONE) {
-                twitchFlower();
-            } else {
-                flowerTwitching = false;
-                // Sent every loop so a position edited in Panels moves the servo right away.
-                servo.setPosition(servoAtPositionB
-                        ? RobotConstants.FlowerRamp.POSITION_B
-                        : RobotConstants.FlowerRamp.POSITION_A);
-            }
+            // Sent every loop so a position edited in Panels moves the servo right away.
+            servo.setPosition(servoAtPositionB
+                    ? RobotConstants.FlowerRamp.POSITION_B
+                    : RobotConstants.FlowerRamp.POSITION_A);
         }
 
         // ---- Shoot balls (Gamepad 2 R1, the right bumper) ----
-        // Fires at once and keeps feeding while held. Face buttons and L2 are ignored while
-        // shooting, and releasing R1 cancels the sequence, stops the feed and closes the gate.
+        // Repeat the sequence while held. Face buttons and L2 are ignored while
+        // shooting, and releasing R1 cancels the sequence and stops the feed.
         boolean shootPressed = operatorPad.right_bumper;
         boolean shooting = isShootActive();
         if (shootPressed && !shooting) {
-            activeShoot = shootBalls();
+            activeShoot = com.pedropathing.ivy.groups.Groups.loop(shootBalls());
             schedule(activeShoot);
             shooting = true;
             // The balls are leaving: the intake button works again.
@@ -701,24 +717,6 @@ public class MainTeleOp extends OpMode {
             follower.manual(0.0, 0.0, 0.0);
             follower.update();
         }
-    }
-
-    /**
-     * Twitches the flower servo between position B and the twitch position, switching every
-     * {@link RobotConstants.FlowerRamp#TWITCH_INTERVAL_MS}. Call it every loop for as long
-     * as the servo should twitch; the first call starts with a move to the twitch
-     * position. Does not block.
-     */
-    private void twitchFlower() {
-        if (!flowerTwitching) {
-            flowerTwitching = true;
-            flowerTwitchTimer.reset();
-        }
-        long step = (long) (flowerTwitchTimer.milliseconds()
-                / RobotConstants.FlowerRamp.TWITCH_INTERVAL_MS);
-        servo.setPosition(step % 2 == 0
-                ? RobotConstants.FlowerRamp.TWITCH_POSITION
-                : RobotConstants.FlowerRamp.POSITION_B);
     }
 
     /**
@@ -883,25 +881,39 @@ public class MainTeleOp extends OpMode {
     }
 
     /**
-     * TeleOp shoot (Gamepad 2 R1): fires at once, with no waits. On the press the gate opens
-     * and the intake and transfer feed the balls into the flywheels (which run all TeleOp),
-     * and the turret is held still. It keeps feeding until R1 is released; the release
-     * stops the feed, closes the gate and lets the turret aim again (see the R1 code in
-     * {@code loop()}).
+     * TeleOp shoot sequence: wait for the already-running flywheels to be at
+     * speed, wait for the turret to finish aiming, open the gate, feed with
+     * intake and transfer, then stop the feed and close the gate. The
+     * flywheels are left running.
      *
-     * <p>It does NOT wait for the flywheels to be at speed or for the turret to be aimed:
-     * a ball fired before that misses.
+     * <p>The readiness wait has a timeout of the longer subsystem limit, so a
+     * slow flywheel or a turret that never settles delays the shot but cannot
+     * block it forever.
      */
     private Command shootBalls() {
         return sequential(
+                // Do not push balls into the closed gate while waiting.
+                race(
+                        waitUntil(() -> outtake.atSpeed() && turretReadyToShoot()),
+                        waitMs(Math.max(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS,
+                                RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS))
+                ),
                 instant(() -> {
+                    // The turret stays perfectly still while the balls leave.
                     setTurretShotFreeze(true);
                     outtake.setGateOpen(true);
+                }),
+                waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
+                instant(() -> {
                     intake.intake();
                     intake.transfer();
                 }),
-                // Keep feeding until the release of R1 cancels this command.
-                waitUntil(() -> false)
+                waitMs(RobotConstants.Auto.FEED_TIME_MS),
+                instant(() -> {
+                    intake.stop();
+                    outtake.setGateOpen(false);
+                    setTurretShotFreeze(false);
+                })
         );
     }
 
@@ -910,6 +922,20 @@ public class MainTeleOp extends OpMode {
         if (turret != null) {
             turret.setShotFreeze(freeze);
         }
+    }
+
+    /**
+     * @return {@code true} if the shot does not need to wait for the turret:
+     *         there is no turret, the turret is aimed at its target, the
+     *         operator has deliberately parked it (HOME / MANUAL / DISABLED) and
+     *         is aiming with the whole robot instead, or a fault has stopped it
+     *         (it will not get any closer by waiting)
+     */
+    private boolean turretReadyToShoot() {
+        return turret == null
+                || turret.getMode() != TurretSubsystem.TurretMode.TRACKING
+                || turret.hasEncoderFault()
+                || turret.isAimedAtTarget();
     }
 
     /**
@@ -1070,6 +1096,7 @@ public class MainTeleOp extends OpMode {
         lastLoopNanos = now;
 
         Pose pose = follower.pose();
+        addTopTelemetry();
         // Turret first: its state, warnings and angles must be visible without
         // scrolling the Driver Station, because they show why it is or is not aiming.
         if (turret != null) {
@@ -1124,6 +1151,16 @@ public class MainTeleOp extends OpMode {
         telemetry.addData("Outtake Motor", outtake.getMotorState());
         telemetry.addData("Outtake RPM (L/R)", "%.0f / %.0f (target=%.0f, atSpeed=%b)",
                 outtake.getLeftRpm(), outtake.getRightRpm(), outtake.getTargetRpm(), outtake.atSpeed());
+        // The reading above moves in steps of about 43 RPM. This is its average over half a
+        // second: the speed the wheels really hold. The trim is what keeps it on the target.
+        telemetry.addData("Outtake steady RPM (L/R)", "%.0f / %.0f (trim %+.2f V / %+.2f V)",
+                outtake.getAverageLeftRpm(), outtake.getAverageRightRpm(),
+                outtake.getLeftTrimVolts(), outtake.getRightTrimVolts());
+        if (!Double.isNaN(outtake.getVolleyLowestRpm())) {
+            telemetry.addData("Last volley", "wheels fell to %.0f RPM (%.0f below the target)",
+                    outtake.getVolleyLowestRpm(),
+                    outtake.getVolleyTargetRpm() - outtake.getVolleyLowestRpm());
+        }
         telemetry.addData("Outtake Vbat / command (L/R)", "%.2f V / %.2f V, %.2f V",
                 outtake.getBatteryVoltage(), outtake.getLeftVoltageCommand(),
                 outtake.getRightVoltageCommand());
@@ -1134,8 +1171,6 @@ public class MainTeleOp extends OpMode {
         telemetry.addData("Shoot balls", isShootActive() ? "RUNNING" : "OFF");
         telemetry.addData("Servo", servo == null
                 ? "DISABLED"
-                : flowerTwitching
-                ? "TWITCHING"
                 : (servoAtPositionB ? "POSITION_B" : "POSITION_A"));
         addGamepadStatus();
         telemetry.addData("Drive to pose", drivingToPose ? "FOLLOWING" : "OFF");

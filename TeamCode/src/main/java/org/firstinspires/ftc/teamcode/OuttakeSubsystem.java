@@ -8,8 +8,8 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.RobotLog;
 
 /**
- * Dual-motor outtake controlled by custom voltage feedforward and proportional
- * velocity feedback, with a manually controlled game-piece gate.
+ * Dual-motor outtake controlled by custom voltage feedforward, proportional velocity
+ * feedback and a slow speed trim, with a manually controlled game-piece gate.
  *
  * <p>Call {@link #update()} once per OpMode loop. The motors run in
  * {@code RUN_WITHOUT_ENCODER}; encoder velocity is measured in ticks/second and
@@ -47,6 +47,19 @@ public class OuttakeSubsystem {
     private double rightVoltageCommand;
     private String controllerFault = "";
 
+    /** Speed trim of each wheel, in volts (see OuttakeControllerConfig.KI_VOLTS_PER_RPM_SECOND). */
+    private double leftTrimVolts;
+    private double rightTrimVolts;
+    /** Time of the last {@link #update()}, or 0 before the first one. */
+    private long lastUpdateNanos;
+    /** Wheel speeds averaged over OuttakeControllerConfig.AVERAGE_RPM_SECONDS. */
+    private double averageLeftRpm;
+    private double averageRightRpm;
+    private boolean averageInitialized;
+    /** Lowest speed of the two wheels' average since the gate last opened, and the target then. */
+    private double volleyLowestRpm = Double.NaN;
+    private double volleyTargetRpm = Double.NaN;
+
     public OuttakeSubsystem(HardwareMap hardwareMap) {
         this.hardwareMap = hardwareMap;
         leftMotor = hardwareMap.get(DcMotorEx.class, RobotConstants.Outtake.LEFT_MOTOR);
@@ -79,6 +92,11 @@ public class OuttakeSubsystem {
             return;
         }
         gateOpen = gateRequestedOpen;
+        if (gateOpen) {
+            // A new volley: start its lowest-speed record again.
+            volleyLowestRpm = Double.NaN;
+            volleyTargetRpm = targetRpm;
+        }
         gateServo.setPosition(gateOpen
                 ? RobotConstants.Outtake.GATE_OPEN_POSITION
                 : RobotConstants.Outtake.GATE_CLOSED_POSITION);
@@ -149,7 +167,20 @@ public class OuttakeSubsystem {
      * writes both motor powers. Call once per OpMode loop.
      */
     public void update() {
+        update(System.nanoTime());
+    }
+
+    /** {@link #update()} with the time passed in. */
+    void update(long nowNanos) {
         applyGate();
+
+        // Time since the last update, for the speed trim and the averaged speed. 0 on the
+        // first update and after a stalled loop, where it would be meaningless.
+        double dtSeconds = lastUpdateNanos == 0L ? 0.0 : (nowNanos - lastUpdateNanos) / 1e9;
+        lastUpdateNanos = nowNanos;
+        if (!(dtSeconds > 0.0) || dtSeconds > 0.25) {
+            dtSeconds = 0.0;
+        }
 
         double ticksPerRev = RobotConstants.Outtake.TICKS_PER_REV;
         double alpha = OuttakeControllerConfig.VELOCITY_FILTER_ALPHA;
@@ -177,10 +208,18 @@ public class OuttakeSubsystem {
             filteredLeftRpm = alpha * measuredLeftRpm + (1.0 - alpha) * filteredLeftRpm;
             filteredRightRpm = alpha * measuredRightRpm + (1.0 - alpha) * filteredRightRpm;
         }
+        updateAverageRpm(dtSeconds);
+        if (gateOpen) {
+            double bothWheels = (measuredLeftRpm + measuredRightRpm) / 2.0;
+            if (Double.isNaN(volleyLowestRpm) || bothWheels < volleyLowestRpm) {
+                volleyLowestRpm = bothWheels;
+            }
+        }
 
         if (targetRpm <= 0.0) {
             controllerFault = "";
             motorState = MotorState.OFF;
+            resetTrim();
             setMotorPowers(0.0, 0.0);
             return;
         }
@@ -196,22 +235,29 @@ public class OuttakeSubsystem {
             return;
         }
 
-        double leftVolts = calculateCommandVoltage(
+        double maxPower = OuttakeControllerConfig.MAX_OUTPUT;
+        double maxVolts = maxPower * batteryVoltage;
+        double leftBaseVolts = calculateCommandVoltage(
                 OuttakeControllerConfig.LEFT_KS_VOLTS,
                 OuttakeControllerConfig.LEFT_KV_VOLTS_PER_RPM,
                 getLeftKp(),
                 filteredLeftRpm);
-        double rightVolts = calculateCommandVoltage(
+        double rightBaseVolts = calculateCommandVoltage(
                 OuttakeControllerConfig.RIGHT_KS_VOLTS,
                 OuttakeControllerConfig.RIGHT_KV_VOLTS_PER_RPM,
                 getRightKp(),
                 filteredRightRpm);
+        leftTrimVolts = nextTrim(leftTrimVolts, targetRpm - filteredLeftRpm,
+                leftBaseVolts, maxVolts, dtSeconds);
+        rightTrimVolts = nextTrim(rightTrimVolts, targetRpm - filteredRightRpm,
+                rightBaseVolts, maxVolts, dtSeconds);
+        double leftVolts = leftBaseVolts + leftTrimVolts;
+        double rightVolts = rightBaseVolts + rightTrimVolts;
         if (!isFinite(leftVolts) || !isFinite(rightVolts)) {
             failSafe("Controller voltage calculation is not finite");
             return;
         }
 
-        double maxPower = OuttakeControllerConfig.MAX_OUTPUT;
         leftPowerCommand = clip(leftVolts / batteryVoltage, 0.0, maxPower);
         rightPowerCommand = clip(rightVolts / batteryVoltage, 0.0, maxPower);
         leftVoltageCommand = leftPowerCommand * batteryVoltage;
@@ -260,6 +306,60 @@ public class OuttakeSubsystem {
         double feedforwardVolts = kS + kV * targetRpm;
         double feedbackVolts = kP * (targetRpm - actualRpm);
         return feedforwardVolts + feedbackVolts;
+    }
+
+    /**
+     * The speed trim for the next loop: the old trim moved by Ki x error x time. It stands
+     * still while a volley is running (gate open), while the wheel is far from the target
+     * (spinning up, or just hit by a ball) and while the motor is already at its limit in
+     * that direction, so it only ever learns the steady error.
+     *
+     * @param trimVolts  the trim now
+     * @param errorRpm   target minus measured speed
+     * @param baseVolts  Ks + Kv + Kp voltage, without the trim
+     * @param maxVolts   the most the motor can be given right now
+     * @param dtSeconds  time since the last loop, 0 if unknown
+     */
+    private double nextTrim(double trimVolts, double errorRpm, double baseVolts,
+                            double maxVolts, double dtSeconds) {
+        double ki = OuttakeControllerConfig.KI_VOLTS_PER_RPM_SECOND;
+        double zone = OuttakeControllerConfig.TRIM_ZONE_RPM;
+        double limit = OuttakeControllerConfig.TRIM_MAX_VOLTS;
+        if (!isFinitePositive(ki) || !isFinitePositive(limit)) {
+            return 0.0;
+        }
+        if (gateOpen || dtSeconds <= 0.0 || !isFinite(errorRpm) || !isFinite(baseVolts)
+                || !isFinitePositive(zone) || Math.abs(errorRpm) > zone) {
+            return clip(trimVolts, -limit, limit);
+        }
+        double volts = baseVolts + trimVolts;
+        boolean atLimit = (volts >= maxVolts && errorRpm > 0.0) || (volts <= 0.0 && errorRpm < 0.0);
+        if (atLimit) {
+            return clip(trimVolts, -limit, limit);
+        }
+        return clip(trimVolts + ki * errorRpm * dtSeconds, -limit, limit);
+    }
+
+    private void resetTrim() {
+        leftTrimVolts = 0.0;
+        rightTrimVolts = 0.0;
+    }
+
+    /** Moves the averaged speeds toward the measured ones. */
+    private void updateAverageRpm(double dtSeconds) {
+        double seconds = OuttakeControllerConfig.AVERAGE_RPM_SECONDS;
+        if (!averageInitialized || !isFinitePositive(seconds) || dtSeconds <= 0.0) {
+            // Start from the measured speed; with no usable time step, do not average.
+            if (!averageInitialized || !isFinitePositive(seconds)) {
+                averageLeftRpm = measuredLeftRpm;
+                averageRightRpm = measuredRightRpm;
+                averageInitialized = true;
+            }
+            return;
+        }
+        double weight = 1.0 - Math.exp(-dtSeconds / seconds);
+        averageLeftRpm += weight * (measuredLeftRpm - averageLeftRpm);
+        averageRightRpm += weight * (measuredRightRpm - averageRightRpm);
     }
 
     private double readBatteryVoltage() {
@@ -332,6 +432,39 @@ public class OuttakeSubsystem {
 
     public double getRightRpm() {
         return measuredRightRpm;
+    }
+
+    /** @return the left wheel speed averaged over about half a second, steadier than {@link #getLeftRpm()} */
+    public double getAverageLeftRpm() {
+        return averageLeftRpm;
+    }
+
+    /** @return the right wheel speed averaged over about half a second */
+    public double getAverageRightRpm() {
+        return averageRightRpm;
+    }
+
+    /** @return the left wheel's speed trim in volts */
+    public double getLeftTrimVolts() {
+        return leftTrimVolts;
+    }
+
+    /** @return the right wheel's speed trim in volts */
+    public double getRightTrimVolts() {
+        return rightTrimVolts;
+    }
+
+    /**
+     * @return the lowest speed (both wheels averaged) since the gate last opened, or NaN
+     *         before the first volley. It shows how far the balls slow the wheels down.
+     */
+    public double getVolleyLowestRpm() {
+        return volleyLowestRpm;
+    }
+
+    /** @return the target RPM when the gate last opened, or NaN before the first volley */
+    public double getVolleyTargetRpm() {
+        return volleyTargetRpm;
     }
 
     public double getCurrentRpm() {
