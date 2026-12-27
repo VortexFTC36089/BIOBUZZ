@@ -730,6 +730,22 @@ public final class RobotConstants {
          */
         public static boolean HOLD_TURRET_STRAIGHT = true;
 
+        /**
+         * NEW align method, on or off. On: Gamepad 1 Triangle is HOLD to align. While it is
+         * held, Pedro's follower holds the spot the robot was at when it was pressed and turns
+         * to the aim heading with the tuned Pedro position and heading controllers. Letting go
+         * gives driving back at once. If both methods are on, this one is used.
+         */
+        public static boolean FOLLOWER_HOLD_ENABLED = true;
+
+        /**
+         * OLD align method, on or off. On: Gamepad 1 Triangle toggles the hand-made turn
+         * controller (KP, KD, KS below); the left stick still drives, the turn stick cancels.
+         * Used only while {@link #FOLLOWER_HOLD_ENABLED} is false. With both off, Triangle
+         * does nothing.
+         */
+        public static boolean OLD_ALIGN_ENABLED = false;
+
         // TODO(team): tune the values below on the robot
         /** Turn power per radian of heading error. Raise if slow, lower if it overshoots. */
         public static double KP = 1.6;
@@ -911,23 +927,21 @@ public final class RobotConstants {
      */
     @Configurable
     public static final class FlowerSpots {
-        public static double LEFT_X = 25.0;
+        public static double LEFT_X = 21.0;
         public static double LEFT_Y = 49.0;
         public static double LEFT_HEADING = 180.0;
 
-        public static double TOP_X = 52.0;
-        public static double TOP_Y = 117.0;
+        public static double TOP_X = 49.0;
+        public static double TOP_Y = 119.0;
         public static double TOP_HEADING = 90.0;
 
-        // TODO(team): measure and fill in
-        public static double RIGHT_X = Double.NaN;
-        public static double RIGHT_Y = Double.NaN;
-        public static double RIGHT_HEADING = Double.NaN;
+        public static double RIGHT_X = 119.0;
+        public static double RIGHT_Y = 92.0;
+        public static double RIGHT_HEADING = 0.0;
 
-        // TODO(team): measure and fill in
-        public static double BOTTOM_X = Double.NaN;
-        public static double BOTTOM_Y = Double.NaN;
-        public static double BOTTOM_HEADING = Double.NaN;
+        public static double BOTTOM_X = 91.0;
+        public static double BOTTOM_Y = 21.0;
+        public static double BOTTOM_HEADING = 270.0;
     }
 
     /**

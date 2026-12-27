@@ -378,6 +378,7 @@ public class Auto2TipTurret extends LinearOpMode {
 
         while (opModeIsActive()) {
             follower.update();
+            FieldDrawing.draw(follower.pose(), turret);
             // Save the latest pose every loop so TeleOp starts from wherever
             // autonomous ended, even if it is stopped early or times out.
             // A Stop can interrupt the Pinpoint read and return invalid values,

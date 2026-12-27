@@ -6,6 +6,7 @@ import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -216,6 +217,12 @@ public class MainTeleOp extends OpMode {
     private final ToggleButton turretHiveToggle = new ToggleButton();
     private final ToggleButton turretForwardToggle = new ToggleButton();
     private final ToggleButton alignToggle = new ToggleButton();
+    /** Triangle last loop, for the hold-to-align press edge (FOLLOWER_HOLD_ENABLED). */
+    private boolean alignButtonWasDown;
+    /** True while align is a follower hold (decided when Triangle was pressed). */
+    private boolean alignUsesHold;
+    /** The heading the follower is holding while aligning, radians. */
+    private double alignHoldHeadingRad;
     /** Turns the chassis toward the hive while {@link #aligning} (Gamepad 1 Triangle). */
     private final ChassisAligner chassisAligner = new ChassisAligner();
     private boolean aligning;
@@ -348,6 +355,7 @@ public class MainTeleOp extends OpMode {
         shotSpot = null;
         nearSpot = null;
         aligning = false;
+        FieldDrawing.reset();
         turretHeldByAlign = false;
         speedMultiplier = RobotConstants.Drive.DEFAULT_SPEED_MULTIPLIER;
 
@@ -621,17 +629,35 @@ public class MainTeleOp extends OpMode {
             flowerLowerPending = false;
         }
 
-        // ---- Chassis align to the hive (Gamepad 1 Triangle toggles) ----
-        // The left stick still drives while aligning; the turn stick hands control back.
+        // ---- Chassis align to the hive (Gamepad 1 Triangle) ----
+        // NEW (FOLLOWER_HOLD_ENABLED): hold Triangle. OLD (OLD_ALIGN_ENABLED): Triangle toggles;
+        // the left stick still drives while aligning and the turn stick hands control back.
         // Checked here, before speed scaling, like the cancel above.
-        if (alignToggle.update(driverPad.triangle)) {
-            if (aligning) {
+        if (RobotConstants.ChassisAlign.FOLLOWER_HOLD_ENABLED) {
+            // NEW method, hold Triangle: the follower holds the spot and the aim heading. Let
+            // go and the sticks drive again. A press starts it only on the press itself, so an
+            // automation that cancels align while Triangle is still down is not undone.
+            boolean down = driverPad.triangle;
+            if (down && !alignButtonWasDown) {
+                startAlign(true);
+            } else if (!down && aligning) {
                 stopAlign();
-            } else {
-                startAlign();
             }
-        } else if (aligning
-                && Math.abs(turn) > RobotConstants.Drive.AUTOMATION_CANCEL_DEADZONE) {
+            alignButtonWasDown = down;
+        } else if (RobotConstants.ChassisAlign.OLD_ALIGN_ENABLED) {
+            // OLD method: Triangle toggles, the turn stick cancels.
+            if (alignToggle.update(driverPad.triangle)) {
+                if (aligning) {
+                    stopAlign();
+                } else {
+                    startAlign(false);
+                }
+            } else if (aligning
+                    && Math.abs(turn) > RobotConstants.Drive.AUTOMATION_CANCEL_DEADZONE) {
+                stopAlign();
+            }
+        } else if (aligning) {
+            // Both methods were switched off in Panels while aligning.
             stopAlign();
         }
 
@@ -703,11 +729,15 @@ public class MainTeleOp extends OpMode {
                 }
             }
         } else {
-            if (aligning) {
-                // Not scaled by the speed multiplier: a scaled-down turn could be too weak to move.
-                turn = chassisAligner.turnPower(follower.pose());
+            if (aligning && alignUsesHold) {
+                // The follower is holding the pose set in startAlign(): no stick drive.
+            } else {
+                if (aligning) {
+                    // Not scaled by the speed multiplier: a scaled-down turn could be too weak to move.
+                    turn = chassisAligner.turnPower(follower.pose());
+                }
+                commandManualDrive(forward, strafe, turn);
             }
-            commandManualDrive(forward, strafe, turn);
         }
 
         // ---- Flower ramp servo (Gamepad 1 Cross toggles up/down) ----
@@ -785,6 +815,14 @@ public class MainTeleOp extends OpMode {
             turret.update(follower.pose());
             updateAimedRumble();
         }
+
+        // ---- Panels Field drawing (robot, aim lines, spots; see FieldDrawing) ----
+        Pose fieldPose = follower.pose();
+        FieldDrawing.draw(fieldPose,
+                aligning ? chassisAligner.isAimingAtTopSide()
+                        : fieldPose.y() >= RobotConstants.Turret.SIDE_SWITCH_Y_INCHES,
+                aligning && alignUsesHold ? alignHoldHeadingRad : Double.NaN,
+                turret);
 
         // ---- Telemetry ----
         writeTelemetry();
@@ -1002,8 +1040,9 @@ public class MainTeleOp extends OpMode {
      * {@link RobotConstants.ChassisAlign#HOLD_TURRET_STRAIGHT} the turret is also held
      * straight ahead until {@link #stopAlign()}.
      */
-    private void startAlign() {
+    private void startAlign(boolean useFollowerHold) {
         aligning = true;
+        alignUsesHold = useFollowerHold;
         drivingToPose = false;
         flowerLowerPending = false;
         boolean top = follower.pose().y() >= RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
@@ -1021,6 +1060,15 @@ public class MainTeleOp extends OpMode {
             }
         }
         chassisAligner.start(top);
+
+        if (useFollowerHold) {
+            // Hold this spot and turn to the aim heading (calculated + trim + table
+            // corrections) with Pedro's own controllers. Sticks do not drive until Triangle
+            // is released.
+            Pose here = follower.pose();
+            alignHoldHeadingRad = ChassisAlignTable.aimHeading(here, top);
+            follower.hold(new Pose(here.x(), here.y(), alignHoldHeadingRad));
+        }
     }
 
     /**
@@ -1032,6 +1080,7 @@ public class MainTeleOp extends OpMode {
             return;
         }
         aligning = false;
+        alignUsesHold = false;
         if (turretHeldByAlign) {
             turretHeldByAlign = false;
             turret.setHomeAngle(Math.toRadians(RobotConstants.Turret.HOME_ANGLE_DEGREES));
@@ -1254,7 +1303,14 @@ public class MainTeleOp extends OpMode {
         } else {
             telemetry.addData("Turret", "DISABLED (TURRET_ENABLED = false)");
         }
-        if (aligning) {
+        if (aligning && alignUsesHold) {
+            double errorDeg = Math.toDegrees(AngleUnit.normalizeRadians(
+                    alignHoldHeadingRad - pose.heading()));
+            telemetry.addData("Chassis align", "HOLD %s hive, error %.1f deg%s",
+                    chassisAligner.isAimingAtTopSide() ? "TOP" : "BOTTOM", errorDeg,
+                    Math.abs(errorDeg) <= RobotConstants.ChassisAlign.TOLERANCE_DEGREES
+                            ? " (ALIGNED)" : "");
+        } else if (aligning) {
             telemetry.addData("Chassis align", "%s hive, error %.1f deg%s",
                     chassisAligner.isAimingAtTopSide() ? "TOP" : "BOTTOM",
                     chassisAligner.getErrorDegrees(),

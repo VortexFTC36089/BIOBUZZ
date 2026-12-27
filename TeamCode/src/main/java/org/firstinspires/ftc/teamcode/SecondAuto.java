@@ -167,6 +167,7 @@ public class SecondAuto extends LinearOpMode {
 
         while (opModeIsActive()) {
             follower.update();
+            FieldDrawing.draw(follower.pose(), turret);
             // Save the latest pose every loop so TeleOp starts from wherever
             // autonomous ended, even if it is stopped early or times out.
             // A Stop (button or the 30 second timer) interrupts this thread, and the

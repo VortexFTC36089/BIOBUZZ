@@ -71,6 +71,7 @@ public class Auto_2_Tip_H extends LinearOpMode {
 
         while (opModeIsActive()) {
             follower.update();
+            FieldDrawing.draw(follower.pose(), null);
             // TeleOp starts from here. A Stop can interrupt the Pinpoint read and return
             // invalid values, so keep the last good pose then.
             if (!isStopRequested()) {
