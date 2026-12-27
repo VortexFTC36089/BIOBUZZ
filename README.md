@@ -178,7 +178,6 @@ The other Main TeleOp jobs are still there: **hold the touchpad down**, then pre
 |---|---|
 | Triangle | Align the chassis to the hive on/off |
 | Cross | Flower servo A/B |
-| R2 (hold) | Twitch the flower servo |
 | Circle (hold) | Reverse transfer |
 | L2 (hold) | Open the outtake gate |
 | Dpad Up / Down | Turret straight ahead / track the hive |

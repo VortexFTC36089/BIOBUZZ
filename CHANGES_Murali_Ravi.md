@@ -13,7 +13,6 @@ Status: the app builds (`./gradlew :TeamCode:assembleDebug`). The shooting fix w
 | 3 | `2_Tip_Auto` saved `0` as the turret zero, which TeleOp then used | Saves the real encoder count, like the other autos | `TestAuto.java` |
 | 4 | `ENCODER_TO_TURRET_RATIO` did nothing | The turret now uses it | `TurretSubsystem.java`, `RobotConstants.java` |
 | 5 | Square and Circle drove to each other's spots | Square = bottom shooting spot, Circle = far pose | `MainTeleOp.java` |
-| 6 | Flower twitch never moved (both positions `0.47`) | New `FlowerRamp.TWITCH_POSITION = 0.50` | `RobotConstants.java`, `MainTeleOp.java`, `TestAuto.java` |
 | 7 | `2_Tip_Auto` built its second path from the start pose, not from where the robot was | Taken from Meet-3: straight line from the shooting spot to point 2, wait cut from 750 ms to 100 ms | `TestAuto.java` |
 | 8 | TeleOp used the untested physics calculator, while autonomous used the table | `USE_SHOOTER_CALCULATOR = false`: both now use `ShooterRPMTable`, which currently gives 2170 RPM everywhere | `RobotConstants.java` |
 
@@ -36,7 +35,6 @@ Do these with the robot on blocks first.
 
 - [ ] Main TeleOp init: turn the turret one full turn by hand. It should read about 360°.
 - [ ] Hold gamepad 2 R1 right after Play: no feed until the wheels are at speed.
-- [ ] Gamepad 1 R2: the flower twitches. Check `0.50` does not strain the mechanism.
 - [ ] On the floor, with space: Square drives to the bottom spot, Circle to the far pose.
 - [ ] Run `2_Tip_Auto`, then Main TeleOp: the init screen's turret angle matches where the turret really points.
 - [ ] Watch the new second path in `2_Tip_Auto`. The robot turns from 90° to about 176° as it starts.
@@ -243,7 +241,7 @@ At Play the turret now turns to 90 degrees (left of straight ahead) and holds th
 
 New OpMode **Solo TeleOp** (TeleOp group): Main TeleOp's robot code with driving and the mechanisms on one controller, for testing with one person. FTC has no third gamepad, so `SoloGamepad.java` turns the one controller (paired as gamepad 1) into a made-up gamepad 1 and gamepad 2 every loop.
 
-Buttons (Xbox letters in brackets): the sticks drive and turn. As on gamepad 1, Dpad Up / Down change the speed, Dpad Left / Right drive to the top / bottom angle shot and Share resets the pose. Triangle (Y) drives to the top spot (`OPPOSE_POSE`) and Circle (B) to the bottom shooting spot (`BOTTOM_SHOOT`). Cross (A) = intake, Square (X) or L2 = transfer, R2 = shoot balls, L1 = outtake (the intake backwards), R1 = slow mode. The Main TeleOp jobs with no button in that list (align, flower servo, twitch, reverse transfer, gate, the four turret buttons) are on the touchpad held down + the button they have in Main TeleOp. A Cross or Circle press that starts while Options is held is ignored, so pairing a controller cannot run the intake or start a drive. The full table is in `README.md`.
+Buttons (Xbox letters in brackets): the sticks drive and turn. As on gamepad 1, Dpad Up / Down change the speed, Dpad Left / Right drive to the top / bottom angle shot and Share resets the pose. Triangle (Y) drives to the top spot (`OPPOSE_POSE`) and Circle (B) to the bottom shooting spot (`BOTTOM_SHOOT`). Cross (A) = intake, Square (X) or L2 = transfer, R2 = shoot balls, L1 = outtake (the intake backwards), R1 = slow mode. The Main TeleOp jobs with no button in that list (align, flower servo, reverse transfer, gate, the four turret buttons) are on the touchpad held down + the button they have in Main TeleOp. A Cross or Circle press that starts while Options is held is ignored, so pairing a controller cannot run the intake or start a drive. The full table is in `README.md`.
 
 Main TeleOp behaves as before. It now reads its buttons through `driverPad` / `operatorPad`, which are the real gamepad 1 and gamepad 2 there. A new button in `MainTeleOp` must also be added to `SoloGamepad`.
 

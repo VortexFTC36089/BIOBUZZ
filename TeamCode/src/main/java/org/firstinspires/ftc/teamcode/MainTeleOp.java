@@ -12,7 +12,6 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
@@ -58,7 +57,7 @@ public class MainTeleOp extends OpMode {
 
     /**
      * Set to {@code true} to bring back the {@code flower} servo on Gamepad 1
-     * (Cross = positions A/B, hold R2 = twitch). While {@code false} the servo is never touched (no
+     * (Cross = positions A/B). While {@code false} the servo is never touched (no
      * hardware lookup, no position command), so TeleOp runs fine without it
      * configured.
      */
@@ -118,6 +117,7 @@ public class MainTeleOp extends OpMode {
     private final ToggleButton speedUpToggle = new ToggleButton();
     private final ToggleButton speedDownToggle = new ToggleButton();
     private final ToggleButton backToggle = new ToggleButton();
+    private final ToggleButton operatorResetToggle = new ToggleButton();
     private final ToggleButton servoToggle = new ToggleButton();
     private final ToggleButton turretHiveToggle = new ToggleButton();
     private final ToggleButton turretForwardToggle = new ToggleButton();
@@ -166,10 +166,6 @@ public class MainTeleOp extends OpMode {
     /** True when the calculator had no valid shot and the table RPM was used instead. */
     private boolean calculatorFellBack;
     private boolean servoAtPositionB;
-    /** True while {@link #twitchFlower()} was running on the last loop. */
-    private boolean flowerTwitching;
-    /** Time since the current flower twitch started. */
-    private final ElapsedTime flowerTwitchTimer = new ElapsedTime();
     private Command activeShoot;
     private double speedMultiplier = RobotConstants.Drive.DEFAULT_SPEED_MULTIPLIER;
 
@@ -421,11 +417,12 @@ public class MainTeleOp extends OpMode {
         telemetry.addLine("G1: Dpad Up/Down = speed +/-  |  L1 hold = slow");
         telemetry.addLine("G1: Dpad Left = drive to top angle shot  |  Dpad Right = bottom angle shot");
         telemetry.addLine("G1: Square = drive to bottom shooting spot  |  Circle = drive to opposite pose  |  any stick cancels"
-                + (flowerServo ? "  |  Cross = servo A/B  |  R2 hold = twitch flower" : ""));
+                + (flowerServo ? "  |  Cross = servo A/B" : ""));
         telemetry.addLine("G1: Triangle = align chassis to the hive on/off  |  turn stick cancels");
         telemetry.addLine("G2: Cross hold = intake  |  Triangle hold = reverse intake");
         telemetry.addLine("G2: Square hold = transfer  |  Circle hold = reverse transfer");
         telemetry.addLine("G2: L2 hold = open gate  |  R1 hold = shoot balls");
+        telemetry.addLine("G1 Share / G2 Options = reset follower pose");
         telemetry.addLine("G1 and G2 vibrate when the intake is full (4 balls)."
                 + " The intake button then does nothing until you shoot");
         telemetry.addLine("Outtake flywheels run the whole time after Play");
@@ -547,11 +544,12 @@ public class MainTeleOp extends OpMode {
         // requested known position.
         // Cancel automation first so it cannot immediately drive away from the reset pose.
         if (backToggle.update(driverPad.share)) {
-            stopAlign();
-            drivingToPose = false;
-            follower.setPose(new Pose(11, 60, Math.toRadians(0.0)));
-            follower.manual(0.0, 0.0, 0.0);
-            fieldCentricOffsetRad = 0.0;
+            resetFollowerPose(RobotConstants.ResetPoints.sharePose());
+        }
+        // Gamepad 2 Options does the same reset, to the Menu point in
+        // RobotConstants.ResetPoints (tunable in Panels).
+        if (operatorResetToggle.update(driverPad.options)) {
+            resetFollowerPose(RobotConstants.ResetPoints.menuPose());
         }
 
         // ---- Optional drive-to-pose (each button needs its OWN edge detector) ----
@@ -592,20 +590,15 @@ public class MainTeleOp extends OpMode {
             commandManualDrive(forward, strafe, turn);
         }
 
-        // ---- Flower ramp servo (Gamepad 1 Cross toggles, R2 hold twitches) ----
+        // ---- Flower ramp servo (Gamepad 1 Cross toggles) ----
         if (servo != null) {
             if (servoToggle.update(driverPad.cross)) {
                 servoAtPositionB = !servoAtPositionB;
             }
-            if (driverPad.right_trigger > RobotConstants.Intake.TRIGGER_DEADZONE) {
-                twitchFlower();
-            } else {
-                flowerTwitching = false;
-                // Sent every loop so a position edited in Panels moves the servo right away.
-                servo.setPosition(servoAtPositionB
-                        ? RobotConstants.FlowerRamp.POSITION_B
-                        : RobotConstants.FlowerRamp.POSITION_A);
-            }
+            // Sent every loop so a position edited in Panels moves the servo right away.
+            servo.setPosition(servoAtPositionB
+                    ? RobotConstants.FlowerRamp.POSITION_B
+                    : RobotConstants.FlowerRamp.POSITION_A);
         }
 
         // ---- Shoot balls (Gamepad 2 R1, the right bumper) ----
@@ -706,24 +699,6 @@ public class MainTeleOp extends OpMode {
     }
 
     /**
-     * Twitches the flower servo between position B and the twitch position, switching every
-     * {@link RobotConstants.FlowerRamp#TWITCH_INTERVAL_MS}. Call it every loop for as long
-     * as the servo should twitch; the first call starts with a move to the twitch
-     * position. Does not block.
-     */
-    private void twitchFlower() {
-        if (!flowerTwitching) {
-            flowerTwitching = true;
-            flowerTwitchTimer.reset();
-        }
-        long step = (long) (flowerTwitchTimer.milliseconds()
-                / RobotConstants.FlowerRamp.TWITCH_INTERVAL_MS);
-        servo.setPosition(step % 2 == 0
-                ? RobotConstants.FlowerRamp.TWITCH_POSITION
-                : RobotConstants.FlowerRamp.POSITION_B);
-    }
-
-    /**
      * Starts a straight line from the robot's current pose to the given target.
      *
      * <p>If the robot is already there, a zero-length line path cannot be
@@ -782,6 +757,18 @@ public class MainTeleOp extends OpMode {
     private void startDriveToShot(ShotSpot spot) {
         shotSpot = spot;
         startDriveToPose(spot.pose);
+    }
+
+    /**
+     * Sets the follower (Pinpoint) pose to a known position. Automation is cancelled first so
+     * it cannot immediately drive away from the reset pose.
+     */
+    private void resetFollowerPose(Pose pose) {
+        stopAlign();
+        drivingToPose = false;
+        follower.setPose(pose);
+        follower.manual(0.0, 0.0, 0.0);
+        fieldCentricOffsetRad = 0.0;
     }
 
     /**
@@ -944,7 +931,7 @@ public class MainTeleOp extends OpMode {
             gamepad2.rumble(1.0, 1.0, INTAKE_FULL_RUMBLE_MS);
             intakeFullBuzzCount++;
             // From the next loop on the intake button does nothing, until the balls leave.
-            intakeLocked = true;
+            intakeLocked = false;
         }
     }
 
@@ -1108,6 +1095,8 @@ public class MainTeleOp extends OpMode {
         telemetry.addData("Intake", intake.getState());
         addIntakeFullTelemetry();
         telemetry.addData("Transfer", intake.getTransferState());
+        telemetry.addData("Transfer RPM", "%.0f (target=%.0f)",
+                intake.getTransferRpm(), RobotConstants.Intake.TRANSFER_TARGET_RPM);
         if (usingShooterCalculator()) {
             telemetry.addData("Hive distance (in)", "%.1f to %s hive (no shot inside %.1f)",
                     calculatorDistanceInches, calculatorTargetIsRed ? "RED" : "BLUE",
@@ -1139,8 +1128,6 @@ public class MainTeleOp extends OpMode {
         telemetry.addData("Shoot balls", isShootActive() ? "RUNNING" : "OFF");
         telemetry.addData("Servo", servo == null
                 ? "DISABLED"
-                : flowerTwitching
-                ? "TWITCHING"
                 : (servoAtPositionB ? "POSITION_B" : "POSITION_A"));
         addGamepadStatus();
         telemetry.addData("Drive to pose", drivingToPose ? "FOLLOWING" : "OFF");

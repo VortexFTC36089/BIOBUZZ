@@ -19,7 +19,6 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
@@ -218,25 +217,6 @@ public class CircuitAuto extends LinearOpMode {
         return instant(() -> flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_D));
     }
 
-    /**
-     * Twitches the flower servo between position B and the twitch position for
-     * {@code durationMs}, starting with a move to the twitch position, and leaves it at B.
-     */
-    public Command twitchFlower(double durationMs) {
-        ElapsedTime timer = new ElapsedTime();
-        return Command.build()
-                .setStart(timer::reset)
-                .setExecute(() -> {
-                    long step = (long) (timer.milliseconds()
-                            / RobotConstants.FlowerRamp.TWITCH_INTERVAL_MS);
-                    flowerServo.setPosition(step % 2 == 0
-                            ? RobotConstants.FlowerRamp.TWITCH_POSITION
-                            : RobotConstants.FlowerRamp.POSITION_B);
-                })
-                .setDone(() -> timer.milliseconds() >= durationMs)
-                .setEnd(endCondition ->
-                        flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_B));
-    }
 
     /** Starts both the intake and transfer motors. */
     public Command runIntakeAndTransfer() {

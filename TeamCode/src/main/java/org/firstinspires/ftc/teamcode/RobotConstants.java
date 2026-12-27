@@ -163,7 +163,7 @@ public final class RobotConstants {
          * Target velocity in RPM for the transfer motor when using encoder velocity control.
          */
         // TODO(team): tune transfer target RPM on the robot
-        public static double TRANSFER_TARGET_RPM = 1550;
+        public static double TRANSFER_TARGET_RPM = 1250;
 
         /**
          * Velocity PIDF coefficients applied to the transfer motor in
@@ -233,7 +233,7 @@ public final class RobotConstants {
          * {@link #FULL_BUZZ_ENABLED} is false, because then nothing tells when the intake is
          * full.
          */
-        public static boolean FULL_LOCK_ENABLED = true;
+        public static boolean FULL_LOCK_ENABLED = false;
 
         // ---- Ball counting (used by Main TeleOp and Solo TeleOp, see IntakeBallCounter) ----
         // Every ball going in makes a short bump in the intake motor current. Each bump of
@@ -968,7 +968,7 @@ public final class RobotConstants {
          * First pose. Used at init so the mechanism starts in a known place.
          */
         // TODO(team): measure this on the robot
-        public static double POSITION_A = 1;
+        public static double POSITION_A = .95;
 
         /**
          * Second pose.
@@ -981,17 +981,6 @@ public final class RobotConstants {
         public static double POSITION_C = .47;
         public static double POSITION_D = .47;
 
-        /**
-         * The flower twitch moves between this and {@link #POSITION_B}
-         * ({@link MainTeleOp} while Gamepad 1 R2 is held). Must differ from POSITION_B
-         * or the servo does not move.
-         */
-        // TODO(team): check this on the robot
-        public static double TWITCH_POSITION = .50;
-
-        /** Time the twitch holds each of the two poses before switching, milliseconds. */
-        // TODO(team): tune on the robot
-        public static double TWITCH_INTERVAL_MS = 500;
     }
 
     /**
