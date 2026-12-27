@@ -37,7 +37,7 @@ public class SoloTeleOp extends MainTeleOp {
         telemetry.addLine("SOLO: this ONE controller does everything."
                 + " Pair it as gamepad 1 (Options+Cross). Gamepad 2 is ignored.");
         telemetry.addLine("LX/LY drive, RX turn (robot-centric)  |  Share = reset pose");
-        telemetry.addLine("Dpad Up/Down = speed +/-  |  R1 hold = slow");
+        telemetry.addLine("Dpad Up/Down = speed +/-  |  R1 = drive to nearest flower, then lower ramp");
         telemetry.addLine("Triangle (Y) = drive to top spot (opposite pose)"
                 + "  |  Circle (B) = drive to bottom shooting spot");
         telemetry.addLine("Dpad Left = drive to top angle shot  |  Dpad Right = bottom angle shot"
@@ -46,7 +46,7 @@ public class SoloTeleOp extends MainTeleOp {
         telemetry.addLine("Square (X) hold or L2 hold = transfer  |  R2 hold = shoot balls");
         telemetry.addLine("OTHER JOBS: hold the TOUCHPAD down, then press:");
         telemetry.addLine("  Triangle = align chassis to the hive on/off (turn stick cancels)"
-                + (flowerServo ? "  |  Cross = servo A/B  |  R2 hold = twitch flower" : ""));
+                + (flowerServo ? "  |  Cross = flower up/down" : ""));
         telemetry.addLine("  Circle hold = reverse transfer  |  L2 hold = open gate");
         if (turretPresent) {
             telemetry.addLine("  Dpad Down = TRACK the hive  |  Dpad Up = turret faces STRAIGHT AHEAD on the robot");

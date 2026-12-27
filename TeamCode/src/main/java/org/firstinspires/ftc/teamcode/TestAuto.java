@@ -19,7 +19,6 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
@@ -167,7 +166,7 @@ public class TestAuto extends LinearOpMode {
                 follow(follower, Paths.curve(point2, point3Control1, point3Control2, point3).linear(point2, point3)),
                 TrackShootBalls(),
                 follow(follower, Paths.curve(point3, point4Control1, point4Control2, point4).linear(point3, point4)),
-                flowerPositionC(),
+                flowerDown(),
                 runIntakeAndTransfer(),
                 waitMs(750),
                 follow(follower, Paths.line(point4, point5).linear(point4, point5)),
@@ -175,7 +174,7 @@ public class TestAuto extends LinearOpMode {
                 follow(follower, Paths.line(point5, point4).linear(point5, point4)),
                 stopIntakeAndTransfer(),
                 waitMs(200),
-                flowerPositionA(),
+                flowerUp(),
                 // Same curve driven backwards, so the control points are in reverse order.
                 follow(follower, Paths.curve(point4, point4Control2, point4Control1, point3).linear(point4, point3)),
                 TrackShootBalls(),
@@ -183,38 +182,14 @@ public class TestAuto extends LinearOpMode {
         );
     }
 
-    /** Moves the flower servo to position A. */
-    public Command flowerPositionA() {
-        return instant(() -> flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_A));
+    /** Moves the flower servo to FLOWER_UP. */
+    public Command flowerUp() {
+        return instant(() -> flowerServo.setPosition(RobotConstants.FlowerRamp.FLOWER_UP));
     }
 
-    public Command flowerPositionC() {
-        return instant(() -> flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_C));
-    }
-
-    /** Moves the flower servo to position B. */
-    public Command flowerPositionB() {
-        return instant(() -> flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_B));
-    }
-
-    /**
-     * Twitches the flower servo between position B and the twitch position for
-     * {@code durationMs}, starting with a move to the twitch position, and leaves it at B.
-     */
-    public Command twitchFlower(double durationMs) {
-        ElapsedTime timer = new ElapsedTime();
-        return Command.build()
-                .setStart(timer::reset)
-                .setExecute(() -> {
-                    long step = (long) (timer.milliseconds()
-                            / RobotConstants.FlowerRamp.TWITCH_INTERVAL_MS);
-                    flowerServo.setPosition(step % 2 == 0
-                            ? RobotConstants.FlowerRamp.TWITCH_POSITION
-                            : RobotConstants.FlowerRamp.POSITION_B);
-                })
-                .setDone(() -> timer.milliseconds() >= durationMs)
-                .setEnd(endCondition ->
-                        flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_B));
+    /** Moves the flower servo to FLOWER_DOWN. */
+    public Command flowerDown() {
+        return instant(() -> flowerServo.setPosition(RobotConstants.FlowerRamp.FLOWER_DOWN));
     }
 
     /** Starts both the intake and transfer motors. */
@@ -343,7 +318,7 @@ public class TestAuto extends LinearOpMode {
         intake = new IntakeSubsystem(hardwareMap);
         outtake = new OuttakeSubsystem(hardwareMap);
         flowerServo = hardwareMap.get(Servo.class, RobotConstants.FlowerRamp.NAME);
-        flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_A);
+        flowerServo.setPosition(RobotConstants.FlowerRamp.FLOWER_UP);
         follower = Constants.create(hardwareMap);
         // Builds the points from Panels and gives the follower the start pose (and records
         // it as the TeleOp hand-off pose in case auto is stopped before it ever moves).
@@ -378,7 +353,7 @@ public class TestAuto extends LinearOpMode {
             // Pick up path points edited in Panels (a changed start pose moves the follower).
             syncStartPose();
             // Same for the flower ramp's starting position.
-            flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_A);
+            flowerServo.setPosition(RobotConstants.FlowerRamp.FLOWER_UP);
 
             telemetry.addLine("2_Tip_Auto ready");
             telemetry.addLine("Path points: edit them in Panels (RobotConstants > TestAutoPoints)"
@@ -454,7 +429,7 @@ public class TestAuto extends LinearOpMode {
         // speed limit on for later OpModes.
         follower.stop();
         outtake.stop();
-        flowerServo.setPosition(RobotConstants.FlowerRamp.POSITION_A);
+        flowerServo.setPosition(RobotConstants.FlowerRamp.FLOWER_UP);
         if (turret != null) {
             turret.stop();
         }

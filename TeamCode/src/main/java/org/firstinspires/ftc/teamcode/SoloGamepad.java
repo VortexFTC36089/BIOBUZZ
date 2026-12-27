@@ -23,15 +23,14 @@ import com.qualcomm.robotcore.hardware.Gamepad;
  *   <li>Cross (A) hold = intake, L1 hold = outtake (the intake backwards)</li>
  *   <li>Square (X) hold, or L2 hold = transfer</li>
  *   <li>R2 hold = shoot balls</li>
- *   <li>R1 hold = slow mode</li>
+ *   <li>R1 = drive to the nearest flower, then lower the ramp</li>
  * </ul>
  *
  * <p>Other jobs (hold the touchpad down, then press the button). These are the Main TeleOp
  * jobs that have no button of their own in the list above. Each one is on the button it
  * has in Main TeleOp:
  * <ul>
- *   <li>Triangle = align the chassis to the hive on/off, Cross = flower servo A/B,
- *       R2 hold = twitch the flower servo</li>
+ *   <li>Triangle = align the chassis to the hive on/off, Cross = flower up/down</li>
  *   <li>Circle hold = reverse transfer, L2 hold = open the gate</li>
  *   <li>Dpad Up = turret straight ahead, Dpad Down = turret tracks the hive,
  *       Dpad Left / Right hold = move the turret by hand</li>
@@ -94,12 +93,12 @@ public class SoloGamepad {
         driver.left_stick_y = pad.left_stick_y;
         driver.right_stick_x = pad.right_stick_x;     // right stick: turn
         driver.share = pad.share;                     // Share: reset pose
-        driver.left_bumper = pad.right_bumper;        // R1: slow mode
+        driver.right_bumper = pad.right_bumper;       // R1: drive to the nearest flower, then lower the ramp
         operator.triangle = pad.left_bumper;          // L1: outtake (the intake backwards)
 
         // ---- Two jobs each: normal() is the plain press, shifted() is with the touchpad ----
         triangle.update(pad.triangle, shift);
-        driver.circle = triangle.normal();            // Triangle (Y): drive to the top spot
+        driver.square = triangle.normal();            // Triangle (Y): drive to the top spot
         driver.triangle = triangle.shifted();         // + touchpad: align chassis to the hive
 
         // Options + Cross and Options + Circle are how the Driver Station makes a controller
@@ -108,12 +107,12 @@ public class SoloGamepad {
         boolean pairing = pad.options;
 
         circle.update(pad.circle, shift, pairing);
-        driver.square = circle.normal();              // Circle (B): drive to the bottom shooting spot
+        driver.circle = circle.normal();              // Circle (B): drive to the bottom shooting spot
         operator.circle = circle.shifted();           // + touchpad: reverse transfer
 
         cross.update(pad.cross, shift, pairing);
         operator.cross = cross.normal();              // Cross (A): intake
-        driver.cross = cross.shifted();               // + touchpad: flower servo A/B
+        driver.cross = cross.shifted();               // + touchpad: flower up/down
 
         leftTrigger.update(leftTriggerHeld, shift);
         // Square (X) or L2: transfer. Square has no touchpad job, so it always transfers.
@@ -123,8 +122,6 @@ public class SoloGamepad {
 
         rightTrigger.update(rightTriggerHeld, shift);
         operator.right_bumper = rightTrigger.normal();    // R2: shoot balls
-        // + touchpad: twitch the flower servo
-        driver.right_trigger = rightTrigger.shifted() ? pad.right_trigger : 0f;
 
         dpadUp.update(pad.dpad_up, shift);
         driver.dpad_up = dpadUp.normal();             // Dpad Up: speed +
