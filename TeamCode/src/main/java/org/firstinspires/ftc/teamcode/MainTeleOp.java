@@ -25,7 +25,9 @@ import java.util.function.DoubleSupplier;
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
+import static com.pedropathing.ivy.groups.Groups.race;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
 /**
@@ -897,6 +899,9 @@ public class MainTeleOp extends OpMode {
                 instant(() -> {
                     setTurretShotFreeze(true);
                     outtake.setGateOpen(true);
+                }),
+                waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
+                instant(() -> {
                     intake.intake();
                     intake.transfer();
                 }),

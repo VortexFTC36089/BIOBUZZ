@@ -34,7 +34,7 @@ public final class OuttakeControllerConfig {
      * Exponential velocity-filter weight in (0, 1]. 1.0 disables filtering;
      * lower values smooth encoder noise at the cost of added feedback latency.
      */
-    public static double VELOCITY_FILTER_ALPHA = 1.0;
+    public static double VELOCITY_FILTER_ALPHA = .5;
 
     private OuttakeControllerConfig() {
         // Utility class.

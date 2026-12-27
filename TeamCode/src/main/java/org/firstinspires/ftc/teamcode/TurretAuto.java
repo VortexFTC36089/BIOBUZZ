@@ -13,6 +13,7 @@ import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
+import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.race;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
@@ -186,7 +187,7 @@ public class TurretAuto extends LinearOpMode {
                 runIntakeAndTransfer(),
                 waitMs(750),
                 follow(follower, Paths.line(point4, point5).linear(point4, point5)),
-                waitMs(1500),
+                waitMs(1300),
                 follow(follower, Paths.line(point5, point4).linear(point5, point4)),
                 stopIntakeAndTransfer(),
                 waitMs(200),
@@ -201,12 +202,15 @@ public class TurretAuto extends LinearOpMode {
                 runIntakeAndTransfer(),
                 instant(() -> firstShotSettings = false),
                 instant(() -> SecondShotSettings = true),
+                gateOpen(),
                 follow(follower, Paths.line(somth, point6).linear(somth, point6)),
-                waitMs(1000),
+                waitMs(2000),
                 stopIntakeAndTransfer(),
-                waitMs(200),
-                shootBalls(),
-                follow(follower, Paths.line(point6, park).linear(point6, park)),
+                gateClose(),
+                parallel(
+                        follow(follower, Paths.line(point6, park).linear(point6, park)),
+                        flowerPositionA()
+                ),
                 turretStraightAhead()
         );
     }
@@ -353,6 +357,18 @@ public class TurretAuto extends LinearOpMode {
                     intake.stop();
                     outtake.setGateOpen(false);
                 })
+        );
+    }
+
+    public Command gateOpen(){
+        return sequential(
+                instant(() -> outtake.setGateOpen(true))
+        );
+    }
+
+    public Command gateClose(){
+        return sequential(
+                instant(() -> outtake.setGateOpen(false))
         );
     }
 

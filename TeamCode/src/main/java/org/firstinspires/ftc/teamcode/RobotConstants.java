@@ -386,7 +386,7 @@ public final class RobotConstants {
          * Kp (volts per RPM of error, both wheels) used at every distance while the
          * calculator sets the RPM. 0 uses the Kp values in {@link OuttakeControllerConfig}.
          */
-        public static double SHOOTER_CALCULATOR_KP = 0.0245;
+        public static double SHOOTER_CALCULATOR_KP = 0.0265;
         /** Flywheel diameter in inches, used by {@link ShooterCalculator}. */
         public static double FLYWHEEL_DIAMETER_INCHES = 2.834645669;
         /**
@@ -974,12 +974,12 @@ public final class RobotConstants {
          * Second pose.
          */
         // TODO(team): measure this on the robot
-        public static double POSITION_B = .48;
+        public static double POSITION_B = .47;
 
         /** Third pose. {@link TestAuto} moves here before it collects. */
         // TODO(team): measure this on the robot
-        public static double POSITION_C = .48;
-        public static double POSITION_D = .48;
+        public static double POSITION_C = .47;
+        public static double POSITION_D = .47;
 
         /**
          * The flower twitch moves between this and {@link #POSITION_B}
@@ -1012,6 +1012,39 @@ public final class RobotConstants {
     }
 
     /**
+     * Poses the Gamepad 1 reset buttons set the Pedro follower (Pinpoint) pose to in Main
+     * TeleOp. X and Y are inches, heading is degrees (0 = +X, counterclockwise positive).
+     *
+     * <p>Tunable from Panels (RobotConstants > ResetPoints), read every time a button is
+     * pressed. Panels edits are NOT saved to this file and are lost when the Robot
+     * Controller app restarts: when a value is right, copy it here.
+     */
+    @Configurable
+    public static final class ResetPoints {
+        // @Sorter sets the order Panels lists these in (lowest first).
+
+        /** Gamepad 1 Share / Create. */
+        @Sorter(sort = 0) public static double SHARE_X = 7.4;
+        @Sorter(sort = 1) public static double SHARE_Y = 134;
+        @Sorter(sort = 2) public static double SHARE_HEADING_DEG = 0.0;
+
+        /** Gamepad 1 Menu (Start / Options). */
+        @Sorter(sort = 10) public static double MENU_X = 11;
+        @Sorter(sort = 11) public static double MENU_Y = 60;
+        @Sorter(sort = 12) public static double MENU_HEADING_DEG = 0.0;
+
+        /** The pose the Share / Create button resets to. */
+        public static Pose sharePose() {
+            return new Pose(SHARE_X, SHARE_Y, Math.toRadians(SHARE_HEADING_DEG));
+        }
+
+        /** The pose the Menu (Start / Options) button resets to. */
+        public static Pose menuPose() {
+            return new Pose(MENU_X, MENU_Y, Math.toRadians(MENU_HEADING_DEG));
+        }
+    }
+
+    /**
      * Optional "drive here" pose used by TeleOp automation and autonomous
      * waypoints for Pedro Pathing.
      *
@@ -1025,7 +1058,7 @@ public final class RobotConstants {
         public static final Pose START_POSE = new Pose(56, 8, Math.toRadians(90.0));
         public static final Pose OPPOSE_POSE = new Pose(65, 130, Math.toRadians(270.0));
         /** Shooting spot in the bottom half; Main TeleOp drives here with Gamepad 1 Square. */
-        public static final Pose BOTTOM_SHOOT = new Pose(59, 8, Math.toRadians(90.0));
+        public static final Pose BOTTOM_SHOOT = new Pose(59, 12 , Math.toRadians(90.0));
         public static final Pose BOTTOM_ANGLE_SHOOT = new Pose(30, 16, Math.toRadians(55));
         public static final Pose TOP_ANGLE_SHOOT = new Pose(32, 128, Math.toRadians(304));
         public static final Pose PICKUP_POSE = new Pose(24.0, 0.0, Math.toRadians(0.0));
@@ -1108,7 +1141,7 @@ public final class RobotConstants {
         @Sorter(sort = 46) public static double POINT4_CONTROL2_Y = 110;
 
         // ---- Point 5: straight line from point 4 and back ----
-        @Sorter(sort = 50) public static double POINT5_X = 16.5;
+        @Sorter(sort = 50) public static double POINT5_X = 16.25;
         @Sorter(sort = 51) public static double POINT5_Y = 49;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 
@@ -1191,8 +1224,8 @@ public final class RobotConstants {
         @Sorter(sort = 25) public static double POINT2_SPEED = 0.5;
 
         // ---- Point 3: curve from point 2 (a shot is taken here) ----
-        @Sorter(sort = 30) public static double POINT3_X = 60;
-        @Sorter(sort = 31) public static double POINT3_Y = 126;
+        @Sorter(sort = 30) public static double POINT3_X = 59;
+        @Sorter(sort = 31) public static double POINT3_Y = 127;
         @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
         /** First Bezier control point of the point 2 -> point 3 curve. */
         @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 30;
@@ -1213,7 +1246,7 @@ public final class RobotConstants {
         @Sorter(sort = 46) public static double POINT4_CONTROL2_Y = 110;
 
         // ---- Point 5: straight line from point 4 and back ----
-        @Sorter(sort = 50) public static double POINT5_X = 17;
+        @Sorter(sort = 50) public static double POINT5_X = 16.5;
         @Sorter(sort = 51) public static double POINT5_Y = 49;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 

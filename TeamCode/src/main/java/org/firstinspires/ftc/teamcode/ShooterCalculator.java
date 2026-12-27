@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.bylazar.configurables.annotations.Configurable;
+import com.bylazar.configurables.annotations.Sorter;
 import com.qualcomm.robotcore.util.RobotLog;
 
 /**
@@ -31,6 +33,7 @@ import com.qualcomm.robotcore.util.RobotLog;
  * <p>Every method returns {@code 0.0} when no valid shot exists (dead zone or bad inputs),
  * so the result is always safe to pass to {@code DcMotorEx.setVelocity()}.
  */
+@Configurable
 public final class ShooterCalculator {
 
     private static final String TAG = "ShooterCalculator";
@@ -68,7 +71,7 @@ public final class ShooterCalculator {
      * Launch angle above horizontal (degrees): the 90 degree vertical exit is deflected by
      * the 22 degree plate (measured from vertical), giving 46 degrees.
      */
-    public static final double LAUNCH_ANGLE_DEG = 74.0;
+    public static final double LAUNCH_ANGLE_DEG = 70.0;
 
     /** Vertical rise from the release point to the target center (44.10511811 in). */
     public static final double DELTA_Z_IN = HIVE_TARGET_HEIGHT_IN - RELEASE_HEIGHT_IN;
@@ -81,13 +84,13 @@ public final class ShooterCalculator {
     // ---------------------------------------------------------------- Transfer feed (tunable)
 
     /** Transfer wheel speed (RPM) as the POLLEN is fed into the flywheels. 0 = enters from rest. */
-    public static double TRANSFER_RPM = 1420.0;
+    @Sorter(sort = 0) public static double TRANSFER_RPM = 0;
 
     /**
      * Transfer roller/wheel diameter (inches). This should match the physical transfer
      * roller/wheel diameter in inches.
      */
-    public static double TRANSFER_WHEEL_DIAMETER_INCHES = 2.834645669;
+    @Sorter(sort = 1) public static double TRANSFER_WHEEL_DIAMETER_INCHES = 2.834645669;
 
     private static final double LAUNCH_ANGLE_RAD = Math.toRadians(LAUNCH_ANGLE_DEG);
     private static final double TAN_LAUNCH = Math.tan(LAUNCH_ANGLE_RAD);
