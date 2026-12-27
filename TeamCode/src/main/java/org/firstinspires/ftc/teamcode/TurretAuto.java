@@ -41,6 +41,13 @@ public class TurretAuto extends LinearOpMode {
     private TurretSubsystem turret;
     private Servo flowerServo;
 
+    /** Set by {@link #turretOn()}. Not used by the current routine. */
+    private boolean turretOn = false;
+
+    /** Restored first/second shot flags; the current routine does not read them. */
+    private boolean firstShotSettings = false;
+    private boolean SecondShotSettings = false;
+
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     // The path points. They come from RobotConstants.TurretAutoPoints (editable in Panels) and
@@ -331,6 +338,48 @@ public class TurretAuto extends LinearOpMode {
      */
     public Command setShotEfficiency(double efficiency) {
         return instant(() -> shotEfficiencyOverride = efficiency > 0.0 ? efficiency : Double.NaN);
+    }
+
+    /**
+     * Stops tracking the hive and turns the turret to 0: straight ahead on the robot, the
+     * way it pointed when its zero was taken. It holds that until {@link #turretTrackHive()}.
+     */
+    public Command turretStraightAhead() {
+        return instant(() -> {
+            if (turret != null) {
+                turret.setHomeAngle(0.0);
+                turret.setMode(TurretSubsystem.TurretMode.HOME);
+            }
+        });
+    }
+
+    public Command turretShootAhead() {
+        return instant(() -> {
+            if (turret != null) {
+                turret.setHomeAngle(86.2);
+                turret.setMode(TurretSubsystem.TurretMode.HOME);
+            }
+        });
+    }
+
+    /** Switches the turret on and makes it track the hive from this step of the routine. */
+    public Command turretOn() {
+        return instant(() -> {
+            turretOn = true;
+            if (turret != null) {
+                turret.setEnabled(true);
+                turret.setMode(TurretSubsystem.TurretMode.TRACKING);
+            }
+        });
+    }
+
+    /** Makes the turret track the hive again after {@link #turretStraightAhead()}. */
+    public Command turretTrackHive() {
+        return instant(() -> {
+            if (turret != null) {
+                turret.setMode(TurretSubsystem.TurretMode.TRACKING);
+            }
+        });
     }
 
     /** Goes back to the shot efficiency in {@link RobotConstants.Outtake#SHOT_EFFICIENCY}. */

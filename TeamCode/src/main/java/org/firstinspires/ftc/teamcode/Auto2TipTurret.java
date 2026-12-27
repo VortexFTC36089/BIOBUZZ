@@ -204,6 +204,42 @@ public class Auto2TipTurret extends LinearOpMode {
     }
 
     /**
+     * Stops tracking the hive and turns the turret to 0: straight ahead on the robot, the
+     * way it pointed when its zero was taken. It holds that until {@link #turretTrackHive()}.
+     */
+    public Command turretStraightAhead() {
+        return instant(() -> {
+            if (turret != null) {
+                turret.setHomeAngle(0.0);
+                turret.setMode(TurretSubsystem.TurretMode.HOME);
+            }
+        });
+    }
+
+    /** Makes the turret track the hive again after {@link #turretStraightAhead()}. */
+    public Command turretTrackHive() {
+        return instant(() -> {
+            if (turret != null) {
+                turret.setMode(TurretSubsystem.TurretMode.TRACKING);
+            }
+        });
+    }
+
+    /**
+     * @return true when a shot does not have to wait for the turret any longer: there is no
+     *         turret, a fault has stopped it, it is tracking and on the hive, or it is
+     *         holding a fixed angle and has reached it
+     */
+    private boolean turretReadyToShoot() {
+        if (turret == null || turret.hasEncoderFault()) {
+            return true;
+        }
+        return turret.getMode() == TurretSubsystem.TurretMode.HOME
+                ? turret.isOnTarget()
+                : turret.isAimedAtTarget();
+    }
+
+    /**
      * Shoots the balls held by the robot: waits until both flywheels are at speed (or
      * {@link RobotConstants.Auto#SPIN_UP_TIMEOUT_MS} passes), waits until the turret is on
      * the hive (or {@link RobotConstants.Turret#AIM_WAIT_TIMEOUT_MS} passes), opens the gate,
