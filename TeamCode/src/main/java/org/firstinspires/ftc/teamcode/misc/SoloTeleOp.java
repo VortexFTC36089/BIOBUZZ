@@ -1,7 +1,9 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.misc;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Gamepad;
+import org.firstinspires.ftc.teamcode.MainTeleOp;
+import org.firstinspires.ftc.teamcode.RobotConstants;
 
 /**
  * {@link MainTeleOp} for ONE person: a single controller drives the robot and runs the

@@ -1,6 +1,7 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.subsystems;
 
 import org.firstinspires.ftc.teamcode.tuning.IntakeFullTuning;
+import org.firstinspires.ftc.teamcode.RobotConstants;
 
 /**
  * Tells when the intake is full (4 balls on board) from the current the intake motor pulls.

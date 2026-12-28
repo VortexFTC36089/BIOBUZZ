@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.misc;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.configurables.annotations.Sorter;
@@ -12,6 +12,7 @@ import org.firstinspires.ftc.teamcode.shooter.ShooterSettings;
 import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
 import org.firstinspires.ftc.teamcode.turret.ChassisAlignTable;
 import org.firstinspires.ftc.teamcode.turret.TurretAngleTable;
+import org.firstinspires.ftc.teamcode.RobotConstants;
 
 /**
  * Draws the robot and the aiming on the Panels Field widget, in Pedro field inches.

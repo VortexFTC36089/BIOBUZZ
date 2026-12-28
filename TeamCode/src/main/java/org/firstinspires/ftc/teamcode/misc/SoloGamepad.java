@@ -1,6 +1,8 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.misc;
 
 import com.qualcomm.robotcore.hardware.Gamepad;
+import org.firstinspires.ftc.teamcode.MainTeleOp;
+import org.firstinspires.ftc.teamcode.RobotConstants;
 
 /**
  * Turns ONE real controller into the two gamepads {@link MainTeleOp} reads, so one person

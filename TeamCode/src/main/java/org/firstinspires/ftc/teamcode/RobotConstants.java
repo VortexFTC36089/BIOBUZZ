@@ -7,7 +7,6 @@ import com.pedropathing.math.Pose;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import org.firstinspires.ftc.teamcode.autonomous.Auto2TipTurret;
 import org.firstinspires.ftc.teamcode.autonomous.CircuitAuto;
-import org.firstinspires.ftc.teamcode.autonomous.MainAuto;
 import org.firstinspires.ftc.teamcode.shooter.OuttakeControllerConfig;
 import org.firstinspires.ftc.teamcode.shooter.ShooterCalculator;
 import org.firstinspires.ftc.teamcode.shooter.ShooterRPMTable;
@@ -17,6 +16,8 @@ import org.firstinspires.ftc.teamcode.tuning.ShooterTuningTeleOp;
 import org.firstinspires.ftc.teamcode.turret.ChassisAlignTable;
 import org.firstinspires.ftc.teamcode.turret.ChassisAligner;
 import org.firstinspires.ftc.teamcode.turret.TurretAngleTable;
+import org.firstinspires.ftc.teamcode.subsystems.IntakeFullDetector;
+import org.firstinspires.ftc.teamcode.misc.SoloTeleOp;
 
 
 /**

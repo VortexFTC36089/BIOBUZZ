@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.tuning;
 
 import java.util.List;
-import org.firstinspires.ftc.teamcode.IntakeFullDetector;
 import org.firstinspires.ftc.teamcode.RobotConstants;
+import org.firstinspires.ftc.teamcode.subsystems.IntakeFullDetector;
 
 /**
  * Works out the intake-full settings ({@link RobotConstants.Intake#FULL_CURRENT_AMPS},
