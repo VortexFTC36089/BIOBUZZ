@@ -334,6 +334,454 @@ public final class RobotConstants {
         public static double BOTTOM_HEADING = 270.0;
     }
 
+    /**
+     * Fixed shot values for both 3 tip autos ({@code Auto_3_Tip} and
+     * {@code Auto_3_Tip_Alliance_First}). Every shot has its OWN flywheel RPM, P and turret
+     * angle: the autos use no RPM table, no shooter calculator and no turret angle table.
+     *
+     * <p>The turret holds TURRET_DEG as a fixed angle on the robot (0 = straight forward,
+     * positive = left / counterclockwise), it does not track the hive. The flywheels and the
+     * turret switch to the next shot's values right after the previous shot, so they are
+     * ready when the robot arrives.
+     *
+     * <p>TODO(team): the values below are PLACEHOLDERS (RPM and P from the old 2 tip auto,
+     * turret straight forward). Measure each shot and put the real numbers here. Panels edits
+     * are lost when the Robot Controller app restarts: copy the good ones into this file.
+     */
+    @Configurable
+    public static final class ThreeTipShots {
+        // ---- Preload shot, taken at the start ----
+        @Sorter(sort = 10) public static double PRELOAD_RPM = 1775;
+        @Sorter(sort = 20) public static double PRELOAD_P = 0.0318;
+        @Sorter(sort = 30) public static double PRELOAD_TURRET_DEG = 0;
+
+        // ---- TOP_ANGLE_SHOOT_1 ----
+        @Sorter(sort = 40) public static double TOP_SHOOT_1_RPM = 1775;
+        @Sorter(sort = 50) public static double TOP_SHOOT_1_P = 0.032;
+        @Sorter(sort = 60) public static double TOP_SHOOT_1_TURRET_DEG = 0;
+
+        // ---- TOP_ANGLE_SHOOT_2 ----
+        @Sorter(sort = 70) public static double TOP_SHOOT_2_RPM = 1775;
+        @Sorter(sort = 80) public static double TOP_SHOOT_2_P = 0.032;
+        @Sorter(sort = 90) public static double TOP_SHOOT_2_TURRET_DEG = 0;
+
+        // ---- BOTTOM_ANGLE_SHOOT_1 ----
+        @Sorter(sort = 100) public static double BOTTOM_SHOOT_1_RPM = 1775;
+        @Sorter(sort = 110) public static double BOTTOM_SHOOT_1_P = 0.032;
+        @Sorter(sort = 120) public static double BOTTOM_SHOOT_1_TURRET_DEG = 0;
+
+        // ---- BOTTOM_ANGLE_SHOOT_2 ----
+        @Sorter(sort = 130) public static double BOTTOM_SHOOT_2_RPM = 1775;
+        @Sorter(sort = 140) public static double BOTTOM_SHOOT_2_P = 0.032;
+        @Sorter(sort = 150) public static double BOTTOM_SHOOT_2_TURRET_DEG = 0;
+    }
+
+    /**
+     * Path points for {@code Auto_3_Tip} (garden, top flower, left flower, alliance pickup, park).
+     * Every pose (X and Y in inches, HEADING_DEG in degrees, Pedro field frame), every Bezier
+     * control point (X and Y only) and every heading split along a path (0 to 1 of the path
+     * where the heading style changes) is here, in the order of the path file.
+     *
+     * <p>Edit them in Panels (RobotConstants > ThreeTipPoints) before Play. Panels edits are lost
+     * when the Robot Controller app restarts: copy the good values into this file.
+     */
+    @Configurable
+    public static final class ThreeTipPoints {
+        /** Delay before the flower ramp goes up while the robot drives to a shoot spot. */
+        @Sorter(sort = 10) public static double FLOWER_UP_DELAY_MS = 200;
+
+        // ---- START ----
+        @Sorter(sort = 20) public static double START_X = 30;
+        @Sorter(sort = 30) public static double START_Y = 8;
+        @Sorter(sort = 40) public static double START_HEADING_DEG = 90;
+
+        // ---- GO_TO_GARDEN ----
+        @Sorter(sort = 50) public static double GO_TO_GARDEN_X = 11;
+        @Sorter(sort = 60) public static double GO_TO_GARDEN_Y = 15;
+        @Sorter(sort = 70) public static double GO_TO_GARDEN_HEADING_DEG = 270;
+
+        // ---- GO_TO_GARDEN_CONTROL_1 ----
+        @Sorter(sort = 80) public static double GO_TO_GARDEN_CONTROL_1_X = 31.201;
+        @Sorter(sort = 90) public static double GO_TO_GARDEN_CONTROL_1_Y = 12.8847;
+
+        // ---- INTAKE_GARDEN ----
+        @Sorter(sort = 100) public static double INTAKE_GARDEN_X = 11;
+        @Sorter(sort = 110) public static double INTAKE_GARDEN_Y = 11;
+        @Sorter(sort = 120) public static double INTAKE_GARDEN_HEADING_DEG = 270;
+
+        // ---- GO_TO_TOP_ANGLE_SHOOT_1 ----
+        @Sorter(sort = 130) public static double GO_TO_TOP_ANGLE_SHOOT_1_X = 32;
+        @Sorter(sort = 140) public static double GO_TO_TOP_ANGLE_SHOOT_1_Y = 128;
+        @Sorter(sort = 150) public static double GO_TO_TOP_ANGLE_SHOOT_1_HEADING_DEG = 304;
+
+        // ---- GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_1_START ----
+        @Sorter(sort = 160) public static double GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_1_START_X = 32;
+        @Sorter(sort = 170) public static double GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_1_START_Y = 128;
+        @Sorter(sort = 180) public static double GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_1_START_HEADING_DEG = 270;
+
+        // ---- GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_1_END ----
+        @Sorter(sort = 190) public static double GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_1_END_X = 32;
+        @Sorter(sort = 200) public static double GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_1_END_Y = 128;
+        @Sorter(sort = 210) public static double GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_1_END_HEADING_DEG = 260;
+
+        // ---- GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_3_START ----
+        @Sorter(sort = 220) public static double GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_3_START_X = 32;
+        @Sorter(sort = 230) public static double GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_3_START_Y = 128;
+        @Sorter(sort = 240) public static double GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_3_START_HEADING_DEG = 259.8245;
+
+        // ---- GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_3_END ----
+        @Sorter(sort = 250) public static double GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_3_END_X = 32;
+        @Sorter(sort = 260) public static double GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_3_END_Y = 128;
+        @Sorter(sort = 270) public static double GO_TO_TOP_ANGLE_SHOOT_1_SEGMENT_3_END_HEADING_DEG = 304;
+
+        // ---- GO_TO_TOP_FLOWER_START ----
+        @Sorter(sort = 280) public static double GO_TO_TOP_FLOWER_START_X = 32;
+        @Sorter(sort = 290) public static double GO_TO_TOP_FLOWER_START_Y = 128;
+        @Sorter(sort = 300) public static double GO_TO_TOP_FLOWER_START_HEADING_DEG = 304;
+
+        // ---- GO_TO_TOP_FLOWER ----
+        @Sorter(sort = 310) public static double GO_TO_TOP_FLOWER_X = 49;
+        @Sorter(sort = 320) public static double GO_TO_TOP_FLOWER_Y = 119;
+        @Sorter(sort = 330) public static double GO_TO_TOP_FLOWER_HEADING_DEG = 90;
+
+        // ---- INTAKE_TOP_FLOWER ----
+        @Sorter(sort = 340) public static double INTAKE_TOP_FLOWER_X = 49;
+        @Sorter(sort = 350) public static double INTAKE_TOP_FLOWER_Y = 127;
+        @Sorter(sort = 360) public static double INTAKE_TOP_FLOWER_HEADING_DEG = 90;
+
+        // ---- GO_TO_TOP_ANGLE_SHOOT_2_START ----
+        @Sorter(sort = 370) public static double GO_TO_TOP_ANGLE_SHOOT_2_START_X = 49;
+        @Sorter(sort = 380) public static double GO_TO_TOP_ANGLE_SHOOT_2_START_Y = 127;
+        @Sorter(sort = 390) public static double GO_TO_TOP_ANGLE_SHOOT_2_START_HEADING_DEG = 90;
+
+        // ---- GO_TO_TOP_ANGLE_SHOOT_2 ----
+        @Sorter(sort = 400) public static double GO_TO_TOP_ANGLE_SHOOT_2_X = 32;
+        @Sorter(sort = 410) public static double GO_TO_TOP_ANGLE_SHOOT_2_Y = 128;
+        @Sorter(sort = 420) public static double GO_TO_TOP_ANGLE_SHOOT_2_HEADING_DEG = 304;
+
+        // ---- GO_TO_TOP_ANGLE_SHOOT_2_CONTROL_1 ----
+        @Sorter(sort = 430) public static double GO_TO_TOP_ANGLE_SHOOT_2_CONTROL_1_X = 39.3396;
+        @Sorter(sort = 440) public static double GO_TO_TOP_ANGLE_SHOOT_2_CONTROL_1_Y = 129.8733;
+
+        // ---- GO_TO_LEFT_FLOWER ----
+        @Sorter(sort = 450) public static double GO_TO_LEFT_FLOWER_X = 21;
+        @Sorter(sort = 460) public static double GO_TO_LEFT_FLOWER_Y = 49;
+        @Sorter(sort = 470) public static double GO_TO_LEFT_FLOWER_HEADING_DEG = 180;
+
+        // ---- GO_TO_LEFT_FLOWER_SEGMENT_2_START ----
+        @Sorter(sort = 480) public static double GO_TO_LEFT_FLOWER_SEGMENT_2_START_X = 21;
+        @Sorter(sort = 490) public static double GO_TO_LEFT_FLOWER_SEGMENT_2_START_Y = 49;
+        @Sorter(sort = 500) public static double GO_TO_LEFT_FLOWER_SEGMENT_2_START_HEADING_DEG = 262.2629;
+
+        // ---- GO_TO_LEFT_FLOWER_SEGMENT_2_END ----
+        @Sorter(sort = 510) public static double GO_TO_LEFT_FLOWER_SEGMENT_2_END_X = 21;
+        @Sorter(sort = 520) public static double GO_TO_LEFT_FLOWER_SEGMENT_2_END_Y = 49;
+        @Sorter(sort = 530) public static double GO_TO_LEFT_FLOWER_SEGMENT_2_END_HEADING_DEG = 180;
+
+        // ---- INTAKE_LEFT_FLOWER ----
+        @Sorter(sort = 540) public static double INTAKE_LEFT_FLOWER_X = 16.5;
+        @Sorter(sort = 550) public static double INTAKE_LEFT_FLOWER_Y = 49;
+        @Sorter(sort = 560) public static double INTAKE_LEFT_FLOWER_HEADING_DEG = 180;
+
+        // ---- GO_TO_BOTTOM_ANGLE_SHOOT_1 ----
+        @Sorter(sort = 570) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_X = 30;
+        @Sorter(sort = 580) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_Y = 16;
+        @Sorter(sort = 590) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_HEADING_DEG = 55;
+
+        // ---- GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_1_START ----
+        @Sorter(sort = 600) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_1_START_X = 30;
+        @Sorter(sort = 610) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_1_START_Y = 16;
+        @Sorter(sort = 620) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_1_START_HEADING_DEG = 180;
+
+        // ---- GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_1_END ----
+        @Sorter(sort = 630) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_1_END_X = 30;
+        @Sorter(sort = 640) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_1_END_Y = 16;
+        @Sorter(sort = 650) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_1_END_HEADING_DEG = 170;
+
+        // ---- GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_START ----
+        @Sorter(sort = 660) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_START_X = 30;
+        @Sorter(sort = 670) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_START_Y = 16;
+        @Sorter(sort = 680) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_START_HEADING_DEG = 170;
+
+        // ---- GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_END ----
+        @Sorter(sort = 690) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_END_X = 30;
+        @Sorter(sort = 700) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_END_Y = 16;
+        @Sorter(sort = 710) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_END_HEADING_DEG = 55;
+
+        // ---- GO_TO_ALLIANCE_PICK_UP_ZONE ----
+        @Sorter(sort = 720) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_X = 18.8077;
+        @Sorter(sort = 730) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_Y = 63.5194;
+        @Sorter(sort = 740) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_HEADING_DEG = 180;
+
+        // ---- GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_1_START ----
+        @Sorter(sort = 750) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_1_START_X = 18.8077;
+        @Sorter(sort = 760) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_1_START_Y = 63.5194;
+        @Sorter(sort = 770) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_1_START_HEADING_DEG = 55;
+
+        // ---- GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_1_END ----
+        @Sorter(sort = 780) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_1_END_X = 18.8077;
+        @Sorter(sort = 790) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_1_END_Y = 63.5194;
+        @Sorter(sort = 800) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_1_END_HEADING_DEG = 65;
+
+        // ---- GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_3_START ----
+        @Sorter(sort = 810) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_3_START_X = 18.8077;
+        @Sorter(sort = 820) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_3_START_Y = 63.5194;
+        @Sorter(sort = 830) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_3_START_HEADING_DEG = 91.9288;
+
+        // ---- GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_3_END ----
+        @Sorter(sort = 840) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_3_END_X = 18.8077;
+        @Sorter(sort = 850) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_3_END_Y = 63.5194;
+        @Sorter(sort = 860) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_3_END_HEADING_DEG = 180;
+
+        // ---- INTAKE_ALLIANCE_POLLEN ----
+        @Sorter(sort = 870) public static double INTAKE_ALLIANCE_POLLEN_X = 11.5579;
+        @Sorter(sort = 880) public static double INTAKE_ALLIANCE_POLLEN_Y = 63.166;
+        @Sorter(sort = 890) public static double INTAKE_ALLIANCE_POLLEN_HEADING_DEG = 182.7906;
+
+        // ---- GO_TO_BOTTOM_ANGLE_SHOOT_2 ----
+        @Sorter(sort = 900) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_X = 30;
+        @Sorter(sort = 910) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_Y = 16;
+        @Sorter(sort = 920) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_HEADING_DEG = 55;
+
+        // ---- GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_START ----
+        @Sorter(sort = 930) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_START_X = 30;
+        @Sorter(sort = 940) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_START_Y = 16;
+        @Sorter(sort = 950) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_START_HEADING_DEG = 180;
+
+        // ---- GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_END ----
+        @Sorter(sort = 960) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_END_X = 30;
+        @Sorter(sort = 970) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_END_Y = 16;
+        @Sorter(sort = 980) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_END_HEADING_DEG = 100;
+
+        // ---- GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_3_START ----
+        @Sorter(sort = 990) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_3_START_X = 30;
+        @Sorter(sort = 1000) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_3_START_Y = 16;
+        @Sorter(sort = 1010) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_3_START_HEADING_DEG = 100.8361;
+
+        // ---- GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_3_END ----
+        @Sorter(sort = 1020) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_3_END_X = 30;
+        @Sorter(sort = 1030) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_3_END_Y = 16;
+        @Sorter(sort = 1040) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_SEGMENT_3_END_HEADING_DEG = 55;
+
+        // ---- PARK ----
+        @Sorter(sort = 1050) public static double PARK_X = 14;
+        @Sorter(sort = 1060) public static double PARK_Y = 91;
+        @Sorter(sort = 1070) public static double PARK_HEADING_DEG = 102.0426;
+
+        // ---- Heading splits along the paths ----
+        @Sorter(sort = 1080) public static double GO_TO_TOP_ANGLE_SHOOT_1_SPLIT_1 = 0.7951;
+        @Sorter(sort = 1090) public static double GO_TO_TOP_ANGLE_SHOOT_1_SPLIT_2 = 0.8976;
+        @Sorter(sort = 1100) public static double GO_TO_LEFT_FLOWER_SPLIT_1 = 0.8664;
+        @Sorter(sort = 1110) public static double GO_TO_BOTTOM_ANGLE_SHOOT_1_SPLIT_1 = 0.5;
+        @Sorter(sort = 1120) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SPLIT_1 = 0.0935;
+        @Sorter(sort = 1130) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SPLIT_2 = 0.75;
+        @Sorter(sort = 1140) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_SPLIT_1 = 0.1759;
+        @Sorter(sort = 1150) public static double GO_TO_BOTTOM_ANGLE_SHOOT_2_SPLIT_2 = 0.75;
+    }
+
+    /**
+     * Path points for {@code Auto_3_Tip_Alliance_First} (alliance pickup before the left flower).
+     * Every pose (X and Y in inches, HEADING_DEG in degrees, Pedro field frame), every Bezier
+     * control point (X and Y only) and every heading split along a path (0 to 1 of the path
+     * where the heading style changes) is here, in the order of the path file.
+     *
+     * <p>Edit them in Panels (RobotConstants > ThreeTipAllnPoints) before Play. Panels edits are lost
+     * when the Robot Controller app restarts: copy the good values into this file.
+     */
+    @Configurable
+    public static final class ThreeTipAllnPoints {
+        /** Delay before the flower ramp goes up while the robot drives to a shoot spot. */
+        @Sorter(sort = 10) public static double FLOWER_UP_DELAY_MS = 200;
+
+        // ---- START ----
+        @Sorter(sort = 20) public static double START_X = 30;
+        @Sorter(sort = 30) public static double START_Y = 8;
+        @Sorter(sort = 40) public static double START_HEADING_DEG = 90;
+
+        // ---- GO_TO_GARDEN ----
+        @Sorter(sort = 50) public static double GO_TO_GARDEN_X = 11;
+        @Sorter(sort = 60) public static double GO_TO_GARDEN_Y = 15;
+        @Sorter(sort = 70) public static double GO_TO_GARDEN_HEADING_DEG = 270;
+
+        // ---- GO_TO_GARDEN_CONTROL_1 ----
+        @Sorter(sort = 80) public static double GO_TO_GARDEN_CONTROL_1_X = 31.201;
+        @Sorter(sort = 90) public static double GO_TO_GARDEN_CONTROL_1_Y = 12.8847;
+
+        // ---- INTAKE_GARDEN ----
+        @Sorter(sort = 100) public static double INTAKE_GARDEN_X = 11;
+        @Sorter(sort = 110) public static double INTAKE_GARDEN_Y = 11;
+        @Sorter(sort = 120) public static double INTAKE_GARDEN_HEADING_DEG = 270;
+
+        // ---- TOP_ANGLE_SHOOT_1 ----
+        @Sorter(sort = 130) public static double TOP_ANGLE_SHOOT_1_X = 32;
+        @Sorter(sort = 140) public static double TOP_ANGLE_SHOOT_1_Y = 128;
+        @Sorter(sort = 150) public static double TOP_ANGLE_SHOOT_1_HEADING_DEG = 304;
+
+        // ---- TOP_ANGLE_SHOOT_1_SEGMENT_1_START ----
+        @Sorter(sort = 160) public static double TOP_ANGLE_SHOOT_1_SEGMENT_1_START_X = 32;
+        @Sorter(sort = 170) public static double TOP_ANGLE_SHOOT_1_SEGMENT_1_START_Y = 128;
+        @Sorter(sort = 180) public static double TOP_ANGLE_SHOOT_1_SEGMENT_1_START_HEADING_DEG = 270;
+
+        // ---- TOP_ANGLE_SHOOT_1_SEGMENT_1_END ----
+        @Sorter(sort = 190) public static double TOP_ANGLE_SHOOT_1_SEGMENT_1_END_X = 32;
+        @Sorter(sort = 200) public static double TOP_ANGLE_SHOOT_1_SEGMENT_1_END_Y = 128;
+        @Sorter(sort = 210) public static double TOP_ANGLE_SHOOT_1_SEGMENT_1_END_HEADING_DEG = 260;
+
+        // ---- TOP_ANGLE_SHOOT_1_SEGMENT_3_START ----
+        @Sorter(sort = 220) public static double TOP_ANGLE_SHOOT_1_SEGMENT_3_START_X = 32;
+        @Sorter(sort = 230) public static double TOP_ANGLE_SHOOT_1_SEGMENT_3_START_Y = 128;
+        @Sorter(sort = 240) public static double TOP_ANGLE_SHOOT_1_SEGMENT_3_START_HEADING_DEG = 259.8245;
+
+        // ---- TOP_ANGLE_SHOOT_1_SEGMENT_3_END ----
+        @Sorter(sort = 250) public static double TOP_ANGLE_SHOOT_1_SEGMENT_3_END_X = 32;
+        @Sorter(sort = 260) public static double TOP_ANGLE_SHOOT_1_SEGMENT_3_END_Y = 128;
+        @Sorter(sort = 270) public static double TOP_ANGLE_SHOOT_1_SEGMENT_3_END_HEADING_DEG = 304;
+
+        // ---- GO_TO_TOP_FLOWER_START ----
+        @Sorter(sort = 280) public static double GO_TO_TOP_FLOWER_START_X = 32;
+        @Sorter(sort = 290) public static double GO_TO_TOP_FLOWER_START_Y = 128;
+        @Sorter(sort = 300) public static double GO_TO_TOP_FLOWER_START_HEADING_DEG = 304;
+
+        // ---- GO_TO_TOP_FLOWER ----
+        @Sorter(sort = 310) public static double GO_TO_TOP_FLOWER_X = 49;
+        @Sorter(sort = 320) public static double GO_TO_TOP_FLOWER_Y = 119;
+        @Sorter(sort = 330) public static double GO_TO_TOP_FLOWER_HEADING_DEG = 90;
+
+        // ---- INTAKE_TOP_FLOWER ----
+        @Sorter(sort = 340) public static double INTAKE_TOP_FLOWER_X = 49;
+        @Sorter(sort = 350) public static double INTAKE_TOP_FLOWER_Y = 127;
+        @Sorter(sort = 360) public static double INTAKE_TOP_FLOWER_HEADING_DEG = 90;
+
+        // ---- TOP_ANGLE_SHOOT_2 ----
+        @Sorter(sort = 370) public static double TOP_ANGLE_SHOOT_2_X = 32;
+        @Sorter(sort = 380) public static double TOP_ANGLE_SHOOT_2_Y = 128;
+        @Sorter(sort = 390) public static double TOP_ANGLE_SHOOT_2_HEADING_DEG = 304;
+
+        // ---- TOP_ANGLE_SHOOT_2_CONTROL_1 ----
+        @Sorter(sort = 400) public static double TOP_ANGLE_SHOOT_2_CONTROL_1_X = 49.6027;
+        @Sorter(sort = 410) public static double TOP_ANGLE_SHOOT_2_CONTROL_1_Y = 115.6797;
+
+        // ---- TOP_ANGLE_SHOOT_2_SEGMENT_1_HEADING ----
+        @Sorter(sort = 420) public static double TOP_ANGLE_SHOOT_2_SEGMENT_1_HEADING_X = 32;
+        @Sorter(sort = 430) public static double TOP_ANGLE_SHOOT_2_SEGMENT_1_HEADING_Y = 128;
+        @Sorter(sort = 440) public static double TOP_ANGLE_SHOOT_2_SEGMENT_1_HEADING_HEADING_DEG = 90;
+
+        // ---- TOP_ANGLE_SHOOT_2_SEGMENT_2_START ----
+        @Sorter(sort = 450) public static double TOP_ANGLE_SHOOT_2_SEGMENT_2_START_X = 32;
+        @Sorter(sort = 460) public static double TOP_ANGLE_SHOOT_2_SEGMENT_2_START_Y = 128;
+        @Sorter(sort = 470) public static double TOP_ANGLE_SHOOT_2_SEGMENT_2_START_HEADING_DEG = 90;
+
+        // ---- TOP_ANGLE_SHOOT_2_SEGMENT_2_END ----
+        @Sorter(sort = 480) public static double TOP_ANGLE_SHOOT_2_SEGMENT_2_END_X = 32;
+        @Sorter(sort = 490) public static double TOP_ANGLE_SHOOT_2_SEGMENT_2_END_Y = 128;
+        @Sorter(sort = 500) public static double TOP_ANGLE_SHOOT_2_SEGMENT_2_END_HEADING_DEG = 304;
+
+        // ---- GO_TO_ALLIANCE_PICK_UP_ZONE ----
+        @Sorter(sort = 510) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_X = 18;
+        @Sorter(sort = 520) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_Y = 78;
+        @Sorter(sort = 530) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_HEADING_DEG = 180;
+
+        // ---- GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_2_START ----
+        @Sorter(sort = 540) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_2_START_X = 18;
+        @Sorter(sort = 550) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_2_START_Y = 78;
+        @Sorter(sort = 560) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_2_START_HEADING_DEG = 254.3578;
+
+        // ---- GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_2_END ----
+        @Sorter(sort = 570) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_2_END_X = 18;
+        @Sorter(sort = 580) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_2_END_Y = 78;
+        @Sorter(sort = 590) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SEGMENT_2_END_HEADING_DEG = 180;
+
+        // ---- INTAKE_ALLIANCE_POLLEN ----
+        @Sorter(sort = 600) public static double INTAKE_ALLIANCE_POLLEN_X = 13;
+        @Sorter(sort = 610) public static double INTAKE_ALLIANCE_POLLEN_Y = 78;
+        @Sorter(sort = 620) public static double INTAKE_ALLIANCE_POLLEN_HEADING_DEG = 180;
+
+        // ---- BOTTOM_ANGLE_SHOOT_1 ----
+        @Sorter(sort = 630) public static double BOTTOM_ANGLE_SHOOT_1_X = 30;
+        @Sorter(sort = 640) public static double BOTTOM_ANGLE_SHOOT_1_Y = 16;
+        @Sorter(sort = 650) public static double BOTTOM_ANGLE_SHOOT_1_HEADING_DEG = 55;
+
+        // ---- BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_START ----
+        @Sorter(sort = 660) public static double BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_START_X = 30;
+        @Sorter(sort = 670) public static double BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_START_Y = 16;
+        @Sorter(sort = 680) public static double BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_START_HEADING_DEG = 105.3333;
+
+        // ---- BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_END ----
+        @Sorter(sort = 690) public static double BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_END_X = 30;
+        @Sorter(sort = 700) public static double BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_END_Y = 16;
+        @Sorter(sort = 710) public static double BOTTOM_ANGLE_SHOOT_1_SEGMENT_2_END_HEADING_DEG = 55;
+
+        // ---- GO_TO_LEFT_FLOWER ----
+        @Sorter(sort = 720) public static double GO_TO_LEFT_FLOWER_X = 21;
+        @Sorter(sort = 730) public static double GO_TO_LEFT_FLOWER_Y = 49;
+        @Sorter(sort = 740) public static double GO_TO_LEFT_FLOWER_HEADING_DEG = 180;
+
+        // ---- GO_TO_LEFT_FLOWER_SEGMENT_1_START ----
+        @Sorter(sort = 750) public static double GO_TO_LEFT_FLOWER_SEGMENT_1_START_X = 21;
+        @Sorter(sort = 760) public static double GO_TO_LEFT_FLOWER_SEGMENT_1_START_Y = 49;
+        @Sorter(sort = 770) public static double GO_TO_LEFT_FLOWER_SEGMENT_1_START_HEADING_DEG = 55;
+
+        // ---- GO_TO_LEFT_FLOWER_SEGMENT_1_END ----
+        @Sorter(sort = 780) public static double GO_TO_LEFT_FLOWER_SEGMENT_1_END_X = 21;
+        @Sorter(sort = 790) public static double GO_TO_LEFT_FLOWER_SEGMENT_1_END_Y = 49;
+        @Sorter(sort = 800) public static double GO_TO_LEFT_FLOWER_SEGMENT_1_END_HEADING_DEG = 75;
+
+        // ---- GO_TO_LEFT_FLOWER_SEGMENT_3_START ----
+        @Sorter(sort = 810) public static double GO_TO_LEFT_FLOWER_SEGMENT_3_START_X = 21;
+        @Sorter(sort = 820) public static double GO_TO_LEFT_FLOWER_SEGMENT_3_START_Y = 49;
+        @Sorter(sort = 830) public static double GO_TO_LEFT_FLOWER_SEGMENT_3_START_HEADING_DEG = 105.2551;
+
+        // ---- GO_TO_LEFT_FLOWER_SEGMENT_3_END ----
+        @Sorter(sort = 840) public static double GO_TO_LEFT_FLOWER_SEGMENT_3_END_X = 21;
+        @Sorter(sort = 850) public static double GO_TO_LEFT_FLOWER_SEGMENT_3_END_Y = 49;
+        @Sorter(sort = 860) public static double GO_TO_LEFT_FLOWER_SEGMENT_3_END_HEADING_DEG = 180;
+
+        // ---- INTAKE_LEFT_FLOWER ----
+        @Sorter(sort = 870) public static double INTAKE_LEFT_FLOWER_X = 16.5;
+        @Sorter(sort = 880) public static double INTAKE_LEFT_FLOWER_Y = 49;
+        @Sorter(sort = 890) public static double INTAKE_LEFT_FLOWER_HEADING_DEG = 180;
+
+        // ---- BOTTOM_ANGLE_SHOOT_2 ----
+        @Sorter(sort = 900) public static double BOTTOM_ANGLE_SHOOT_2_X = 30;
+        @Sorter(sort = 910) public static double BOTTOM_ANGLE_SHOOT_2_Y = 16;
+        @Sorter(sort = 920) public static double BOTTOM_ANGLE_SHOOT_2_HEADING_DEG = 55;
+
+        // ---- BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_START ----
+        @Sorter(sort = 930) public static double BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_START_X = 30;
+        @Sorter(sort = 940) public static double BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_START_Y = 16;
+        @Sorter(sort = 950) public static double BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_START_HEADING_DEG = 180;
+
+        // ---- BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_END ----
+        @Sorter(sort = 960) public static double BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_END_X = 30;
+        @Sorter(sort = 970) public static double BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_END_Y = 16;
+        @Sorter(sort = 980) public static double BOTTOM_ANGLE_SHOOT_2_SEGMENT_1_END_HEADING_DEG = 150;
+
+        // ---- BOTTOM_ANGLE_SHOOT_2_SEGMENT_2_START ----
+        @Sorter(sort = 990) public static double BOTTOM_ANGLE_SHOOT_2_SEGMENT_2_START_X = 30;
+        @Sorter(sort = 1000) public static double BOTTOM_ANGLE_SHOOT_2_SEGMENT_2_START_Y = 16;
+        @Sorter(sort = 1010) public static double BOTTOM_ANGLE_SHOOT_2_SEGMENT_2_START_HEADING_DEG = 150;
+
+        // ---- BOTTOM_ANGLE_SHOOT_2_SEGMENT_2_END ----
+        @Sorter(sort = 1020) public static double BOTTOM_ANGLE_SHOOT_2_SEGMENT_2_END_X = 30;
+        @Sorter(sort = 1030) public static double BOTTOM_ANGLE_SHOOT_2_SEGMENT_2_END_Y = 16;
+        @Sorter(sort = 1040) public static double BOTTOM_ANGLE_SHOOT_2_SEGMENT_2_END_HEADING_DEG = 55;
+
+        // ---- PARK ----
+        @Sorter(sort = 1050) public static double PARK_X = 14;
+        @Sorter(sort = 1060) public static double PARK_Y = 91;
+        @Sorter(sort = 1070) public static double PARK_HEADING_DEG = 102.0426;
+
+        // ---- Heading splits along the paths ----
+        @Sorter(sort = 1080) public static double TOP_ANGLE_SHOOT_1_SPLIT_1 = 0.7951;
+        @Sorter(sort = 1090) public static double TOP_ANGLE_SHOOT_1_SPLIT_2 = 0.8976;
+        @Sorter(sort = 1100) public static double TOP_ANGLE_SHOOT_2_SPLIT_1 = 0.3073;
+        @Sorter(sort = 1110) public static double GO_TO_ALLIANCE_PICK_UP_ZONE_SPLIT_1 = 0.8664;
+        @Sorter(sort = 1120) public static double BOTTOM_ANGLE_SHOOT_1_SPLIT_1 = 0.5;
+        @Sorter(sort = 1130) public static double GO_TO_LEFT_FLOWER_SPLIT_1 = 0.2405;
+        @Sorter(sort = 1140) public static double GO_TO_LEFT_FLOWER_SPLIT_2 = 0.75;
+        @Sorter(sort = 1150) public static double BOTTOM_ANGLE_SHOOT_2_SPLIT_1 = 0.5;
+    }
+
     public static final class Auto {
         public static final double SPIN_UP_TIMEOUT_MS = 3000.0;
 
