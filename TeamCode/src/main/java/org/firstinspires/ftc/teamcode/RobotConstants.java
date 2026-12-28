@@ -60,10 +60,7 @@ public final class RobotConstants {
      */
     public static final class OpModeGroups {
         public static final String TELEOP = "TeleOp";
-        public static final String AUTO = "Auto";
         public static final String TEST = "Test";
-        public static final String SAMPLES = "Samples";
-        public static final String PEDRO = "Pedro";
     }
 
     /**
@@ -100,9 +97,6 @@ public final class RobotConstants {
 
         /** {@link MainAuto}: starts at the bottom of the field, (56, 8) facing 90 degrees. */
         public static final String AUTO_BOTTOM = "AutoPath Bottom";
-
-        /** {@link SecondAuto}: starts at the top of the field, (56, 136) facing 270 degrees. */
-        public static final String AUTO_TOP = "AutoPath Top";
     }
 
     /**
@@ -1171,16 +1165,12 @@ public final class RobotConstants {
      * the code compiles; they are not real field locations.
      */
     public static final class Field {
-        public static final Pose HOME_POSE = new Pose(0.0, 0.0, Math.toRadians(0.0));
         public static final Pose START_POSE = new Pose(59, 8, Math.toRadians(90.0));
         public static final Pose OPPOSE_POSE = new Pose(65, 130, Math.toRadians(270.0));
         /** Shooting spot in the bottom half; Main TeleOp drives here with Gamepad 1 Square. */
         public static final Pose BOTTOM_SHOOT = new Pose(59, 12 , Math.toRadians(90.0));
         public static final Pose BOTTOM_ANGLE_SHOOT = new Pose(30, 16, Math.toRadians(55));
         public static final Pose TOP_ANGLE_SHOOT = new Pose(32, 128, Math.toRadians(304));
-        public static final Pose PICKUP_POSE = new Pose(24.0, 0.0, Math.toRadians(0.0));
-        public static final Pose SCORE_POSE = new Pose(24.0, 24.0, Math.toRadians(90.0));
-        public static final Pose PARK_POSE = new Pose(48.0, 24.0, Math.toRadians(90.0));
     }
 
     /**
