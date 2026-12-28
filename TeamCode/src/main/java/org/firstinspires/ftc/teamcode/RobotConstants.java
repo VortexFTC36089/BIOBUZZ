@@ -157,7 +157,7 @@ public final class RobotConstants {
          * Target velocity in RPM for the transfer motor when using encoder velocity control.
          */
         // TODO(team): tune transfer target RPM on the robot
-        public static double TRANSFER_TARGET_RPM = 1420;
+        public static double TRANSFER_TARGET_RPM = 1550;
 
         /**
          * Velocity PIDF coefficients applied to the transfer motor in
@@ -202,6 +202,134 @@ public final class RobotConstants {
          * prevents the intake from twitching when nobody is pressing.
          */
         public static double TRIGGER_DEADZONE = 0.15;
+
+        /**
+         * Intake-full buzz in Main TeleOp. While the intake is pulling in against the closed
+         * gate, TeleOp reads the intake motor current every loop. When it stays at or above
+         * {@link #FULL_CURRENT_AMPS} for {@link #FULL_HOLD_MS} (4 balls: the last one cannot
+         * move on), it buzzes both controllers once. See {@link IntakeFullDetector}.
+         *
+         * <p>False turns the buzz off. The current is then not read at all (the read takes a
+         * few milliseconds of every loop while the intake runs).
+         */
+        public static boolean FULL_BUZZ_ENABLED = true;
+
+        /**
+         * Intake lock in Main TeleOp and Solo TeleOp. True: from the moment the intake
+         * counts as full (the same moment the controllers buzz), the intake button does
+         * nothing, so a 5th ball cannot be picked up. The button works again when the balls
+         * start leaving: the shoot button is pressed, the gate is opened by hand, or the
+         * intake is reversed.
+         *
+         * <p>False: the controllers still buzz, and the intake button always works. Set it
+         * to false if the intake locks with fewer than 4 balls on board and
+         * {@link #FULL_HOLD_MS} cannot be fixed in time. It has no effect while
+         * {@link #FULL_BUZZ_ENABLED} is false, because then nothing tells when the intake is
+         * full.
+         */
+        public static boolean FULL_LOCK_ENABLED = true;
+
+        // ---- Ball counting (used by Main TeleOp and Solo TeleOp, see IntakeBallCounter) ----
+        // Every ball going in makes a short bump in the intake motor current. Each bump of
+        // at least BALL_RISE_AMPS above the intake's normal current counts as one ball.
+        // The count is kept when the intake is let go and goes back to 0 when you shoot.
+        // The Driver Station shows "Intake balls" and "Intake bumps" to tune these.
+
+        /** The robot is full, and the intake locks, at this many balls. */
+        public static int FULL_BALL_COUNT = 4;
+
+        /**
+         * How far (amps) the current must rise above the intake's normal current to count a
+         * ball. LOWER = more sensitive. Feed balls one at a time and watch "Intake bumps":
+         * set this to about half of the smallest bump a real ball makes.
+         * Count too LOW (a ball went in, no count): lower this.
+         * Count too HIGH (counts with no ball, or 2 for one ball): raise this, or raise
+         * {@link #BALL_GAP_MS}.
+         */
+        // TODO(team): a guess. Tune on the robot (see above).
+        public static double BALL_RISE_AMPS = 0.35;
+
+        /** A bump must last this long (ms) to count. Filters out single noisy readings. */
+        public static double BALL_MIN_MS = 40;
+
+        /**
+         * After a bump ends, a new bump within this time (ms) is the same ball, not a new
+         * one. Raise it if one ball counts twice; lower it if two balls close together
+         * count as one.
+         */
+        public static double BALL_GAP_MS = 200;
+
+        /**
+         * A bump that lasts this long (ms) means the last ball cannot move on: the robot
+         * counts as full even if the count is lower (a ball was missed). Raise it if the
+         * intake locks while a ball is only slow to go through.
+         */
+        public static double BALL_STUCK_MS = 700;
+
+        /** The current is ignored this long (ms) after the intake starts (start-up burst). */
+        public static double BALL_STARTUP_IGNORE_MS = 300;
+
+        /** True: both controllers get a short buzz for every ball counted (handy while tuning). */
+        public static boolean BALL_BUZZ_EACH = true;
+
+        /**
+         * Intake motor current, in amps, that counts as "full". It belongs between the
+         * current with 3 balls on board and the current with 4.
+         *
+         * <p>Measure both in Main TeleOp, where the Driver Station shows
+         * {@code Intake current}. Hold the intake button and feed balls one at a time:
+         * <ol>
+         *    <li>With 3 balls in, read the current while the intake keeps running.</li>
+         *    <li>Feed the 4th ball, keep holding, and read the current again. It must be
+         *        clearly higher and stay there.</li>
+         *    <li>Set this value about halfway between the two numbers.</li>
+         * </ol>
+         * If the 4th ball does not raise the current, the motor cannot tell that the intake
+         * is full and this buzz cannot work: set {@link #FULL_BUZZ_ENABLED} to false.
+         */
+        // USED by Main TeleOp (IntakeFullDetector) for the buzz and the lock. The BALL_* values
+        // above are NOT used: nothing runs IntakeBallCounter.
+        // Measured 2026-12-21 with "Test: Intake Full Tuner", 3 rounds: 3 or fewer balls
+        // settle at up to 1.60 A, 4 balls at 3.45 A or more. 2.55 A is halfway.
+        public static double FULL_CURRENT_AMPS = 2.55;
+
+        /**
+         * How long, in milliseconds, the current must stay at or above
+         * {@link #FULL_CURRENT_AMPS} without a break before the intake counts as full. A ball
+         * squeezing through the intake also raises the current, but only for a moment; this
+         * time is what tells the two apart.
+         *
+         * <p>Raise it if the controllers buzz while a ball is only passing through: the
+         * {@code Intake full} line shows the longest time the current stayed up, so set this
+         * above the time it shows when a ball passes. Lower it if the buzz comes too late.
+         */
+        // The tuner asked for 150 (a placed ball never reached the level). 300 leaves room for
+        // a ball hitting the intake hard or two coming in together in a match. Lower it back
+        // toward 150 if the buzz comes too late; raise it if it still locks early.
+        public static double FULL_HOLD_MS = 300;
+
+        /**
+         * The current is ignored for this long, in milliseconds, after the intake starts
+         * pulling in. A motor pulls a burst of current while it gets up to speed, and that
+         * burst must not count as a full intake.
+         */
+        // Measured with the tuner: start-up burst up to 473 ms; the largest of the 3 results.
+        public static double FULL_STARTUP_IGNORE_MS = 850;
+
+        /**
+         * True: the intake current is scaled to {@link #FULL_REFERENCE_VOLTS} before it is
+         * compared with {@link #FULL_CURRENT_AMPS}, so the full level works the same on a
+         * fresh or a tired battery (a straining motor pulls less current at lower voltage).
+         * The Intake Full Tuner shows the scaled current too.
+         */
+        public static boolean FULL_VOLTAGE_COMPENSATION = true;
+
+        /**
+         * Battery voltage the FULL_ values are measured at, in volts. The tuning on
+         * 2026-12-21 was done at about 12.9 V (12.87 to 13.03 V on the Driver Station).
+         * Re-tuning with the tuner gives values for this voltage automatically.
+         */
+        public static double FULL_REFERENCE_VOLTS = 12.9;
     }
 
     /**
@@ -252,7 +380,7 @@ public final class RobotConstants {
          * Kp (volts per RPM of error, both wheels) used at every distance while the
          * calculator sets the RPM. 0 uses the Kp values in {@link OuttakeControllerConfig}.
          */
-        public static double SHOOTER_CALCULATOR_KP = 0.0245;
+        public static double SHOOTER_CALCULATOR_KP = 0.0265;
         /** Flywheel diameter in inches, used by {@link ShooterCalculator}. */
         public static double FLYWHEEL_DIAMETER_INCHES = 2.834645669;
         /**
@@ -390,8 +518,9 @@ public final class RobotConstants {
          * Servo power used while the operator jogs the turret by hand with Gamepad 2
          * Dpad Left / Right. Also the quickest direction check: Dpad LEFT must turn the
          * turret LEFT (counterclockwise from above) and make measuredAngleDeg go UP.
+         * Keep it above SERVO_DEADBAND_POWER (0.085) or the turret will not move.
          */
-        public static double JOG_POWER = 0.33;
+        public static double JOG_POWER = 0.18;
 
         /**
          * Direction monitor: a commanded power at or above this (either sign) is expected
@@ -711,6 +840,32 @@ public final class RobotConstants {
          * plus about 1 degree.
          */
         public static double ANGLE_EXIT_TOLERANCE_DEGREES = 3.5;
+
+        /**
+         * Degrees. While the target is not moving, the turret keeps aiming at the same angle
+         * until the computed target drifts more than this from it. This stops small pose
+         * noise from moving the setpoint every loop, which made the turret twitch. Larger
+         * is steadier but can leave the aim up to this much off; 0 turns it off.
+         */
+        public static double TARGET_HOLD_DEGREES = 0.5;
+
+        /**
+         * True: while a shot is being fed (gate open, balls leaving) the turret gets zero
+         * power and does not move at all. The shot code turns this on when the gate opens
+         * and off when the gate closes. False: the turret keeps correcting during the shot.
+         */
+        public static boolean FREEZE_DURING_SHOT = true;
+
+        /**
+         * Seconds. Stops overshoot: when the turret, at the speed the encoder measures, would
+         * reach the tolerance band within this time, the power is cut and it coasts in. Covers
+         * one loop of delay plus the coast after the power is cut.
+         *
+         * <p>Tuning: if the turret still swings past the target and comes back, make this
+         * BIGGER. If it stops short and creeps in with small steps, make it smaller. 0 turns
+         * it off.
+         */
+        public static double STOP_LOOKAHEAD_SECONDS = 0.08;
     }
 
     /**
@@ -962,6 +1117,39 @@ public final class RobotConstants {
     }
 
     /**
+     * Poses the Gamepad 1 reset buttons set the Pedro follower (Pinpoint) pose to in Main
+     * TeleOp. X and Y are inches, heading is degrees (0 = +X, counterclockwise positive).
+     *
+     * <p>Tunable from Panels (RobotConstants > ResetPoints), read every time a button is
+     * pressed. Panels edits are NOT saved to this file and are lost when the Robot
+     * Controller app restarts: when a value is right, copy it here.
+     */
+    @Configurable
+    public static final class ResetPoints {
+        // @Sorter sets the order Panels lists these in (lowest first).
+
+        /** Gamepad 1 Share / Create. */
+        @Sorter(sort = 0) public static double SHARE_X = 7.4;
+        @Sorter(sort = 1) public static double SHARE_Y = 134;
+        @Sorter(sort = 2) public static double SHARE_HEADING_DEG = 0.0;
+
+        /** Gamepad 1 Menu (Start / Options). */
+        @Sorter(sort = 10) public static double MENU_X = 11;
+        @Sorter(sort = 11) public static double MENU_Y = 60;
+        @Sorter(sort = 12) public static double MENU_HEADING_DEG = 0.0;
+
+        /** The pose the Share / Create button resets to. */
+        public static Pose sharePose() {
+            return new Pose(SHARE_X, SHARE_Y, Math.toRadians(SHARE_HEADING_DEG));
+        }
+
+        /** The pose the Menu (Start / Options) button resets to. */
+        public static Pose menuPose() {
+            return new Pose(MENU_X, MENU_Y, Math.toRadians(MENU_HEADING_DEG));
+        }
+    }
+
+    /**
      * Optional "drive here" pose used by TeleOp automation and autonomous
      * waypoints for Pedro Pathing.
      *
@@ -973,11 +1161,11 @@ public final class RobotConstants {
         // TODO(team): replace with measured field poses after localization is tuned
         public static final Pose HOME_POSE = new Pose(0.0, 0.0, Math.toRadians(0.0));
         public static final Pose START_POSE = new Pose(56, 8, Math.toRadians(90.0));
-        public static final Pose OPPOSE_POSE = new Pose(65, 131, Math.toRadians(270.0));
+        public static final Pose OPPOSE_POSE = new Pose(65, 130, Math.toRadians(270.0));
         /** Shooting spot in the bottom half; Main TeleOp drives here with Gamepad 1 Square. */
-        public static final Pose BOTTOM_SHOOT = new Pose(58, 14, Math.toRadians(90.0));
+        public static final Pose BOTTOM_SHOOT = new Pose(59, 12 , Math.toRadians(90.0));
         public static final Pose BOTTOM_ANGLE_SHOOT = new Pose(30, 16, Math.toRadians(55));
-        public static final Pose TOP_ANGLE_SHOOT = new Pose(32, 128, Math.toRadians(285));
+        public static final Pose TOP_ANGLE_SHOOT = new Pose(32, 128, Math.toRadians(304));
         public static final Pose PICKUP_POSE = new Pose(24.0, 0.0, Math.toRadians(0.0));
         public static final Pose SCORE_POSE = new Pose(24.0, 24.0, Math.toRadians(90.0));
         public static final Pose PARK_POSE = new Pose(48.0, 24.0, Math.toRadians(90.0));
@@ -1058,7 +1246,7 @@ public final class RobotConstants {
         @Sorter(sort = 46) public static double POINT4_CONTROL2_Y = 110;
 
         // ---- Point 5: straight line from point 4 and back ----
-        @Sorter(sort = 50) public static double POINT5_X = 16.5;
+        @Sorter(sort = 50) public static double POINT5_X = 16.25;
         @Sorter(sort = 51) public static double POINT5_Y = 49;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 
@@ -1111,11 +1299,15 @@ public final class RobotConstants {
         @Sorter(sort = 1) public static double START_Y = 8;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
-        // ---- Shooter values for the first and second shots (restored) ----
-        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
-        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1600;
-        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.025;
+        // ---- First shot only. Later shots use the shooter calculator ----
+        /** Flywheel speed for the first shot. */
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1775;
+        /** Flywheel P value for the first shot. */
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0318;
+
+        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1731;
+        /** Flywheel P value for the first shot. */
+        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.0318;
 
         // ---- Point 1: straight line from start ----
         @Sorter(sort = 10) public static double POINT1_X = 11;
@@ -1137,8 +1329,8 @@ public final class RobotConstants {
         @Sorter(sort = 25) public static double POINT2_SPEED = 0.5;
 
         // ---- Point 3: curve from point 2 (a shot is taken here) ----
-        @Sorter(sort = 30) public static double POINT3_X = 54.5;
-        @Sorter(sort = 31) public static double POINT3_Y = 126;
+        @Sorter(sort = 30) public static double POINT3_X = 59;
+        @Sorter(sort = 31) public static double POINT3_Y = 127;
         @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
         /** First Bezier control point of the point 2 -> point 3 curve. */
         @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 30;
@@ -1164,8 +1356,8 @@ public final class RobotConstants {
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 
         // ---- Point 6: straight line from point 3 ----
-        @Sorter(sort = 60) public static double POINT6_X = 54.5;
-        @Sorter(sort = 61) public static double POINT6_Y = 122.5;
+        @Sorter(sort = 60) public static double POINT6_X = 52;
+        @Sorter(sort = 61) public static double POINT6_Y = 127;
         @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 90;
 
 
@@ -1304,15 +1496,15 @@ public final class RobotConstants {
         // @Sorter sets the order Panels lists these in (lowest first).
 
         // ---- Start pose (the first shot is taken here) ----
-        @Sorter(sort = 0) public static double START_X = 56;
+        @Sorter(sort = 0) public static double START_X = 59;
         @Sorter(sort = 1) public static double START_Y = 8;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
-        // ---- First shot only (at the start). Later shots use the measured table ----
+        // ---- First shot (at the start). Every shot spot has its own RPM and P, below ----
         /** Flywheel speed for the first shot. */
-        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1685;
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1775;
         /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.02321;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0318;
 
         // ---- Wait at the start before the first shot ----
         /** Wait at the start position before the first shot. */
@@ -1339,6 +1531,10 @@ public final class RobotConstants {
                 headingDegrees(Field.TOP_ANGLE_SHOOT);
         @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 41.8772;
         @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 65;
+        /** Flywheel speed for the shot at point 3. */
+        @Sorter(sort = 35) public static double POINT3_SHOT_RPM = 1775;
+        /** Flywheel P value for the shot at point 3. */
+        @Sorter(sort = 36) public static double POINT3_SHOT_P = 0.032;
 
         // ---- Point 4: curve from point 3 (flower ramp down, intake and transfer running) ----
         @Sorter(sort = 40) public static double POINT4_X = 52;
@@ -1349,8 +1545,12 @@ public final class RobotConstants {
 
         // ---- Point 5: line from point 4 (shoot here) ----
         @Sorter(sort = 50) public static double POINT5_X = 52;
-        @Sorter(sort = 51) public static double POINT5_Y = 127;
+        @Sorter(sort = 51) public static double POINT5_Y = 128;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 90;
+        /** Flywheel speed for the shot at point 5. */
+        @Sorter(sort = 53) public static double POINT5_SHOT_RPM = 1650;
+        /** Flywheel P value for the shot at point 5. */
+        @Sorter(sort = 54) public static double POINT5_SHOT_P = 0.0265;
 
         // ---- Point 6: line back from point 5 ----
         @Sorter(sort = 60) public static double POINT6_X = 52;
@@ -1380,6 +1580,10 @@ public final class RobotConstants {
         @Sorter(sort = 102) public static double POINT10_HEADING_DEG = 270;
         @Sorter(sort = 103) public static double POINT10_CONTROL1_X = 52;
         @Sorter(sort = 104) public static double POINT10_CONTROL1_Y = 106;
+        /** Flywheel speed for the shot at point 10. */
+        @Sorter(sort = 105) public static double POINT10_SHOT_RPM = 1781;
+        /** Flywheel P value for the shot at point 10. */
+        @Sorter(sort = 106) public static double POINT10_SHOT_P = 0.032;
 
         // ---- Waits (same values as 2_Tip_Auto) ----
         /** Wait after the intake and transfer start, before driving on. */

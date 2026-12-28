@@ -276,6 +276,8 @@ public class TurretSubsystem {
     private final ElapsedTime stallTimer = new ElapsedTime();
     // Measured turret speed, for the direction window's coast allowance.
     private double previousMonitorAngleRad = 0.0;
+    /** Turret speed measured from the encoder on the last update, radians/second (+ = CCW). */
+    private double measuredVelocityRadSec = 0.0;
     private final ElapsedTime monitorLoopTimer = new ElapsedTime();
 
 
@@ -364,6 +366,18 @@ public class TurretSubsystem {
     private boolean onTarget = false;
     /** True if the last commanded angle had to be clipped to a soft limit. */
     private boolean targetClipped = false;
+
+    /**
+     * The angle the turret actually aims at. It follows the computed target only when that
+     * moves by more than {@link RobotConstants.Turret#TARGET_HOLD_DEGREES} (or the target is
+     * moving), so small pose noise does not make the turret twitch. See
+     * {@link #driveToRelativeAngle(double)}.
+     */
+    private double heldTargetAngleRad = 0.0;
+    private boolean haveHeldTarget = false;
+
+    /** True while a shot is being fed: see {@link #setShotFreeze(boolean)}. */
+    private boolean shotFreeze = false;
 
 
     // ---- Live tuning (Panels) ----
@@ -745,6 +759,8 @@ public class TurretSubsystem {
 
 
     private void driveToRelativeAngle(double relativeTargetAngle) {
+        // A deliberate target jump (new target, mode, zero, ...) also restarts the held target.
+        boolean targetJumped = firstTargetSample;
         targetClipped = false;
         if (useSoftLimits) {
             double clipped = Range.clip(relativeTargetAngle, minAngleRadians, maxAngleRadians);
@@ -783,6 +799,21 @@ public class TurretSubsystem {
         double movingEnter = Math.toRadians(RobotConstants.Turret.TARGET_MOVING_THRESHOLD_DEG_SEC);
         targetMovingLatched = targetSpeed > (targetMovingLatched ? 0.5 * movingEnter : movingEnter);
         boolean targetMoving = targetMovingLatched;
+
+
+        // Held target (no twitching from pose noise). While the target stands still, the
+        // turret keeps aiming at the same angle until the computed target drifts more than
+        // TARGET_HOLD_DEGREES from it. Pose noise of a few hundredths of a degree would
+        // otherwise move the setpoint every loop, and every move can mean a correction kick
+        // at the minimum power. A moving target is followed every loop as before.
+        double holdRad = Math.toRadians(RobotConstants.Turret.TARGET_HOLD_DEGREES);
+        if (!haveHeldTarget || targetJumped || targetMoving || !(holdRad > 0.0)
+                || Math.abs(AngleUnit.normalizeRadians(relativeTargetAngleRad - heldTargetAngleRad))
+                > holdRad) {
+            heldTargetAngleRad = relativeTargetAngleRad;
+            haveHeldTarget = true;
+        }
+        relativeTargetAngleRad = heldTargetAngleRad;
 
 
         // Convert the desired angle into a zero-relative encoder setpoint, then compare
@@ -851,6 +882,13 @@ public class TurretSubsystem {
             } else {
                 power = 0.0;
             }
+        } else if (willCoastIntoTolerance(enterTolerance)) {
+            // Stop early (no overshoot). The turret is already moving fast enough to coast
+            // into the tolerance band, or past the target, before the next loop can react.
+            // Cutting the power now lets it glide in; keeping it on would carry it through
+            // the band, and the kick back the other way is the back-and-forth jitter.
+            pidfController.resetTiming();
+            power = targetMoving ? pidfController.feedforward(targetAngularVelocityRadSec, kV) : 0.0;
         } else {
             // Main term: the turning speed profile (flat out far away, then slow down).
             power = pidfController.calculate(angleErrorRad, approachPower(angleErrorRad),
@@ -883,6 +921,15 @@ public class TurretSubsystem {
         }
 
 
+        // Shot being fed: the turret stays completely still (no corrections, no feedforward)
+        // so it cannot move while the balls leave. The aim and error above are still
+        // worked out, for telemetry and so aiming resumes at once when the shot ends.
+        if (shotFreeze && RobotConstants.Turret.FREEZE_DURING_SHOT) {
+            pidfController.resetTiming();
+            power = 0.0;
+        }
+
+
         // Hard cutoff if already at/beyond a soft limit and still pushing outward
         if (useSoftLimits) {
             if ((currentAngleRad >= maxAngleRadians && power > 0.0)
@@ -894,6 +941,29 @@ public class TurretSubsystem {
 
         double maxPower = RobotConstants.Turret.MAX_POWER;
         setServoPower(Range.clip(power, -maxPower, maxPower));
+    }
+
+
+    /**
+     * @return true if, at the speed the encoder measures now, the turret will be inside the
+     *         tolerance band (or past the target) within
+     *         {@link RobotConstants.Turret#STOP_LOOKAHEAD_SECONDS}, so the power should be cut
+     *         now. Always false while the turret is not moving toward the target, so a turret
+     *         at rest (or a dead encoder, which reads no speed) still gets its push.
+     */
+    private boolean willCoastIntoTolerance(double enterToleranceRad) {
+        double lookahead = RobotConstants.Turret.STOP_LOOKAHEAD_SECONDS;
+        if (!(lookahead > 0.0)) {
+            return false;
+        }
+        // The error shrinks at (turret speed - target speed) when the turret moves toward it.
+        double closingSpeed = (measuredVelocityRadSec - targetAngularVelocityRadSec)
+                * Math.signum(angleErrorRad);
+        if (closingSpeed <= 0.0) {
+            return false;
+        }
+        double predictedRemaining = Math.abs(angleErrorRad) - closingSpeed * lookahead;
+        return predictedRemaining <= enterToleranceRad;
     }
 
 
@@ -968,6 +1038,7 @@ public class TurretSubsystem {
         double velocityRadSec = (dt > 1e-4 && dt <= 0.5)
                 ? (currentAngleRad - previousMonitorAngleRad) / dt : 0.0;
         previousMonitorAngleRad = currentAngleRad;
+        measuredVelocityRadSec = velocityRadSec;
 
 
         boolean closedLoop = mode == TurretMode.HOME || mode == TurretMode.TRACKING;
@@ -1318,6 +1389,20 @@ public class TurretSubsystem {
     }
 
 
+    /**
+     * Locks the turret where it points right now: the current measured angle becomes the
+     * HOME angle and the turret holds it with the encoder PIDF, pushing back if it is
+     * knocked. Unlike {@link TurretMode#DISABLED} (zero power, free to drift), it stays put.
+     * Ends with {@link #setMode} (for example TRACKING). Uses the angle from the last
+     * {@link #update(Pose)} or {@link #refresh()}; if the encoder has a fault the turret
+     * stops instead, like any HOME hold.
+     */
+    public void lockInPlace() {
+        setHomeAngle(currentAngleRad);
+        setMode(TurretMode.HOME);
+    }
+
+
     public void setMode(TurretMode mode) {
         // Any other mode request (Dpad buttons, align, ...) ends the start hold.
         holdingStartAngle = false;
@@ -1602,8 +1687,26 @@ public class TurretSubsystem {
         telemetry.addData("Turret encoderTicks", lastEncoderTicks);
         telemetry.addData("Turret targetGlobalDeg", "%.1f", getTargetGlobalDegrees());
         telemetry.addData("Turret aimed at target", isAimedAtTarget());
+        telemetry.addData("Turret measured speed (deg/s)", "%.1f", Math.toDegrees(measuredVelocityRadSec));
+        telemetry.addData("Turret shot freeze", shotFreeze && RobotConstants.Turret.FREEZE_DURING_SHOT);
     }
 
+
+    /**
+     * While {@code true}, HOME and TRACKING send zero power: the turret stays exactly where
+     * it is. Call with {@code true} when the gate opens for a shot and {@code false} when the
+     * shot ends (or is cancelled), so the turret cannot twitch while the balls leave.
+     * Manual jog is not affected. Turned off by
+     * {@link RobotConstants.Turret#FREEZE_DURING_SHOT}.
+     */
+    public void setShotFreeze(boolean freeze) {
+        shotFreeze = freeze;
+    }
+
+    /** @return true while {@link #setShotFreeze(boolean)} holds the turret still */
+    public boolean isShotFrozen() {
+        return shotFreeze;
+    }
 
     /**
      * @return true if the turret counts as aimed at the angle it was told to hold. It has
