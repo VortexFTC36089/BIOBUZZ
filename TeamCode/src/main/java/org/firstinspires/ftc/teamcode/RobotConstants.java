@@ -1107,7 +1107,7 @@ public final class RobotConstants {
         // one too, or it is listed at the bottom.
 
         // ---- Start pose (the pose the follower and the turret start from) ----
-        @Sorter(sort = 0) public static double START_X = 56;
+        @Sorter(sort = 0) public static double START_X = 59;
         @Sorter(sort = 1) public static double START_Y = 8;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
