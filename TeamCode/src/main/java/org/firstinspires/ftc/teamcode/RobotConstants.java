@@ -1137,8 +1137,8 @@ public final class RobotConstants {
         @Sorter(sort = 25) public static double POINT2_SPEED = 0.5;
 
         // ---- Point 3: curve from point 2 (a shot is taken here) ----
-        @Sorter(sort = 30) public static double POINT3_X = 54.5;
-        @Sorter(sort = 31) public static double POINT3_Y = 126;
+        @Sorter(sort = 30) public static double POINT3_X = 59;
+        @Sorter(sort = 31) public static double POINT3_Y = 127;
         @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
         /** First Bezier control point of the point 2 -> point 3 curve. */
         @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 30;
@@ -1164,16 +1164,16 @@ public final class RobotConstants {
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 
         // ---- Point 6: straight line from point 3 ----
-        @Sorter(sort = 60) public static double POINT6_X = 54.5;
-        @Sorter(sort = 61) public static double POINT6_Y = 122.5;
+        @Sorter(sort = 60) public static double POINT6_X = 52;
+        @Sorter(sort = 61) public static double POINT6_Y = 127;
         @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 90;
 
 
 
         // ---- Park: final straight line from point 6 ----
         @Sorter(sort = 70) public static double PARK_X = 17;
-        @Sorter(sort = 71) public static double PARK_Y = 94;
-        @Sorter(sort = 72) public static double PARK_HEADING_DEG = 270;
+        @Sorter(sort = 71) public static double PARK_Y = 90;
+        @Sorter(sort = 72) public static double PARK_HEADING_DEG = 90;
     }
 
     /**
