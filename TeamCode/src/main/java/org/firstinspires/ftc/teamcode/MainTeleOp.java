@@ -764,6 +764,7 @@ public class MainTeleOp extends OpMode {
             Scheduler.cancel(activeShoot);
             intake.stop();
             outtake.setGateOpen(false);
+            setTurretShotFreeze(false);
             shooting = false;
         }
 
@@ -793,7 +794,10 @@ public class MainTeleOp extends OpMode {
         }
         if (!shooting) {
             updateIntakeFromGamepad();
-            outtake.setGateOpen(operatorPad.left_trigger > RobotConstants.Intake.TRIGGER_DEADZONE);
+            boolean gateHeld = operatorPad.left_trigger > RobotConstants.Intake.TRIGGER_DEADZONE;
+            outtake.setGateOpen(gateHeld);
+            // A shot by hand (L2) also holds the turret still while the gate is open.
+            setTurretShotFreeze(gateHeld);
         }
 
         // ---- Turret target / override selection ----
@@ -1160,7 +1164,11 @@ public class MainTeleOp extends OpMode {
                         waitMs(Math.max(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS,
                                 RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS))
                 ),
-                instant(() -> outtake.setGateOpen(true)),
+                instant(() -> {
+                    // The turret stays perfectly still while the balls leave.
+                    setTurretShotFreeze(true);
+                    outtake.setGateOpen(true);
+                }),
                 waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
                 instant(() -> {
                     intake.intake();
@@ -1170,8 +1178,16 @@ public class MainTeleOp extends OpMode {
                 instant(() -> {
                     intake.stop();
                     outtake.setGateOpen(false);
+                    setTurretShotFreeze(false);
                 })
         );
+    }
+
+    /** Holds the turret still during a shot (see {@link TurretSubsystem#setShotFreeze}). */
+    private void setTurretShotFreeze(boolean freeze) {
+        if (turret != null) {
+            turret.setShotFreeze(freeze);
+        }
     }
 
     /**

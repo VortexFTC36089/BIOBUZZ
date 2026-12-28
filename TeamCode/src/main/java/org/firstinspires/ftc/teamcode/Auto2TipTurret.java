@@ -153,11 +153,17 @@ public class Auto2TipTurret extends LinearOpMode {
                 follow(follower, path4()),
                 follow(follower, path5()),
                 // At point 5: ramp up, open the gate and run the intake and transfer to feed the balls.
-                instant(() -> outtake.setGateOpen(true)),
+                instant(() -> {
+                    setTurretShotFreeze(true);
+                    outtake.setGateOpen(true);
+                }),
                 runIntakeAndTransfer(),
                 waitMs(RobotConstants.Auto2TipTurretConfig.POINT5_FEED_TIME_MS),
                 stopIntakeAndTransfer(),
-                instant(() -> outtake.setGateOpen(false)),
+                instant(() -> {
+                    outtake.setGateOpen(false);
+                    setTurretShotFreeze(false);
+                }),
                 // Points 6 and 7 back to back, nothing in between.
                 follow(follower, path6()),
                 flowerUp(),
@@ -265,7 +271,11 @@ public class Auto2TipTurret extends LinearOpMode {
                                 || turret.isAimedAtTarget() || turret.hasEncoderFault()),
                         waitMs(RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS)
                 ),
-                instant(() -> outtake.setGateOpen(true)),
+                instant(() -> {
+                    // The turret stays perfectly still while the balls leave.
+                    setTurretShotFreeze(true);
+                    outtake.setGateOpen(true);
+                }),
                 waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
                 instant(() -> {
                     intake.intake();
@@ -275,8 +285,16 @@ public class Auto2TipTurret extends LinearOpMode {
                 instant(() -> {
                     intake.stop();
                     outtake.setGateOpen(false);
+                    setTurretShotFreeze(false);
                 })
         );
+    }
+
+    /** Holds the turret still during a shot (see {@link TurretSubsystem#setShotFreeze}). */
+    private void setTurretShotFreeze(boolean freeze) {
+        if (turret != null) {
+            turret.setShotFreeze(freeze);
+        }
     }
 
     /**
