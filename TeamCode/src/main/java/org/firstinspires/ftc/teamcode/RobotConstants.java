@@ -1212,19 +1212,15 @@ public final class RobotConstants {
         // one too, or it is listed at the bottom.
 
         // ---- Start pose (the pose the follower and the turret start from) ----
-        @Sorter(sort = 0) public static double START_X = 56;
+        @Sorter(sort = 0) public static double START_X = 59;
         @Sorter(sort = 1) public static double START_Y = 8;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
-        // ---- First shot only. Later shots use the shooter calculator ----
-        /** Flywheel speed for the first shot. */
-        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1775;
-        /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0318;
-
-        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1731;
-        /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.0318;
+        // ---- Shooter values for the first and second shots (restored) ----
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
+        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1600;
+        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.025;
 
         // ---- Point 1: straight line from start ----
         @Sorter(sort = 10) public static double POINT1_X = 11;
@@ -1281,8 +1277,8 @@ public final class RobotConstants {
 
         // ---- Park: final straight line from point 6 ----
         @Sorter(sort = 70) public static double PARK_X = 17;
-        @Sorter(sort = 71) public static double PARK_Y = 94;
-        @Sorter(sort = 72) public static double PARK_HEADING_DEG = 270;
+        @Sorter(sort = 71) public static double PARK_Y = 90;
+        @Sorter(sort = 72) public static double PARK_HEADING_DEG = 90;
     }
 
     /**
