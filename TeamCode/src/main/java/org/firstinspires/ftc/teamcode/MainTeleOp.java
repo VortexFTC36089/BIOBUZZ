@@ -176,6 +176,11 @@ public class MainTeleOp extends OpMode {
             this(new Pose(x, y, Math.toRadians(headingDegrees)), rpm, kp, turret);
         }
 
+        /** @return true when the spot has a place on the field (unused spares are at 0, 0) */
+        boolean hasPlace() {
+            return !(pose.x() == 0.0 && pose.y() == 0.0);
+        }
+
         /** @return true when the spot has its own RPM (0 means "use the table") */
         boolean hasRpm() {
             return rpm.getAsDouble() > 0.0;
@@ -225,6 +230,7 @@ public class MainTeleOp extends OpMode {
     private final ToggleButton homeToggle = new ToggleButton();
     private final ToggleButton opposeToggle = new ToggleButton();
     private final ToggleButton flowerSpotToggle = new ToggleButton();
+    private final ToggleButton nearestShotToggle = new ToggleButton();
     private final ToggleButton topAngleShootToggle = new ToggleButton();
     private final ToggleButton bottomAngleShootToggle = new ToggleButton();
     private final ToggleButton speedUpToggle = new ToggleButton();
@@ -558,6 +564,7 @@ public class MainTeleOp extends OpMode {
         telemetry.addLine("G1: Dpad Left = drive to top angle shot  |  Dpad Right = bottom angle shot");
         telemetry.addLine("G1: Circle = drive to bottom shooting spot  |  Square = drive to opposite pose  |  any stick cancels"
                 + (flowerServo ? "  |  Cross = flower up/down  |  R1 = drive to nearest flower, then lower ramp" : ""));
+        telemetry.addLine("G1: L1 = drive to the NEAREST shooting spot  |  any stick cancels");
         telemetry.addLine("G1: Triangle = align chassis to the hive on/off  |  turn stick cancels");
         telemetry.addLine("G2: Cross hold = intake  |  Triangle hold = reverse intake");
         telemetry.addLine("G2: Square hold = transfer  |  Circle hold = reverse transfer");
@@ -738,6 +745,12 @@ public class MainTeleOp extends OpMode {
         if (opposeToggle.update(driverPad.square)) {
             stopAlign();
             startDriveToShot(ShotSpot.OPPOSE_POSE);
+        }
+
+        // Gamepad 1 L1: drive to the nearest shooting spot of ShooterSettings.
+        if (nearestShotToggle.update(driverPad.left_bumper)) {
+            stopAlign();
+            startDriveToShot(nearestShotSpot(follower.pose()));
         }
 
         // Gamepad 1 R1: drive to the nearest flower spot, then lower the flower ramp (B).
@@ -1075,6 +1088,22 @@ public class MainTeleOp extends OpMode {
             if (distance < nearestDistance) {
                 nearest = candidate;
                 nearestDistance = distance;
+            }
+        }
+        return nearest;
+    }
+
+    /**
+     * The shooting spot nearest the given pose, out of every {@link ShotSpot}: A to F, TOP_A to
+     * TOP_E and the four drive-to spots. Unused spares (G and H at 0, 0) are skipped, and join
+     * in by themselves once they get an X and Y in {@link ShooterSettings}.
+     */
+    private static ShotSpot nearestShotSpot(Pose from) {
+        // The drive-to spots always have a place, so there is always a nearest one.
+        ShotSpot nearest = ShotSpot.BOTTOM_SHOOT;
+        for (ShotSpot spot : ShotSpot.values()) {
+            if (spot.hasPlace() && from.distance(spot.pose) < from.distance(nearest.pose)) {
+                nearest = spot;
             }
         }
         return nearest;

@@ -237,21 +237,21 @@ public final class RobotConstants {
 
         public static double RELEASE_DISTANCE_INCHES = 5.0;
 
-        public static double BOTTOM_ANGLE_SHOOT_RPM = ShooterSettings.DPAD_RIGHT_RPM;
-        public static double BOTTOM_ANGLE_SHOOT_KP = ShooterSettings.DPAD_RIGHT_P;
-        public static double BOTTOM_ANGLE_SHOOT_TURRET = ShooterSettings.DPAD_RIGHT_TURRET;
+        public static double BOTTOM_ANGLE_SHOOT_RPM = ShooterSettings.BOTTOM_ANGLE_SHOOT_RPM;
+        public static double BOTTOM_ANGLE_SHOOT_KP = ShooterSettings.BOTTOM_ANGLE_SHOOT_P;
+        public static double BOTTOM_ANGLE_SHOOT_TURRET = ShooterSettings.BOTTOM_ANGLE_SHOOT_TURRET;
 
-        public static double TOP_ANGLE_SHOOT_RPM = ShooterSettings.DPAD_LEFT_RPM;
-        public static double TOP_ANGLE_SHOOT_KP = ShooterSettings.DPAD_LEFT_P;
-        public static double TOP_ANGLE_SHOOT_TURRET = ShooterSettings.DPAD_LEFT_TURRET;
+        public static double TOP_ANGLE_SHOOT_RPM = ShooterSettings.TOP_ANGLE_SHOOT_RPM;
+        public static double TOP_ANGLE_SHOOT_KP = ShooterSettings.TOP_ANGLE_SHOOT_P;
+        public static double TOP_ANGLE_SHOOT_TURRET = ShooterSettings.TOP_ANGLE_SHOOT_TURRET;
 
-        public static double BOTTOM_SHOOT_RPM = ShooterSettings.SQUARE_RPM;
-        public static double BOTTOM_SHOOT_KP = ShooterSettings.SQUARE_P;
-        public static double BOTTOM_SHOOT_TURRET = ShooterSettings.SQUARE_TURRET;
+        public static double BOTTOM_SHOOT_RPM = ShooterSettings.BOTTOM_SHOOT_RPM;
+        public static double BOTTOM_SHOOT_KP = ShooterSettings.BOTTOM_SHOOT_P;
+        public static double BOTTOM_SHOOT_TURRET = ShooterSettings.BOTTOM_SHOOT_TURRET;
 
-        public static double OPPOSE_POSE_RPM = ShooterSettings.CIRCLE_RPM;
-        public static double OPPOSE_POSE_KP = ShooterSettings.CIRCLE_P;
-        public static double OPPOSE_POSE_TURRET = ShooterSettings.CIRCLE_TURRET;
+        public static double OPPOSE_POSE_RPM = ShooterSettings.OPPOSE_POSE_RPM;
+        public static double OPPOSE_POSE_KP = ShooterSettings.OPPOSE_POSE_P;
+        public static double OPPOSE_POSE_TURRET = ShooterSettings.OPPOSE_POSE_TURRET;
 
         public static double A_RPM = ShooterSettings.A_RPM;
         public static double A_KP = ShooterSettings.A_P;
@@ -811,10 +811,15 @@ public final class RobotConstants {
 
     public static final class Field {
         public static final Pose START_POSE = new Pose(59, 8, Math.toRadians(90.0));
-        public static final Pose OPPOSE_POSE = new Pose(65, 130, Math.toRadians(270.0));
-        public static final Pose BOTTOM_SHOOT = new Pose(59, 12 , Math.toRadians(90.0));
-        public static final Pose BOTTOM_ANGLE_SHOOT = new Pose(30, 16, Math.toRadians(55));
-        public static final Pose TOP_ANGLE_SHOOT = new Pose(32, 128, Math.toRadians(304));
+        // The shooting spots come from ShooterSettings: change them there.
+        public static final Pose OPPOSE_POSE = new Pose(ShooterSettings.OPPOSE_POSE_X,
+                ShooterSettings.OPPOSE_POSE_Y, Math.toRadians(ShooterSettings.OPPOSE_POSE_HEADING));
+        public static final Pose BOTTOM_SHOOT = new Pose(ShooterSettings.BOTTOM_SHOOT_X,
+                ShooterSettings.BOTTOM_SHOOT_Y, Math.toRadians(ShooterSettings.BOTTOM_SHOOT_HEADING));
+        public static final Pose BOTTOM_ANGLE_SHOOT = new Pose(ShooterSettings.BOTTOM_ANGLE_SHOOT_X,
+                ShooterSettings.BOTTOM_ANGLE_SHOOT_Y, Math.toRadians(ShooterSettings.BOTTOM_ANGLE_SHOOT_HEADING));
+        public static final Pose TOP_ANGLE_SHOOT = new Pose(ShooterSettings.TOP_ANGLE_SHOOT_X,
+                ShooterSettings.TOP_ANGLE_SHOOT_Y, Math.toRadians(ShooterSettings.TOP_ANGLE_SHOOT_HEADING));
     }
 
     @Configurable
