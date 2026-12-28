@@ -49,6 +49,7 @@ public class SoloTeleOp extends MainTeleOp {
         telemetry.addLine("OTHER JOBS: hold the TOUCHPAD down, then press:");
         telemetry.addLine("  Triangle = align chassis to the hive on/off (turn stick cancels)"
                 + (flowerServo ? "  |  Cross = flower up/down" : ""));
+        telemetry.addLine("  L1 = drive to the NEAREST shooting spot (any stick cancels)");
         telemetry.addLine("  Circle hold = reverse transfer  |  L2 hold = open gate");
         if (turretPresent) {
             telemetry.addLine("  Dpad Down = TRACK the hive  |  Dpad Up = turret faces STRAIGHT AHEAD on the robot");

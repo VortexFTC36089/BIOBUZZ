@@ -33,6 +33,7 @@ import org.firstinspires.ftc.teamcode.RobotConstants;
  * has in Main TeleOp:
  * <ul>
  *   <li>Triangle = align the chassis to the hive on/off, Cross = flower up/down</li>
+ *   <li>L1 = drive to the nearest shooting spot</li>
  *   <li>Circle hold = reverse transfer, L2 hold = open the gate</li>
  *   <li>Dpad Up = turret straight ahead, Dpad Down = turret tracks the hive,
  *       Dpad Left / Right hold = move the turret by hand</li>
@@ -53,6 +54,7 @@ public class SoloGamepad {
     private final TwoJobButton triangle = new TwoJobButton();
     private final TwoJobButton cross = new TwoJobButton();
     private final TwoJobButton circle = new TwoJobButton();
+    private final TwoJobButton leftBumper = new TwoJobButton();
     private final TwoJobButton leftTrigger = new TwoJobButton();
     private final TwoJobButton rightTrigger = new TwoJobButton();
     private final TwoJobButton dpadUp = new TwoJobButton();
@@ -96,9 +98,12 @@ public class SoloGamepad {
         driver.right_stick_x = pad.right_stick_x;     // right stick: turn
         driver.share = pad.share;                     // Share: reset pose
         driver.right_bumper = pad.right_bumper;       // R1: drive to the nearest flower, then lower the ramp
-        operator.triangle = pad.left_bumper;          // L1: outtake (the intake backwards)
 
         // ---- Two jobs each: normal() is the plain press, shifted() is with the touchpad ----
+        leftBumper.update(pad.left_bumper, shift);
+        operator.triangle = leftBumper.normal();      // L1: outtake (the intake backwards)
+        driver.left_bumper = leftBumper.shifted();    // + touchpad: drive to the nearest shooting spot
+
         triangle.update(pad.triangle, shift);
         driver.square = triangle.normal();            // Triangle (Y): drive to the top spot
         driver.triangle = triangle.shifted();         // + touchpad: align chassis to the hive

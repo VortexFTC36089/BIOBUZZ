@@ -72,14 +72,22 @@ public final class ShooterSettings {
     public static final double RPM_TOLERANCE = 50;
 
     // ------------------------------------------------------------------------------------------
-    // OPTIONAL: one fixed speed and turret direction for a drive-to-spot button (Gamepad 1).
-    // RPM 0 and TURRET NOT_MEASURED = use the spots above, which is the normal setting.
-    // TURRET is in field degrees, like the spots above.
+    // DRIVE-TO SPOTS: where the Gamepad 1 buttons of Main TeleOp drive the robot to shoot.
+    //
+    // X, Y and HEADING are the place the robot drives to. RPM, P and TURRET (field degrees, like
+    // the spots above) are used only at and near that spot; they are not blended with the spots
+    // above. RPM 0 = use the speed and P of the spots above. TURRET NOT_MEASURED = use the
+    // turret correction of the spots above.
+    //
+    // Gamepad 1 L1 drives to whichever is nearest: these four or any spot above with an X and Y.
     // ------------------------------------------------------------------------------------------
-    public static final double SQUARE_RPM = 0, SQUARE_P = 0.02, SQUARE_TURRET = NOT_MEASURED;
-    public static final double CIRCLE_RPM = 0, CIRCLE_P = 0.02, CIRCLE_TURRET = NOT_MEASURED;
-    public static final double DPAD_LEFT_RPM = 0, DPAD_LEFT_P = 0.02, DPAD_LEFT_TURRET = NOT_MEASURED;
-    public static final double DPAD_RIGHT_RPM = 0, DPAD_RIGHT_P = 0.02, DPAD_RIGHT_TURRET = NOT_MEASURED;
+    // Bottom half: straight shot (Circle) and angled shot (Dpad Right).
+    public static final double BOTTOM_SHOOT_X = 59, BOTTOM_SHOOT_Y = 12, BOTTOM_SHOOT_HEADING = 90, BOTTOM_SHOOT_RPM = 0, BOTTOM_SHOOT_P = 0.02, BOTTOM_SHOOT_TURRET = NOT_MEASURED;
+    public static final double BOTTOM_ANGLE_SHOOT_X = 30, BOTTOM_ANGLE_SHOOT_Y = 16, BOTTOM_ANGLE_SHOOT_HEADING = 55, BOTTOM_ANGLE_SHOOT_RPM = 0, BOTTOM_ANGLE_SHOOT_P = 0.02, BOTTOM_ANGLE_SHOOT_TURRET = NOT_MEASURED;
+    // Top half: opposite straight shot (Square) and angled shot (Dpad Left).
+    // Auto2TipTurret also drives to the TOP_ANGLE_SHOOT place (its point 3), with its own RPM and P.
+    public static final double OPPOSE_POSE_X = 65, OPPOSE_POSE_Y = 130, OPPOSE_POSE_HEADING = 270, OPPOSE_POSE_RPM = 0, OPPOSE_POSE_P = 0.02, OPPOSE_POSE_TURRET = NOT_MEASURED;
+    public static final double TOP_ANGLE_SHOOT_X = 32, TOP_ANGLE_SHOOT_Y = 128, TOP_ANGLE_SHOOT_HEADING = 304, TOP_ANGLE_SHOOT_RPM = 0, TOP_ANGLE_SHOOT_P = 0.02, TOP_ANGLE_SHOOT_TURRET = NOT_MEASURED;
 
     // ------------------------------------------------------------------------------------------
     // FLYWHEEL MOTOR TUNING. Change only when retuning the motors. KS and KV give the base
