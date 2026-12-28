@@ -5,6 +5,18 @@ import com.bylazar.configurables.annotations.Sorter;
 import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
+import org.firstinspires.ftc.teamcode.autonomous.Auto2TipTurret;
+import org.firstinspires.ftc.teamcode.autonomous.CircuitAuto;
+import org.firstinspires.ftc.teamcode.autonomous.MainAuto;
+import org.firstinspires.ftc.teamcode.shooter.OuttakeControllerConfig;
+import org.firstinspires.ftc.teamcode.shooter.ShooterCalculator;
+import org.firstinspires.ftc.teamcode.shooter.ShooterRPMTable;
+import org.firstinspires.ftc.teamcode.shooter.ShooterSettings;
+import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
+import org.firstinspires.ftc.teamcode.tuning.ShooterTuningTeleOp;
+import org.firstinspires.ftc.teamcode.turret.ChassisAlignTable;
+import org.firstinspires.ftc.teamcode.turret.ChassisAligner;
+import org.firstinspires.ftc.teamcode.turret.TurretAngleTable;
 
 
 /**
@@ -1264,7 +1276,7 @@ public final class RobotConstants {
     }
 
     /**
-     * Path points for {@link TurretAuto}, editable from Panels. A separate set from
+     * Path points for {@link MainAuto}, editable from Panels. A separate set from
      * {@link TestAutoPoints}: editing one does not change the other auto. They start as a
      * copy of the {@link TestAuto} points.
      *
@@ -1273,7 +1285,7 @@ public final class RobotConstants {
      * +X, counterclockwise positive). A control point only has X and Y: it shapes a Bezier
      * curve and has no heading.
      *
-     * <p>{@link TurretAuto} reads these while it waits for Play (every INIT loop) and once
+     * <p>{@link MainAuto} reads these while it waits for Play (every INIT loop) and once
      * more when Play is pressed, and builds all of its paths at that moment. So edit them
      * before pressing Play; a value changed after Play does not affect a run that is already
      * going. Editing the START values while waiting also moves the follower to the new start
@@ -1282,14 +1294,14 @@ public final class RobotConstants {
      * <p>Panels edits are NOT saved to this file and are lost when the Robot Controller app
      * restarts: when a point is right, copy the number here.
      *
-     * <p>Route order: start -> shooting spot (fixed in {@code TurretAuto.java}) -> point1
+     * <p>Route order: start -> shooting spot (fixed in {@code MainAuto.java}) -> point1
      * (straight line) -> point2 (curve via point2Control1, slowed to POINT2_SPEED) -> point3
      * (curve via point3Control1 and point3Control2) -> point4 (curve via point4Control1 and
      * point4Control2) -> point5 -> back to point4 -> point3 (the point 4 curve driven
      * backwards) -> park. Point6 is not driven at the moment.
      */
     @Configurable
-    public static final class TurretAutoPoints {
+    public static final class MainAutoPoints {
 
         // @Sorter sets the order Panels lists these in (lowest first). Give every new value
         // one too, or it is listed at the bottom.
@@ -1370,9 +1382,9 @@ public final class RobotConstants {
 
     /**
      * Path points and first-shot values for {@link CircuitAuto}, editable from Panels
-     * (RobotConstants > CircuitAutoPoints). A separate set from {@link TurretAutoPoints}:
+     * (RobotConstants > CircuitAutoPoints). A separate set from {@link MainAutoPoints}:
      * editing one does not change the other auto. They start as a copy of the
-     * {@link TurretAuto} values.
+     * {@link MainAuto} values.
      *
      * <p>Units: X and Y are inches in the same Pedro Pathing field frame as the rest of the
      * code (origin at a field corner, both axes 0 to 144). HEADING is degrees (0 = facing

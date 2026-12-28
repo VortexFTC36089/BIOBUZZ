@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.autonomous;
 
 import static com.pedropathing.api.Paths.*;
 import com.pedropathing.api.Paths;
@@ -22,10 +22,18 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
+import org.firstinspires.ftc.teamcode.FieldDrawing;
+import org.firstinspires.ftc.teamcode.RobotBlackboard;
+import org.firstinspires.ftc.teamcode.RobotConstants;
+import org.firstinspires.ftc.teamcode.shooter.ShooterCalculator;
+import org.firstinspires.ftc.teamcode.shooter.ShooterRPMTable;
+import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
 
-@Autonomous(name = "TurretAuto", group = "Autonomous",
+@Autonomous(name = RobotConstants.OpModeNames.AUTO_BOTTOM, group = "Autonomous",
         preselectTeleOp = RobotConstants.OpModeNames.TELEOP_AFTER_AUTO)
-public class TurretAuto extends LinearOpMode {
+public class MainAuto extends LinearOpMode {
 
     /**
      * True aims the turret at the hive for the whole autonomous. It moves by itself from
@@ -50,7 +58,7 @@ public class TurretAuto extends LinearOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    // The path points. They come from RobotConstants.TurretAutoPoints (editable in Panels) and
+    // The path points. They come from RobotConstants.MainAutoPoints (editable in Panels) and
     // are rebuilt by refreshPoints() while waiting for Play and when Play is pressed, so they
     // are not final. Control points only use X and Y (a Bezier control point has no heading).
     private Pose start;
@@ -87,55 +95,55 @@ public class TurretAuto extends LinearOpMode {
     private double appliedStartY;
     private double appliedStartHeadingDeg;
 
-    /** Rebuilds every point from the live values in {@link RobotConstants.TurretAutoPoints}. */
+    /** Rebuilds every point from the live values in {@link RobotConstants.MainAutoPoints}. */
     private void refreshPoints() {
         start = poseFactory.of(
-                RobotConstants.TurretAutoPoints.START_X,
-                RobotConstants.TurretAutoPoints.START_Y,
-                RobotConstants.TurretAutoPoints.START_HEADING_DEG);
+                RobotConstants.MainAutoPoints.START_X,
+                RobotConstants.MainAutoPoints.START_Y,
+                RobotConstants.MainAutoPoints.START_HEADING_DEG);
         point1 = poseFactory.of(
-                RobotConstants.TurretAutoPoints.POINT1_X,
-                RobotConstants.TurretAutoPoints.POINT1_Y,
-                RobotConstants.TurretAutoPoints.POINT1_HEADING_DEG);
+                RobotConstants.MainAutoPoints.POINT1_X,
+                RobotConstants.MainAutoPoints.POINT1_Y,
+                RobotConstants.MainAutoPoints.POINT1_HEADING_DEG);
         point2 = poseFactory.of(
-                RobotConstants.TurretAutoPoints.POINT2_X,
-                RobotConstants.TurretAutoPoints.POINT2_Y,
-                RobotConstants.TurretAutoPoints.POINT2_HEADING_DEG);
+                RobotConstants.MainAutoPoints.POINT2_X,
+                RobotConstants.MainAutoPoints.POINT2_Y,
+                RobotConstants.MainAutoPoints.POINT2_HEADING_DEG);
         point2Control1 = poseFactory.of(
-                RobotConstants.TurretAutoPoints.POINT2_CONTROL1_X,
-                RobotConstants.TurretAutoPoints.POINT2_CONTROL1_Y, 0);
+                RobotConstants.MainAutoPoints.POINT2_CONTROL1_X,
+                RobotConstants.MainAutoPoints.POINT2_CONTROL1_Y, 0);
         point3 = poseFactory.of(
-                RobotConstants.TurretAutoPoints.POINT3_X,
-                RobotConstants.TurretAutoPoints.POINT3_Y,
-                RobotConstants.TurretAutoPoints.POINT3_HEADING_DEG);
+                RobotConstants.MainAutoPoints.POINT3_X,
+                RobotConstants.MainAutoPoints.POINT3_Y,
+                RobotConstants.MainAutoPoints.POINT3_HEADING_DEG);
         point3Control1 = poseFactory.of(
-                RobotConstants.TurretAutoPoints.POINT3_CONTROL1_X,
-                RobotConstants.TurretAutoPoints.POINT3_CONTROL1_Y, 0);
+                RobotConstants.MainAutoPoints.POINT3_CONTROL1_X,
+                RobotConstants.MainAutoPoints.POINT3_CONTROL1_Y, 0);
         point3Control2 = poseFactory.of(
-                RobotConstants.TurretAutoPoints.POINT3_CONTROL2_X,
-                RobotConstants.TurretAutoPoints.POINT3_CONTROL2_Y, 0);
+                RobotConstants.MainAutoPoints.POINT3_CONTROL2_X,
+                RobotConstants.MainAutoPoints.POINT3_CONTROL2_Y, 0);
         point4 = poseFactory.of(
-                RobotConstants.TurretAutoPoints.POINT4_X,
-                RobotConstants.TurretAutoPoints.POINT4_Y,
-                RobotConstants.TurretAutoPoints.POINT4_HEADING_DEG);
+                RobotConstants.MainAutoPoints.POINT4_X,
+                RobotConstants.MainAutoPoints.POINT4_Y,
+                RobotConstants.MainAutoPoints.POINT4_HEADING_DEG);
         point4Control1 = poseFactory.of(
-                RobotConstants.TurretAutoPoints.POINT4_CONTROL1_X,
-                RobotConstants.TurretAutoPoints.POINT4_CONTROL1_Y, 0);
+                RobotConstants.MainAutoPoints.POINT4_CONTROL1_X,
+                RobotConstants.MainAutoPoints.POINT4_CONTROL1_Y, 0);
         point4Control2 = poseFactory.of(
-                RobotConstants.TurretAutoPoints.POINT4_CONTROL2_X,
-                RobotConstants.TurretAutoPoints.POINT4_CONTROL2_Y, 0);
+                RobotConstants.MainAutoPoints.POINT4_CONTROL2_X,
+                RobotConstants.MainAutoPoints.POINT4_CONTROL2_Y, 0);
         point5 = poseFactory.of(
-                RobotConstants.TurretAutoPoints.POINT5_X,
-                RobotConstants.TurretAutoPoints.POINT5_Y,
-                RobotConstants.TurretAutoPoints.POINT5_HEADING_DEG);
+                RobotConstants.MainAutoPoints.POINT5_X,
+                RobotConstants.MainAutoPoints.POINT5_Y,
+                RobotConstants.MainAutoPoints.POINT5_HEADING_DEG);
         point6 = poseFactory.of(
-                RobotConstants.TurretAutoPoints.POINT6_X,
-                RobotConstants.TurretAutoPoints.POINT6_Y,
-                RobotConstants.TurretAutoPoints.POINT6_HEADING_DEG);
+                RobotConstants.MainAutoPoints.POINT6_X,
+                RobotConstants.MainAutoPoints.POINT6_Y,
+                RobotConstants.MainAutoPoints.POINT6_HEADING_DEG);
         park = poseFactory.of(
-                RobotConstants.TurretAutoPoints.PARK_X,
-                RobotConstants.TurretAutoPoints.PARK_Y,
-                RobotConstants.TurretAutoPoints.PARK_HEADING_DEG);
+                RobotConstants.MainAutoPoints.PARK_X,
+                RobotConstants.MainAutoPoints.PARK_Y,
+                RobotConstants.MainAutoPoints.PARK_HEADING_DEG);
     }
 
     /**
@@ -146,17 +154,17 @@ public class TurretAuto extends LinearOpMode {
     private void syncStartPose() {
         refreshPoints();
         if (!startApplied
-                || RobotConstants.TurretAutoPoints.START_X != appliedStartX
-                || RobotConstants.TurretAutoPoints.START_Y != appliedStartY
-                || RobotConstants.TurretAutoPoints.START_HEADING_DEG != appliedStartHeadingDeg) {
+                || RobotConstants.MainAutoPoints.START_X != appliedStartX
+                || RobotConstants.MainAutoPoints.START_Y != appliedStartY
+                || RobotConstants.MainAutoPoints.START_HEADING_DEG != appliedStartHeadingDeg) {
             follower.setPose(start);
             follower.update();
             // Hand-off to TeleOp starts at the auto start pose, in case auto is
             // stopped before it ever moves.
             blackboard.put(RobotBlackboard.LAST_AUTO_POSE, start);
-            appliedStartX = RobotConstants.TurretAutoPoints.START_X;
-            appliedStartY = RobotConstants.TurretAutoPoints.START_Y;
-            appliedStartHeadingDeg = RobotConstants.TurretAutoPoints.START_HEADING_DEG;
+            appliedStartX = RobotConstants.MainAutoPoints.START_X;
+            appliedStartY = RobotConstants.MainAutoPoints.START_Y;
+            appliedStartHeadingDeg = RobotConstants.MainAutoPoints.START_HEADING_DEG;
             startApplied = true;
         }
     }
@@ -170,7 +178,7 @@ public class TurretAuto extends LinearOpMode {
                 follow(follower, Paths.line(shootSpot, point1).linear(shootSpot, point1)),
                 follow(follower, Paths.line(point1, point2).constant(point2)
                         .with(Constants.foresightConfig.maxPathSpeed.at(Range.clip(
-                                RobotConstants.TurretAutoPoints.POINT2_SPEED, 0.1, 1.0)))),
+                                RobotConstants.MainAutoPoints.POINT2_SPEED, 0.1, 1.0)))),
                 waitMs(750),
                 stopIntakeAndTransfer(),
                 follow(follower, Paths.curve(point2,point3Control1,point3Control2, point3).linear(point2, point3)),
@@ -463,13 +471,13 @@ public class TurretAuto extends LinearOpMode {
             // Same for the flower ramp's starting position.
             flowerServo.setPosition(RobotConstants.FlowerRamp.FLOWER_UP);
 
-            telemetry.addLine("TurretAuto ready");
-            telemetry.addLine("Path points: edit them in Panels (RobotConstants > TurretAutoPoints)"
+            telemetry.addLine("MainAuto ready");
+            telemetry.addLine("Path points: edit them in Panels (RobotConstants > MainAutoPoints)"
                     + " before Play.");
             telemetry.addData("Start X / Y / Heading", "%.1f in / %.1f in / %.1f deg",
-                    RobotConstants.TurretAutoPoints.START_X,
-                    RobotConstants.TurretAutoPoints.START_Y,
-                    RobotConstants.TurretAutoPoints.START_HEADING_DEG);
+                    RobotConstants.MainAutoPoints.START_X,
+                    RobotConstants.MainAutoPoints.START_Y,
+                    RobotConstants.MainAutoPoints.START_HEADING_DEG);
             if (turret == null) {
                 telemetry.addLine("Turret: DISABLED in this auto (TURRET_ENABLED = false)");
             }

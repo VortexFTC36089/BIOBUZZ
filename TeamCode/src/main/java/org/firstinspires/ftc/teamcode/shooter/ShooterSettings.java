@@ -1,4 +1,6 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.shooter;
+
+import org.firstinspires.ftc.teamcode.RobotConstants;
 
 /**
  * Every RPM and P value for shooting, in one place. Edit a number here, then install the app.

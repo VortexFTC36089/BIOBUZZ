@@ -8,6 +8,10 @@ import com.pedropathing.math.Pose;
 
 import java.util.ArrayDeque;
 import java.util.Iterator;
+import org.firstinspires.ftc.teamcode.shooter.ShooterSettings;
+import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
+import org.firstinspires.ftc.teamcode.turret.ChassisAlignTable;
+import org.firstinspires.ftc.teamcode.turret.TurretAngleTable;
 
 /**
  * Draws the robot and the aiming on the Panels Field widget, in Pedro field inches.

@@ -1,8 +1,13 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.tuning;
 
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Gamepad;
+import org.firstinspires.ftc.teamcode.MainTeleOp;
+import org.firstinspires.ftc.teamcode.RobotConstants;
+import org.firstinspires.ftc.teamcode.shooter.OuttakeControllerConfig;
+import org.firstinspires.ftc.teamcode.shooter.ShooterRPMTable;
+import org.firstinspires.ftc.teamcode.shooter.ShooterSettings;
 
 /**
  * {@link MainTeleOp} for tuning the shooter table ({@link ShooterRPMTable}): every tuned

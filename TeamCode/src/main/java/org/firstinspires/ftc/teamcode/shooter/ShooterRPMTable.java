@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode.shooter;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.math.Pose;
@@ -7,6 +7,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 import java.util.Arrays;
 import java.util.Locale;
+import org.firstinspires.ftc.teamcode.RobotConstants;
 
 /**
  * Picks the flywheel RPM and Kp from the distance between the turret pivot and the hive.

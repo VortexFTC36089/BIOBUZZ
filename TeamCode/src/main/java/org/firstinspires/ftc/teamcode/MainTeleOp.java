@@ -30,6 +30,15 @@ import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
 import static com.pedropathing.ivy.groups.Groups.race;
 import static com.pedropathing.ivy.groups.Groups.sequential;
+import org.firstinspires.ftc.teamcode.shooter.ShooterCalculator;
+import org.firstinspires.ftc.teamcode.shooter.ShooterRPMTable;
+import org.firstinspires.ftc.teamcode.shooter.ShooterSettings;
+import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
+import org.firstinspires.ftc.teamcode.turret.ChassisAlignTable;
+import org.firstinspires.ftc.teamcode.turret.ChassisAligner;
+import org.firstinspires.ftc.teamcode.turret.TurretAngleTable;
 
 /**
  * Match TeleOp: mecanum drive through Pedro's follower, plus intake, transfer,

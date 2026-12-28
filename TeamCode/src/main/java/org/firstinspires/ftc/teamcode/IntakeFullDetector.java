@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
+import org.firstinspires.ftc.teamcode.tuning.IntakeFullTuning;
+
 /**
  * Tells when the intake is full (4 balls on board) from the current the intake motor pulls.
  * It only does math: the OpMode reads the current, passes it in every loop, and buzzes the
@@ -73,7 +75,7 @@ public class IntakeFullDetector {
     }
 
     /** {@link #update(boolean, double)} with the loop time passed in. */
-    boolean update(boolean pullingIn, double measuredAmps, double dtSeconds) {
+    public boolean update(boolean pullingIn, double measuredAmps, double dtSeconds) {
         return update(pullingIn, measuredAmps, dtSeconds,
                 RobotConstants.Intake.FULL_CURRENT_AMPS,
                 RobotConstants.Intake.FULL_HOLD_MS,
@@ -89,7 +91,7 @@ public class IntakeFullDetector {
      * @param holdMs          time the current must stay at the level (FULL_HOLD_MS)
      * @param startupIgnoreMs time after the start that does not count (FULL_STARTUP_IGNORE_MS)
      */
-    boolean update(boolean pullingIn, double measuredAmps, double dtSeconds,
+    public boolean update(boolean pullingIn, double measuredAmps, double dtSeconds,
                    double level, double holdMs, double startupIgnoreMs) {
         if (!pullingIn) {
             watching = false;
