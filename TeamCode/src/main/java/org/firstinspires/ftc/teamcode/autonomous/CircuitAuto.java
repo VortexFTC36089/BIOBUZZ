@@ -24,8 +24,8 @@ import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import org.firstinspires.ftc.teamcode.RobotConstants;
-import org.firstinspires.ftc.teamcode.shooter.ShooterCalculator;
-import org.firstinspires.ftc.teamcode.shooter.ShooterRPMTable;
+import org.firstinspires.ftc.teamcode.outtake.ShooterCalculator;
+import org.firstinspires.ftc.teamcode.outtake.ShooterRPMTable;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;

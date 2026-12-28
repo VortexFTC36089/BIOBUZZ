@@ -7,8 +7,8 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.RobotLog;
 import org.firstinspires.ftc.teamcode.RobotConstants;
-import org.firstinspires.ftc.teamcode.shooter.OuttakeControllerConfig;
-import org.firstinspires.ftc.teamcode.shooter.ShooterRPMTable;
+import org.firstinspires.ftc.teamcode.outtake.OuttakeControllerConfig;
+import org.firstinspires.ftc.teamcode.outtake.ShooterRPMTable;
 
 /**
  * Dual-motor outtake controlled by custom voltage feedforward and proportional

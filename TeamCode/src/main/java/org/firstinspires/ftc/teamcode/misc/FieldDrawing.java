@@ -8,10 +8,10 @@ import com.pedropathing.math.Pose;
 
 import java.util.ArrayDeque;
 import java.util.Iterator;
-import org.firstinspires.ftc.teamcode.shooter.ShooterSettings;
+import org.firstinspires.ftc.teamcode.outtake.ShooterSettings;
 import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
-import org.firstinspires.ftc.teamcode.turret.ChassisAlignTable;
-import org.firstinspires.ftc.teamcode.turret.TurretAngleTable;
+import org.firstinspires.ftc.teamcode.homing.ChassisAlignTable;
+import org.firstinspires.ftc.teamcode.homing.TurretAngleTable;
 import org.firstinspires.ftc.teamcode.RobotConstants;
 
 /**

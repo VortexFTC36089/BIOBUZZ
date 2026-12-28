@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.shooter;
+package org.firstinspires.ftc.teamcode.outtake;
 
 import com.bylazar.configurables.annotations.Configurable;
 import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;

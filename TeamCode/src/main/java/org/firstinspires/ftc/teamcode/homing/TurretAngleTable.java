@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.turret;
+package org.firstinspires.ftc.teamcode.homing;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.configurables.annotations.Sorter;
@@ -7,7 +7,7 @@ import com.pedropathing.math.Pose;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.RobotConstants;
-import org.firstinspires.ftc.teamcode.shooter.ShooterSettings;
+import org.firstinspires.ftc.teamcode.outtake.ShooterSettings;
 import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
 
 /**
