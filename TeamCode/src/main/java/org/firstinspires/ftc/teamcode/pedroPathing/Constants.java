@@ -51,10 +51,10 @@ public final class Constants {
      * Confirm with the Mecanum AutoTuner before trusting it.
      */
     public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
-        c.frontLeftName.set("left_front");
-        c.frontRightName.set("right_front");
-        c.backLeftName.set("left_back");
-        c.backRightName.set("right_back");
+        c.frontLeftName.set(RobotConstants.Drive.FRONT_LEFT);
+        c.frontRightName.set(RobotConstants.Drive.FRONT_RIGHT);
+        c.backLeftName.set(RobotConstants.Drive.BACK_LEFT);
+        c.backRightName.set(RobotConstants.Drive.BACK_RIGHT);
         c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
         c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
         c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
@@ -68,16 +68,44 @@ public final class Constants {
      * but will report the wrong pose until AutoTune (or a tape measure)
      * fills them in. Do not copy another team's offsets.
      */
+//    public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
+//        c.name.set(RobotConstants.Localizer.PINPOINT);
+//        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+//        c.xPodOffset.set(-3.99);// ~~101.357mm got these results using the CAD and The Diagram provided by Pedro Pathing.
+//        c.yPodOffset.set(-3.76); // ~~95.735mm got these results using the CAD and The Diagram provided by Pedro Pathing.
+////        c.xPodOffset.set(-6.6);
+////        c.yPodOffset.set(-6.6);
+//        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+//        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+//        c.globalDistanceUnit.set(DistanceUnit.INCH);
+//        c.offsetUnits.set(DistanceUnit.INCH);
+//    });
+
     public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
         c.name.set("pinpoint");
         c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        c.xPodOffset.set(2.4384011997012642);
-        c.yPodOffset.set(5.275469201756274);
+        c.xPodOffset.set(2.7130772748331387);
+        // Was 4.317647378275714: the sideways pod reading had the wrong sign (Y shifted about 16 in
+        // after a 180 degree turn). Verify with a turn in place; see CHANGES_Murali_Ravi.md.
+        c.yPodOffset.set(-3.8);
+//        c.xPodOffset.set(-3.86);
+//        c.yPodOffset.set(3.76);
         c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
-        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
         c.globalDistanceUnit.set(DistanceUnit.INCH);
         c.offsetUnits.set(DistanceUnit.INCH);
     });
+// Latest values but dont know if its right
+//    public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
+//        c.name.set("pinpoint");
+//        c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+//        c.xPodOffset.set(-1.310609832523376);
+//        c.yPodOffset.set(1.811741506020854);
+//        c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+//        c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+//        c.globalDistanceUnit.set(DistanceUnit.INCH);
+//        c.offsetUnits.set(DistanceUnit.INCH);
+//    });
 
 
     /**
@@ -87,33 +115,58 @@ public final class Constants {
      * coefficients and max velocities are robot-specific; inventing them
      * makes autonomous worse, not better. Run Foresight AutoTune and paste
      * the generated block over this config.
-     */
+     **/
+//    public static ForesightConfig foresightConfig = new ForesightConfig(
+//            c -> {
+//                Controller primaryTranslationalForward = Controller.proportional(0.31947847279123487);
+//                Controller secondaryTranslationalForward = Controller.proportional(0.11803875907434708);
+//                Controller primaryTranslationalLateral = Controller.proportional(0.3847987901170078);
+//                Controller secondaryTranslationalLateral = Controller.proportional(0.14217287093519593);
+//
+//                c.forwardTranslational.set(Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));
+//                c.strafeTranslational.set(Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));
+//
+//                c.coast.set(Controller.proportionalFeedforward(0.013639059646833965));
+//                c.brake.set(Controller.proportionalFeedforward(0.01159320069980887));
+//
+//                c.headingFeedback.set(Controller.proportional(3.730101582067613));
+//                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.04894892489595109, 0.0027870785862719066));
+//
+//                c.linearBrakeCoefficients.set(Matrix.diag(0.06519159470768404, 0.07263570836396714));
+//                c.quadraticBrakeCoefficients.set(Matrix.diag(0.0019698379151782863, 0.0012798257883759566));
+//
+//                c.maxAchievableForwardVelocity.set(76.32474899487377);
+//                c.maxAchievableStrafeVelocity.set(60.411890873151094);
+//                c.naturalForwardDeceleration.set(36.51264404148637);
+//                c.naturalStrafeDeceleration.set(64.61405850864067);
+//
+//    );
+
     public static ForesightConfig foresightConfig = new ForesightConfig(
             c -> {
-                Controller primaryTranslationalForward = Controller.proportional(0.18688662527009905);
-                Controller secondaryTranslationalForward = Controller.proportional(0.06904961433470405);
-                Controller primaryTranslationalLateral = Controller.proportional(0.22684833997861742);
-                Controller secondaryTranslationalLateral = Controller.proportional(0.08381440012281868);
+                Controller primaryTranslationalForward = Controller.proportional(0.30516435405842945);
+                Controller secondaryTranslationalForward = Controller.proportional(0.11275007468287228);
+                Controller primaryTranslationalLateral = Controller.proportional(0.3769307456779136);
+                Controller secondaryTranslationalLateral = Controller.proportional(0.13926583875297005);
 
                 c.forwardTranslational.set(Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));
                 c.strafeTranslational.set(Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));
 
-                c.coast.set(Controller.proportionalFeedforward(0.012229547897180055));
-                c.brake.set(Controller.proportionalFeedforward(0.010395115712603046));
+                c.coast.set(Controller.proportionalFeedforward(0.013889639856973534));
+                c.brake.set(Controller.proportionalFeedforward(0.011806193878427504));
 
-                c.headingFeedback.set(Controller.proportional(2.8976107198697543));
-                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.05233390671366129, 0.0022291386668944857));
+                c.headingFeedback.set(Controller.proportional(3.2954355104789057));
+                c.headingBrakeCoefficients.set(Vector2D.cartesian(0.04739933233143275, 0.0033046021528174096));
 
-                c.linearBrakeCoefficients.set(Matrix.diag(0.09613466861143312, 0.055695177280641966));
-                c.quadraticBrakeCoefficients.set(Matrix.diag(6.842218698491328E-4, 0.0012911580409314314));
+                c.linearBrakeCoefficients.set(Matrix.diag(0.1013611130332709, 0.07691678687541725));
+                c.quadraticBrakeCoefficients.set(Matrix.diag(9.96025654143698E-4, 0.0012480820241741496));
 
-                c.maxAchievableForwardVelocity.set(78.47155084713704);
-                c.maxAchievableStrafeVelocity.set(66.77212091609383);
-                c.naturalForwardDeceleration.set(37.681823798363624);
-                c.naturalStrafeDeceleration.set(63.198848175815705);
+                c.maxAchievableForwardVelocity.set(65.82046444019753);
+                c.maxAchievableStrafeVelocity.set(55.001635586836095);
+                c.naturalForwardDeceleration.set(34.70858901491272);
+                c.naturalStrafeDeceleration.set(66.09352867842668);
             }
     );
-
 
     /**
      * Builds a follower for this robot using the configs above.
