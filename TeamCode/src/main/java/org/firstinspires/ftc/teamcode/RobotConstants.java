@@ -170,9 +170,9 @@ public final class RobotConstants {
          * {@code RUN_USING_ENCODER} mode via {@code DcMotorEx.setVelocityPIDFCoefficients()}.
          */
         // TODO(team): tune transfer velocity PIDF gains on the robot
-        public static double TRANSFER_KP = 40.0;
+        public static double TRANSFER_KP = 58.0;
         public static double TRANSFER_KI = 0.0;
-        public static double TRANSFER_KD = 0.5;
+        public static double TRANSFER_KD = 0.0;
         public static double TRANSFER_KF = 10.0;
 
         /**
@@ -1044,7 +1044,7 @@ public final class RobotConstants {
     public static final class Field {
         // TODO(team): replace with measured field poses after localization is tuned
         public static final Pose HOME_POSE = new Pose(0.0, 0.0, Math.toRadians(0.0));
-        public static final Pose START_POSE = new Pose(56, 8, Math.toRadians(90.0));
+        public static final Pose START_POSE = new Pose(59, 8, Math.toRadians(90.0));
         public static final Pose OPPOSE_POSE = new Pose(65, 130, Math.toRadians(270.0));
         /** Shooting spot in the bottom half; Main TeleOp drives here with Gamepad 1 Square. */
         public static final Pose BOTTOM_SHOOT = new Pose(59, 12 , Math.toRadians(90.0));
@@ -1189,9 +1189,9 @@ public final class RobotConstants {
         /** Flywheel P value for the first shot. */
         @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0318;
 
-        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1731;
+        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1750;
         /** Flywheel P value for the first shot. */
-        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.0318;
+        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.0265;
 
         // ---- Point 1: straight line from start ----
         @Sorter(sort = 10) public static double POINT1_X = 11;
