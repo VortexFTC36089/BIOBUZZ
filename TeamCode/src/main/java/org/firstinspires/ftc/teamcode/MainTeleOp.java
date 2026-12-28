@@ -570,7 +570,9 @@ public class MainTeleOp extends OpMode {
         telemetry.addLine("G2: Square hold = transfer  |  Circle hold = reverse transfer");
         telemetry.addLine("G2: L2 hold = open gate  |  R1 hold = shoot balls");
         telemetry.addLine("G1 and G2 vibrate when the intake is full (4 balls)."
-                + " The intake button then does nothing until you shoot");
+                + (RobotConstants.Intake.FULL_LOCK_ENABLED
+                ? " The intake button then does nothing until you shoot"
+                : " The intake button keeps working"));
         telemetry.addLine("Outtake flywheels run the whole time after Play");
         if (turretPresent) {
             telemetry.addLine("Turret tracks the HIVE from Play on (top/bottom side picked from the robot's Y)");

@@ -64,7 +64,7 @@ public final class RobotConstants {
 
         public static boolean FULL_BUZZ_ENABLED = true;
 
-        public static boolean FULL_LOCK_ENABLED = true;
+        public static boolean FULL_LOCK_ENABLED = false;
 
         public static int FULL_BALL_COUNT = 4;
 
