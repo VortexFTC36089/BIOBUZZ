@@ -21,6 +21,10 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.pedropathing.paths.interpolator.Interpolator;
 
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
+import org.firstinspires.ftc.teamcode.misc.RobotBlackboard;
+import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
 
 @Autonomous(name = "3_tip_Auto", group = "Autonomous",
         preselectTeleOp = RobotConstants.OpModeNames.TELEOP_AFTER_AUTO)
