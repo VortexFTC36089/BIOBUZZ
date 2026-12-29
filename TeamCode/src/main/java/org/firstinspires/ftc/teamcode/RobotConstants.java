@@ -49,9 +49,9 @@ public final class RobotConstants {
 
         public static double TRANSFER_TICKS_PER_REV = 28.0;
 
-        public static double TRANSFER_TARGET_RPM = 1550;
+        public static double TRANSFER_TARGET_RPM = 1300;
 
-        public static double TRANSFER_KP = 40.0;
+        public static double TRANSFER_KP = 55.0;
         public static double TRANSFER_KI = 0.0;
         public static double TRANSFER_KD = 0.5;
         public static double TRANSFER_KF = 10.0;
