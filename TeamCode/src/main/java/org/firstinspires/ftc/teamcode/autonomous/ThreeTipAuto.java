@@ -59,26 +59,20 @@ public class ThreeTipAuto extends LinearOpMode {
     // are rebuilt by refreshPoints() while waiting for Play and when Play is pressed, so they
     // are not final. Control points only use X and Y (a Bezier control point has no heading).
     private Pose start;
-    private final Pose shootSpot = poseFactory.of(58, 15, 90);
-    private final Pose somth = poseFactory.of(52, 114.5, 90);
-    private final Pose somth1 = poseFactory.of(55,96, 0);
-    private final Pose somth2 = poseFactory.of(47.5,124.89, 90);
-    public static final Pose TOP_ANGLE_SHOOT = new Pose(29.5, 144.1, Math.toRadians(285));
     private Pose point1;
+    private Pose point1Control1;
     private Pose point2;
     private Pose point2Control1;
-
     private Pose point3;
-    private Pose point3Control1;
-    private Pose point3Control2;
-
     private Pose point4;
     private Pose point4Control1;
-    private Pose point4Control2;
     private Pose point5;
-
+    private Pose point5Control1;
     private Pose point6;
+    private Pose point6Control1;
+    private Pose point7;
     private Pose park;
+    private Pose parkControl1;
 
     /**
      * True until the first shot is done; while true the flywheels use FIRST_SHOT_RPM and
@@ -86,7 +80,13 @@ public class ThreeTipAuto extends LinearOpMode {
      * calculator with the shot efficiency.
      */
     private boolean firstShotSettings = true;
-    private boolean SecondShotSettings = false;
+
+    /**
+     * While true (and the first shot settings are off) the flywheels use SECOND_SHOT_RPM and
+     * SECOND_SHOT_P from {@link RobotConstants.ThreeTipAutoPoints}. It is switched on in
+     * {@link #autoRoutine()} after the shot at point 2.
+     */
+    private boolean secondShotSettings = false;
 
     /**
      * Shot efficiency set by {@link #setShotEfficiency(double)} for this autonomous only.
@@ -102,53 +102,21 @@ public class ThreeTipAuto extends LinearOpMode {
 
     /** Rebuilds every point from the live values in {@link RobotConstants.ThreeTipAutoPoints}. */
     private void refreshPoints() {
-        start = poseFactory.of(
-                RobotConstants.ThreeTipAutoPoints.START_X,
-                RobotConstants.ThreeTipAutoPoints.START_Y,
-                RobotConstants.ThreeTipAutoPoints.START_HEADING_DEG);
-        point1 = poseFactory.of(
-                RobotConstants.ThreeTipAutoPoints.POINT1_X,
-                RobotConstants.ThreeTipAutoPoints.POINT1_Y,
-                RobotConstants.ThreeTipAutoPoints.POINT1_HEADING_DEG);
-        point2 = poseFactory.of(
-                RobotConstants.ThreeTipAutoPoints.POINT2_X,
-                RobotConstants.ThreeTipAutoPoints.POINT2_Y,
-                RobotConstants.ThreeTipAutoPoints.POINT2_HEADING_DEG);
-        point2Control1 = poseFactory.of(
-                RobotConstants.ThreeTipAutoPoints.POINT2_CONTROL1_X,
-                RobotConstants.ThreeTipAutoPoints.POINT2_CONTROL1_Y, 0);
-        point3 = poseFactory.of(
-                RobotConstants.ThreeTipAutoPoints.POINT3_X,
-                RobotConstants.ThreeTipAutoPoints.POINT3_Y,
-                RobotConstants.ThreeTipAutoPoints.POINT3_HEADING_DEG);
-        point3Control1 = poseFactory.of(
-                RobotConstants.ThreeTipAutoPoints.POINT3_CONTROL1_X,
-                RobotConstants.ThreeTipAutoPoints.POINT3_CONTROL1_Y, 0);
-        point3Control2 = poseFactory.of(
-                RobotConstants.ThreeTipAutoPoints.POINT3_CONTROL2_X,
-                RobotConstants.ThreeTipAutoPoints.POINT3_CONTROL2_Y, 0);
-        point4 = poseFactory.of(
-                RobotConstants.ThreeTipAutoPoints.POINT4_X,
-                RobotConstants.ThreeTipAutoPoints.POINT4_Y,
-                RobotConstants.ThreeTipAutoPoints.POINT4_HEADING_DEG);
-        point4Control1 = poseFactory.of(
-                RobotConstants.ThreeTipAutoPoints.POINT4_CONTROL1_X,
-                RobotConstants.ThreeTipAutoPoints.POINT4_CONTROL1_Y, 0);
-        point4Control2 = poseFactory.of(
-                RobotConstants.ThreeTipAutoPoints.POINT4_CONTROL2_X,
-                RobotConstants.ThreeTipAutoPoints.POINT4_CONTROL2_Y, 0);
-        point5 = poseFactory.of(
-                RobotConstants.ThreeTipAutoPoints.POINT5_X,
-                RobotConstants.ThreeTipAutoPoints.POINT5_Y,
-                RobotConstants.ThreeTipAutoPoints.POINT5_HEADING_DEG);
-        point6 = poseFactory.of(
-                RobotConstants.ThreeTipAutoPoints.POINT6_X,
-                RobotConstants.ThreeTipAutoPoints.POINT6_Y,
-                RobotConstants.ThreeTipAutoPoints.POINT6_HEADING_DEG);
-        park = poseFactory.of(
-                RobotConstants.ThreeTipAutoPoints.PARK_X,
-                RobotConstants.ThreeTipAutoPoints.PARK_Y,
-                RobotConstants.ThreeTipAutoPoints.PARK_HEADING_DEG);
+        start = poseFactory.of(RobotConstants.ThreeTipAutoPoints.START_X, RobotConstants.ThreeTipAutoPoints.START_Y, RobotConstants.ThreeTipAutoPoints.START_HEADING_DEG);
+        point1 = poseFactory.of(RobotConstants.ThreeTipAutoPoints.POINT1_X, RobotConstants.ThreeTipAutoPoints.POINT1_Y, RobotConstants.ThreeTipAutoPoints.POINT1_HEADING_DEG);
+        point1Control1 = poseFactory.of(RobotConstants.ThreeTipAutoPoints.POINT1_CONTROL1_X, RobotConstants.ThreeTipAutoPoints.POINT1_CONTROL1_Y, 0);
+        point2 = poseFactory.of(RobotConstants.ThreeTipAutoPoints.POINT2_X, RobotConstants.ThreeTipAutoPoints.POINT2_Y, RobotConstants.ThreeTipAutoPoints.POINT2_HEADING_DEG);
+        point2Control1 = poseFactory.of(RobotConstants.ThreeTipAutoPoints.POINT2_CONTROL1_X, RobotConstants.ThreeTipAutoPoints.POINT2_CONTROL1_Y, 0);
+        point3 = poseFactory.of(RobotConstants.ThreeTipAutoPoints.POINT3_X, RobotConstants.ThreeTipAutoPoints.POINT3_Y, RobotConstants.ThreeTipAutoPoints.POINT3_HEADING_DEG);
+        point4 = poseFactory.of(RobotConstants.ThreeTipAutoPoints.POINT4_X, RobotConstants.ThreeTipAutoPoints.POINT4_Y, RobotConstants.ThreeTipAutoPoints.POINT4_HEADING_DEG);
+        point4Control1 = poseFactory.of(RobotConstants.ThreeTipAutoPoints.POINT4_CONTROL1_X, RobotConstants.ThreeTipAutoPoints.POINT4_CONTROL1_Y, 0);
+        point5 = poseFactory.of(RobotConstants.ThreeTipAutoPoints.POINT5_X, RobotConstants.ThreeTipAutoPoints.POINT5_Y, RobotConstants.ThreeTipAutoPoints.POINT5_HEADING_DEG);
+        point5Control1 = poseFactory.of(RobotConstants.ThreeTipAutoPoints.POINT5_CONTROL1_X, RobotConstants.ThreeTipAutoPoints.POINT5_CONTROL1_Y, 0);
+        point6 = poseFactory.of(RobotConstants.ThreeTipAutoPoints.POINT6_X, RobotConstants.ThreeTipAutoPoints.POINT6_Y, RobotConstants.ThreeTipAutoPoints.POINT6_HEADING_DEG);
+        point6Control1 = poseFactory.of(RobotConstants.ThreeTipAutoPoints.POINT6_CONTROL1_X, RobotConstants.ThreeTipAutoPoints.POINT6_CONTROL1_Y, 0);
+        point7 = poseFactory.of(RobotConstants.ThreeTipAutoPoints.POINT7_X, RobotConstants.ThreeTipAutoPoints.POINT7_Y, RobotConstants.ThreeTipAutoPoints.POINT7_HEADING_DEG);
+        park = poseFactory.of(RobotConstants.ThreeTipAutoPoints.PARK_X, RobotConstants.ThreeTipAutoPoints.PARK_Y, RobotConstants.ThreeTipAutoPoints.PARK_HEADING_DEG);
+        parkControl1 = poseFactory.of(RobotConstants.ThreeTipAutoPoints.PARK_CONTROL1_X, RobotConstants.ThreeTipAutoPoints.PARK_CONTROL1_Y, 0);
     }
 
     /**
@@ -177,45 +145,57 @@ public class ThreeTipAuto extends LinearOpMode {
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
-                // First shot: FIRST_SHOT_RPM and FIRST_SHOT_P (see setShooterTarget).
+                // Preload: FIRST_SHOT_RPM and FIRST_SHOT_P (see setShooterTarget).
                 shootBalls(),
+
+                // Garden.
                 runIntakeAndTransfer(),
-                follow(follower, Paths.line(shootSpot, point1).linear(shootSpot, point1)),
-                follow(follower, Paths.line(point1, point2).constant(point2)),
+                follow(follower, Paths.curve(start, point1Control1, point1).linear(start, point1)),
                 turretOn(),
                 waitMs(750),
                 stopIntakeAndTransfer(),
-                follow(follower, Paths.curve(point2,point3Control1,point3Control2, somth).linear(point2, somth)),
-                flowerPositionD(),
-                shootBalls(),
-                runIntakeAndTransfer(),
-                instant(() -> firstShotSettings = false),
-                instant(() -> SecondShotSettings = true),
-                gateOpen(),
-                follow(follower, Paths.line(somth, point6).linear(somth, point6)),
-                waitMs(2000),
-                stopIntakeAndTransfer(),
-                gateClose(),
-                turretStraightAhead(),
-                instant(() -> SecondShotSettings = false),
-                instant(() -> firstShotSettings = true),
+
+                // To the top flower: shoot the garden balls, then intake the flower.
+                follow(follower, Paths.curve(point1, point2Control1, point2).linear(point1, point2)),
                 parallel(
-                        follow(follower, Paths.curve(point6, point4Control1, point4Control2, point4).linear(point6, point4)),
+                        shootBalls(),
+                        flowerPositionD()
+                ),
+                gateOpen(),
+                instant(() -> firstShotSettings = false),
+                instant(() -> secondShotSettings = true),
+                runIntakeAndTransfer(),
+                follow(follower, Paths.line(point2, point3).linear(point2, point3)),
+                waitMs(1300),
+                instant(() -> secondShotSettings = false),
+                instant(() -> firstShotSettings = true),
+
+                // alliance ball pickup
+                parallel(
+                        follow(follower, Paths.curve(point3, point4Control1, point4).linear(point3, point4)),
                         flowerPositionA()
                 ),
-                flowerPositionD(),
+                stopIntakeAndTransfer(),
+
+                // Back down to the bottom shoot, and pick up bottom flower
+                follow(follower, Paths.curve(point4, point5Control1, point5).linear(point4, point5)),
+                parallel(
+                        shootBalls(),
+                        flowerPositionD()
+                ),
                 runIntakeAndTransfer(),
-                waitMs(750),
-                follow(follower, Paths.line(point4, point5).linear(point4, point5)),
+                follow(follower, Paths.curve(point5, point6Control1, point6).linear(point5, point6)),
                 waitMs(1300),
                 stopIntakeAndTransfer(),
+
                 parallel(
-                        follow(follower, Paths.line(point5, start).linear(point5, start)),
+                        follow(follower, Paths.line(point6, point7).linear(point6, point7)),
                         flowerPositionA()
                 ),
                 shootBalls(),
-                // The turret is off until here; from here on it tracks the hive.
-                follow(follower, Paths.line(start, park).linear(point3, park))
+
+                follow(follower, Paths.curve(point7, parkControl1, park).linear(point7, park)),
+                turretStraightAhead()
         );
     }
 
@@ -319,11 +299,6 @@ public class ThreeTipAuto extends LinearOpMode {
                 race(
                         waitUntil(() -> outtake.atSpeed()),
                         waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
-                ),
-                // Do not fire while the turret is still swinging to the hive.
-                race(
-                        waitUntil(() -> turretReadyToShoot()),
-                        waitMs(RobotConstants.Turret.AIM_WAIT_TIMEOUT_MS)
                 ),
                 instant(() -> outtake.setGateOpen(true)),
                 waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
@@ -444,9 +419,10 @@ public class ThreeTipAuto extends LinearOpMode {
                     RobotConstants.ThreeTipAutoPoints.FIRST_SHOT_P);
             return;
         }
-        else if (SecondShotSettings) {
+        if (secondShotSettings) {
             outtake.outtakeAt(RobotConstants.ThreeTipAutoPoints.SECOND_SHOT_RPM,
                     RobotConstants.ThreeTipAutoPoints.SECOND_SHOT_P);
+            return;
         }
         if (false || ShooterRPMTable.TUNING_MODE) {
             outtake.outtakeFrom(pose);

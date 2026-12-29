@@ -882,56 +882,73 @@ public final class RobotConstants {
         @Sorter(sort = 72) public static double PARK_HEADING_DEG = 90;
     }
 
+    /**
+     * Path points for {@code ThreeTipAuto} (garden, top flower, left flower, park). Every pose
+     * is X and Y in inches and HEADING_DEG in degrees (Pedro field frame); a control point has
+     * X and Y only. A path starts where the one before it ended.
+     */
     @Configurable
     public static final class ThreeTipAutoPoints {
-        @Sorter(sort = 0) public static double START_X = 59;
-        @Sorter(sort = 1) public static double START_Y = 8;
+        @Sorter(sort = 0) public static double START_X = 56.7967;
+        @Sorter(sort = 1) public static double START_Y = 6.5659;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
         @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
         @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
-        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1600;
-        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.025;
+        @Sorter(sort = 7) public static double SECOND_SHOT_RPM = 1600;
+        @Sorter(sort = 8) public static double SECOND_SHOT_P = 0.025;
 
+        // Garden intake
         @Sorter(sort = 10) public static double POINT1_X = 11;
-        @Sorter(sort = 11) public static double POINT1_Y = 25;
+        @Sorter(sort = 11) public static double POINT1_Y = 10;
         @Sorter(sort = 12) public static double POINT1_HEADING_DEG = 270;
+        @Sorter(sort = 13) public static double POINT1_CONTROL1_X = 10.9415;
+        @Sorter(sort = 14) public static double POINT1_CONTROL1_Y = 32.7684;
 
-        @Sorter(sort = 20) public static double POINT2_X = 11;
-        @Sorter(sort = 21) public static double POINT2_Y = 10;
-        @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 270;
-        @Sorter(sort = 23) public static double POINT2_CONTROL1_X = 80;
-        @Sorter(sort = 24) public static double POINT2_CONTROL1_Y = 15
-                ;
-        @Sorter(sort = 25) public static double POINT2_SPEED = 0.5;
+        // Top flower approach / shot
+        @Sorter(sort = 20) public static double POINT2_X = 52;
+        @Sorter(sort = 21) public static double POINT2_Y = 114.5;
+        @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 90;
+        @Sorter(sort = 23) public static double POINT2_CONTROL1_X = 29.1476;
+        @Sorter(sort = 24) public static double POINT2_CONTROL1_Y = 120.4223;
 
-        @Sorter(sort = 30) public static double POINT3_X = 59;
+        // Top flower intake
+        @Sorter(sort = 30) public static double POINT3_X = 52;
         @Sorter(sort = 31) public static double POINT3_Y = 127;
-        @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
-        @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 30;
-        @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 110;
-        @Sorter(sort = 35) public static double POINT3_CONTROL2_X = 31;
-        @Sorter(sort = 36) public static double POINT3_CONTROL2_Y = 100;
+        @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 90;
 
-        @Sorter(sort = 40) public static double POINT4_X = 37;
-        @Sorter(sort = 41) public static double POINT4_Y = 49;
-        @Sorter(sort = 42) public static double POINT4_HEADING_DEG = 180;
-        @Sorter(sort = 43) public static double POINT4_CONTROL1_X = 39;
-        @Sorter(sort = 44) public static double POINT4_CONTROL1_Y = 100;
-        @Sorter(sort = 45) public static double POINT4_CONTROL2_X = 24;
-        @Sorter(sort = 46) public static double POINT4_CONTROL2_Y = 110;
+        // Top angle shoot
+        @Sorter(sort = 40) public static double POINT4_X = 32.1484;
+        @Sorter(sort = 41) public static double POINT4_Y = 128.5189;
+        @Sorter(sort = 42) public static double POINT4_HEADING_DEG = 90;
+        @Sorter(sort = 43) public static double POINT4_CONTROL1_X = 30.8291;
+        @Sorter(sort = 44) public static double POINT4_CONTROL1_Y = 86.0118;
 
-        @Sorter(sort = 50) public static double POINT5_X = 16.5;
-        @Sorter(sort = 51) public static double POINT5_Y = 49;
-        @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
+        // Bottom shoot spot
+        @Sorter(sort = 50) public static double POINT5_X = 56.7168;
+        @Sorter(sort = 51) public static double POINT5_Y = 6.8355;
+        @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 90;
+        @Sorter(sort = 53) public static double POINT5_CONTROL1_X = 17.7963;
+        @Sorter(sort = 54) public static double POINT5_CONTROL1_Y = 39.7326;
 
-        @Sorter(sort = 60) public static double POINT6_X = 52;
-        @Sorter(sort = 61) public static double POINT6_Y = 127;
-        @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 90;
+        // Left flower intake
+        @Sorter(sort = 60) public static double POINT6_X = 16.5;
+        @Sorter(sort = 61) public static double POINT6_Y = 49;
+        @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 180;
+        @Sorter(sort = 63) public static double POINT6_CONTROL1_X = 28.8911;
+        @Sorter(sort = 64) public static double POINT6_CONTROL1_Y = 52.5563;
 
-        @Sorter(sort = 70) public static double PARK_X = 17;
-        @Sorter(sort = 71) public static double PARK_Y = 90;
-        @Sorter(sort = 72) public static double PARK_HEADING_DEG = 90;
+        // Bottom shoot spot, last shot
+        @Sorter(sort = 70) public static double POINT7_X = 56.6196;
+        @Sorter(sort = 71) public static double POINT7_Y = 6.5879;
+        @Sorter(sort = 72) public static double POINT7_HEADING_DEG = 90;
+
+        // Park
+        @Sorter(sort = 80) public static double PARK_X = 9.1677;
+        @Sorter(sort = 81) public static double PARK_Y = 92.2842;
+        @Sorter(sort = 82) public static double PARK_HEADING_DEG = 90;
+        @Sorter(sort = 83) public static double PARK_CONTROL1_X = 15.1952;
+        @Sorter(sort = 84) public static double PARK_CONTROL1_Y = 55.6693;
     }
 
     @Configurable
