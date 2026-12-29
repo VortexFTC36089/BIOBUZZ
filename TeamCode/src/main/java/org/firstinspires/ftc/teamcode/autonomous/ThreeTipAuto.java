@@ -146,7 +146,7 @@ public class ThreeTipAuto extends LinearOpMode {
     public Command autoRoutine() {
         return sequential(
                 // Preload: FIRST_SHOT_RPM and FIRST_SHOT_P (see setShooterTarget).
-                shootBalls(),
+                firstShootBalls(),
 
                 // Garden.
                 runIntakeAndTransfer(),
@@ -167,10 +167,12 @@ public class ThreeTipAuto extends LinearOpMode {
                 runIntakeAndTransfer(),
                 follow(follower, Paths.line(point2, point3).linear(point2, point3)),
                 waitMs(1300),
+                gateClose(),
                 instant(() -> secondShotSettings = false),
                 instant(() -> firstShotSettings = true),
 
                 // alliance ball pickup
+                turretStraightAhead(),
                 parallel(
                         follow(follower, Paths.curve(point3, point4Control1, point4).linear(point3, point4)),
                         flowerPositionA()
@@ -287,7 +289,7 @@ public class ThreeTipAuto extends LinearOpMode {
                 || turret.isAimedAtTarget();
     }
 
-    public Command shootBalls() {
+    public Command firstShootBalls() {
         return sequential(
                 instant(() -> {
                     // The turret may be held at its start angle; from the first shot it tracks the hive.
@@ -300,6 +302,29 @@ public class ThreeTipAuto extends LinearOpMode {
                         waitUntil(() -> outtake.atSpeed()),
                         waitMs(RobotConstants.Auto.SPIN_UP_TIMEOUT_MS)
                 ),
+                instant(() -> outtake.setGateOpen(true)),
+                waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
+                instant(() -> {
+                    intake.intake();
+                    intake.transfer();
+                }),
+                waitMs(RobotConstants.Auto.FEED_TIME_MS),
+                instant(() -> {
+                    intake.stop();
+                    outtake.setGateOpen(false);
+                })
+        );
+    }
+
+    public Command shootBalls() {
+        return sequential(
+                instant(() -> {
+                    // The turret may be held at its start angle; from the first shot it tracks the hive.
+                    if (turret != null) {
+                        turret.releaseStartAngle();
+                    }
+                    setShooterTarget(follower.pose());
+                }),
                 instant(() -> outtake.setGateOpen(true)),
                 waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
                 instant(() -> {
