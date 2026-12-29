@@ -53,7 +53,7 @@ public final class RobotConstants {
 
         public static double TRANSFER_KP = 55.0;
         public static double TRANSFER_KI = 0.0;
-        public static double TRANSFER_KD = 0.5;
+        public static double TRANSFER_KD = 0.0;
         public static double TRANSFER_KF = 10.0;
 
         public static double INTAKE_POWER = 1;
@@ -130,7 +130,15 @@ public final class RobotConstants {
         public static boolean SERVO_LEFT_REVERSED = true;
         public static boolean SERVO_RIGHT_REVERSED = true;
 
-        public static double JOG_POWER = 0.18;
+        public static double JOG_POWER = 0.14;
+
+        /** True lets a finger on the Gamepad 1 touchpad move the turret left / right (Main TeleOp). */
+        public static boolean TOUCHPAD_JOG_ENABLED = true;
+        /**
+         * How far from the middle of the touchpad the finger must be before the turret moves.
+         * The touchpad reads -1 at its left edge, 0 in the middle and +1 at its right edge.
+         */
+        public static double TOUCHPAD_JOG_DEADZONE = 0.25;
 
         public static double DIRECTION_MONITOR_MIN_POWER = 0.30;
 
