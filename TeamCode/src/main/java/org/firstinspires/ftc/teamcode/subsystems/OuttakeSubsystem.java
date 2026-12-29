@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -11,13 +12,22 @@ import org.firstinspires.ftc.teamcode.outtake.OuttakeControllerConfig;
 import org.firstinspires.ftc.teamcode.outtake.ShooterRPMTable;
 
 /**
- * Dual-motor outtake controlled by custom voltage feedforward and proportional
- * velocity feedback, with a manually controlled game-piece gate.
+ * Dual-motor outtake with a manually controlled game-piece gate. The flywheel speed is
+ * held by one of two controllers, picked by {@link OuttakeControllerConfig#USE_HUB_PIDF}:
  *
- * <p>Call {@link #update()} once per OpMode loop. The motors run in
- * {@code RUN_WITHOUT_ENCODER}; encoder velocity is measured in ticks/second and
- * converted to RPM using {@link RobotConstants.Outtake#TICKS_PER_REV}. This
- * subsystem does not use the hub's velocity PIDF controller.
+ * <ul>
+ *   <li>{@code true}: the hub's own velocity PIDF. The motors run in
+ *       {@code RUN_USING_ENCODER} with {@code setVelocity()}, using the hub P, I, D and F
+ *       gains in {@link OuttakeControllerConfig}. A shot with its own P
+ *       ({@link #outtakeAt(double, double)}) uses that P on both wheels instead.</li>
+ *   <li>{@code false}: custom voltage feedforward (Ks + Kv) and proportional feedback
+ *       (Kp), with the motors in {@code RUN_WITHOUT_ENCODER}. The P of a shot is not
+ *       used: it is a hub P, in different units.</li>
+ * </ul>
+ *
+ * <p>Call {@link #update()} once per OpMode loop. Encoder velocity is measured in
+ * ticks/second and converted to RPM using {@link RobotConstants.Outtake#TICKS_PER_REV}.
+ * Stopped wheels always coast in {@code RUN_WITHOUT_ENCODER} at zero power.
  */
 public class OuttakeSubsystem {
 
@@ -26,6 +36,8 @@ public class OuttakeSubsystem {
         SPINNING_UP,
         AT_SPEED
     }
+
+    private static final double MAX_HUB_GAIN = 32767.0;
 
     private final DcMotorEx leftMotor;
     private final DcMotorEx rightMotor;
@@ -36,7 +48,7 @@ public class OuttakeSubsystem {
     private boolean gateRequestedOpen;
     private MotorState motorState = MotorState.OFF;
     private double targetRpm;
-    /** Kp of the current shot, for both wheels; 0 uses OuttakeControllerConfig. */
+    /** Hub P of the current shot, for both wheels; 0 uses OuttakeControllerConfig. */
     private double shotKp;
     private double measuredLeftRpm;
     private double measuredRightRpm;
@@ -49,6 +61,12 @@ public class OuttakeSubsystem {
     private double leftVoltageCommand;
     private double rightVoltageCommand;
     private String controllerFault = "";
+    /** Run mode last sent to both motors, so it is only sent when it changes. */
+    private DcMotor.RunMode runMode;
+    private boolean usingHubPidf;
+    /** Hub gains last sent to each motor (P, I, D, F). NaN = nothing sent yet. */
+    private final double[] sentLeftHubGains = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
+    private final double[] sentRightHubGains = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
 
     public OuttakeSubsystem(HardwareMap hardwareMap) {
         this.hardwareMap = hardwareMap;
@@ -59,10 +77,12 @@ public class OuttakeSubsystem {
         rightMotor.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
         leftMotor.setDirection(DcMotorEx.Direction.FORWARD);
         rightMotor.setDirection(DcMotorEx.Direction.REVERSE);
-        leftMotor.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
-        rightMotor.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
-        leftMotor.setPower(0.0);
-        rightMotor.setPower(0.0);
+        setMotorPowers(0.0, 0.0);
+        // Sent now so the first spin-up does not wait for it.
+        usingHubPidf = OuttakeControllerConfig.USE_HUB_PIDF;
+        if (usingHubPidf && validHubGains()) {
+            sendHubGainsIfChanged();
+        }
 
         gateServo = hardwareMap.get(Servo.class, RobotConstants.Outtake.GATE_SERVO);
         gateOpen = false;
@@ -93,7 +113,7 @@ public class OuttakeSubsystem {
     }
 
     /**
-     * Uses the RPM and Kp that {@link ShooterRPMTable} gives for the robot's distance to
+     * Uses the RPM and P that {@link ShooterRPMTable} gives for the robot's distance to
      * the hive.
      *
      * @param pose current robot pose from the follower
@@ -103,11 +123,12 @@ public class OuttakeSubsystem {
     }
 
     /**
-     * Uses a given RPM and Kp.
+     * Uses a given RPM and P.
      *
      * @param rpm target flywheel speed
-     * @param kp  volts per RPM of error for both wheels; 0 uses
-     *            {@link OuttakeControllerConfig}
+     * @param kp  hub velocity PIDF P for both wheels; 0 uses the left and right hub P in
+     *            {@link OuttakeControllerConfig}. Not used by the custom Ks/Kv/Kp
+     *            controller ({@link OuttakeControllerConfig#USE_HUB_PIDF} false).
      */
     public void outtakeAt(double rpm, double kp) {
         setTargetRpm(rpm);
@@ -115,7 +136,7 @@ public class OuttakeSubsystem {
     }
 
     /**
-     * Requests a non-negative flywheel speed, using the Kp values in
+     * Requests a non-negative flywheel speed, using the P values in
      * {@link OuttakeControllerConfig}. Negative values stop the wheels;
      * non-finite values are rejected rather than being allowed into the controller.
      */
@@ -148,11 +169,12 @@ public class OuttakeSubsystem {
     }
 
     /**
-     * Samples encoders and battery voltage, updates the custom controller, and
-     * writes both motor powers. Call once per OpMode loop.
+     * Samples encoders and battery voltage, then commands both wheels with the hub PIDF
+     * or the custom controller. Call once per OpMode loop.
      */
     public void update() {
         applyGate();
+        usingHubPidf = OuttakeControllerConfig.USE_HUB_PIDF;
 
         double ticksPerRev = RobotConstants.Outtake.TICKS_PER_REV;
         double alpha = OuttakeControllerConfig.VELOCITY_FILTER_ALPHA;
@@ -188,15 +210,64 @@ public class OuttakeSubsystem {
             return;
         }
 
-        if (!validControllerConfiguration()) {
-            failSafe("Invalid Ks/Kv/Kp or maximum-output setting");
+        batteryVoltage = readBatteryVoltage();
+        if (usingHubPidf ? !commandHubPidf(ticksPerRev) : !commandCustomController()) {
             return;
         }
 
-        batteryVoltage = readBatteryVoltage();
+        controllerFault = "";
+        motorState = stateForMeasuredSpeed();
+
+        // Record of each volley, to see how far the wheels slow down between balls.
+        if (gateOpen) {
+            if (usingHubPidf) {
+                RobotLog.ii("SHOTLOG", "target=%.0f left=%.0f right=%.0f hubPidf battery=%.1f",
+                        targetRpm, measuredLeftRpm, measuredRightRpm, batteryVoltage);
+            } else {
+                RobotLog.ii("SHOTLOG", "target=%.0f left=%.0f right=%.0f powerL=%.2f powerR=%.2f battery=%.1f",
+                        targetRpm, measuredLeftRpm, measuredRightRpm,
+                        leftPowerCommand, rightPowerCommand, batteryVoltage);
+            }
+        }
+    }
+
+    /**
+     * Hands the target speed to the hub's velocity PIDF. The battery voltage is not
+     * needed here: the hub closes the loop on the encoder by itself.
+     *
+     * @return false if the wheels were stopped because of a bad setting
+     */
+    private boolean commandHubPidf(double ticksPerRev) {
+        if (!validHubGains()) {
+            failSafe("Invalid hub PIDF gain");
+            return false;
+        }
+        sendHubGainsIfChanged();
+        setRunMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        double ticksPerSec = targetRpm * ticksPerRev / 60.0;
+        leftMotor.setVelocity(ticksPerSec);
+        rightMotor.setVelocity(ticksPerSec);
+        // The hub picks the motor power itself and does not report it.
+        leftPowerCommand = 0.0;
+        rightPowerCommand = 0.0;
+        leftVoltageCommand = 0.0;
+        rightVoltageCommand = 0.0;
+        return true;
+    }
+
+    /**
+     * Custom Ks + Kv + Kp controller, in volts.
+     *
+     * @return false if the wheels were stopped because of a bad setting or reading
+     */
+    private boolean commandCustomController() {
+        if (!validControllerConfiguration()) {
+            failSafe("Invalid Ks/Kv/Kp or maximum-output setting");
+            return false;
+        }
         if (!isFinitePositive(batteryVoltage)) {
             failSafe("No valid battery voltage reading");
-            return;
+            return false;
         }
 
         double leftVolts = calculateCommandVoltage(
@@ -211,26 +282,72 @@ public class OuttakeSubsystem {
                 filteredRightRpm);
         if (!isFinite(leftVolts) || !isFinite(rightVolts)) {
             failSafe("Controller voltage calculation is not finite");
-            return;
+            return false;
         }
 
         double maxPower = OuttakeControllerConfig.MAX_OUTPUT;
-        leftPowerCommand = clip(leftVolts / batteryVoltage, 0.0, maxPower);
-        rightPowerCommand = clip(rightVolts / batteryVoltage, 0.0, maxPower);
-        leftVoltageCommand = leftPowerCommand * batteryVoltage;
-        rightVoltageCommand = rightPowerCommand * batteryVoltage;
-        leftMotor.setPower(leftPowerCommand);
-        rightMotor.setPower(rightPowerCommand);
+        setMotorPowers(clip(leftVolts / batteryVoltage, 0.0, maxPower),
+                clip(rightVolts / batteryVoltage, 0.0, maxPower));
+        return true;
+    }
 
-        controllerFault = "";
-        motorState = stateForMeasuredSpeed();
+    /** Sends a motor's hub P, I, D and F only when Panels (or the tuner) has changed one. */
+    private void sendHubGainsIfChanged() {
+        sendHubGainsIfChanged(leftMotor, sentLeftHubGains,
+                leftHubP(), OuttakeControllerConfig.LEFT_HUB_I,
+                OuttakeControllerConfig.LEFT_HUB_D, OuttakeControllerConfig.LEFT_HUB_F);
+        sendHubGainsIfChanged(rightMotor, sentRightHubGains,
+                rightHubP(), OuttakeControllerConfig.RIGHT_HUB_I,
+                OuttakeControllerConfig.RIGHT_HUB_D, OuttakeControllerConfig.RIGHT_HUB_F);
+    }
 
-        // Record of each volley, to see how far the wheels slow down between balls.
-        if (gateOpen) {
-            RobotLog.ii("SHOTLOG", "target=%.0f left=%.0f right=%.0f powerL=%.2f powerR=%.2f battery=%.1f",
-                    targetRpm, measuredLeftRpm, measuredRightRpm,
-                    leftPowerCommand, rightPowerCommand, batteryVoltage);
+    private static void sendHubGainsIfChanged(DcMotorEx motor, double[] sent,
+                                              double p, double i, double d, double f) {
+        // A NaN in "sent" (nothing sent yet) is different from every number.
+        if (sent[0] == p && sent[1] == i && sent[2] == d && sent[3] == f) {
+            return;
         }
+        motor.setVelocityPIDFCoefficients(p, i, d, f);
+        sent[0] = p;
+        sent[1] = i;
+        sent[2] = d;
+        sent[3] = f;
+    }
+
+    private boolean validHubGains() {
+        return isHubGain(leftHubP())
+                && isHubGain(OuttakeControllerConfig.LEFT_HUB_I)
+                && isHubGain(OuttakeControllerConfig.LEFT_HUB_D)
+                && isHubGain(OuttakeControllerConfig.LEFT_HUB_F)
+                && isHubGain(rightHubP())
+                && isHubGain(OuttakeControllerConfig.RIGHT_HUB_I)
+                && isHubGain(OuttakeControllerConfig.RIGHT_HUB_D)
+                && isHubGain(OuttakeControllerConfig.RIGHT_HUB_F);
+    }
+
+    /** Hub P of the left wheel: the current shot's own P if it has one. */
+    private double leftHubP() {
+        return shotKp > 0.0 ? shotKp : OuttakeControllerConfig.LEFT_HUB_P;
+    }
+
+    /** Hub P of the right wheel: the current shot's own P if it has one. */
+    private double rightHubP() {
+        return shotKp > 0.0 ? shotKp : OuttakeControllerConfig.RIGHT_HUB_P;
+    }
+
+    /** The hub stores a gain as a 32-bit number of 1/65536ths, so it must stay below 32767. */
+    private static boolean isHubGain(double value) {
+        return isFiniteNonNegative(value) && value < MAX_HUB_GAIN;
+    }
+
+    /** Sends a run mode to both motors only when it changes. */
+    private void setRunMode(DcMotor.RunMode mode) {
+        if (runMode == mode) {
+            return;
+        }
+        leftMotor.setMode(mode);
+        rightMotor.setMode(mode);
+        runMode = mode;
     }
 
     /** State for the current target, judged from the last measured wheel speeds. */
@@ -282,7 +399,13 @@ public class OuttakeSubsystem {
         setMotorPowers(0.0, 0.0);
     }
 
+    /**
+     * Open-loop power for both wheels. This also stops them from the hub PIDF: zero power
+     * in {@code RUN_WITHOUT_ENCODER} lets the wheels coast, where a zero speed target in
+     * {@code RUN_USING_ENCODER} could make the hub brake them.
+     */
     private void setMotorPowers(double leftPower, double rightPower) {
+        setRunMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         leftPowerCommand = leftPower;
         rightPowerCommand = rightPower;
         leftVoltageCommand = leftPower * batteryVoltage;
@@ -319,14 +442,25 @@ public class OuttakeSubsystem {
         return targetRpm;
     }
 
-    /** @return the left wheel Kp in use, in volts per RPM of error */
-    public double getLeftKp() {
-        return shotKp > 0.0 ? shotKp : OuttakeControllerConfig.LEFT_KP_VOLTS_PER_RPM;
+    /** @return true if the hub's velocity PIDF is holding the speed, false for Ks/Kv/Kp */
+    public boolean isUsingHubPidf() {
+        return usingHubPidf;
     }
 
-    /** @return the right wheel Kp in use, in volts per RPM of error */
+    /**
+     * @return the left wheel P in use: the hub P, or with the custom controller its Kp in
+     *         volts per RPM of error
+     */
+    public double getLeftKp() {
+        return usingHubPidf ? leftHubP() : OuttakeControllerConfig.LEFT_KP_VOLTS_PER_RPM;
+    }
+
+    /**
+     * @return the right wheel P in use: the hub P, or with the custom controller its Kp in
+     *         volts per RPM of error
+     */
     public double getRightKp() {
-        return shotKp > 0.0 ? shotKp : OuttakeControllerConfig.RIGHT_KP_VOLTS_PER_RPM;
+        return usingHubPidf ? rightHubP() : OuttakeControllerConfig.RIGHT_KP_VOLTS_PER_RPM;
     }
 
     public double getLeftRpm() {

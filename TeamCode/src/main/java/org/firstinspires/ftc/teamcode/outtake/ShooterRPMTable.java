@@ -32,9 +32,10 @@ import org.firstinspires.ftc.teamcode.RobotConstants;
  * farthest spots you shoot from.
  *
  * <p>A point's RPM and Kp count separately: 0 means "not tuned yet" and leaves that value out
- * of that curve only. The table's one Kp drives BOTH wheels, replacing the left and right
- * Kp in {@link OuttakeControllerConfig}. Those are used only while the table has no Kp, and by
- * code that does not use the table, such as the Ks Kv Kp tuner.
+ * of that curve only. Kp is the P of the hub's velocity PIDF. The table's one Kp drives BOTH
+ * wheels, replacing the left and right hub P in {@link OuttakeControllerConfig}. Those are
+ * used only while the table has no Kp, and by code that does not use the table, such as the
+ * flywheel tuner. The custom Ks Kv Kp controller does not use the table's Kp.
  *
  * <p>Tuning (Panels, {@code ShooterRPMTable}), in Main TeleOp:
  * <ol>
@@ -63,15 +64,15 @@ public final class ShooterRPMTable {
     /** True runs the flywheels at {@link #TUNING_RPM} and {@link #TUNING_KP} everywhere. */
     public static boolean TUNING_MODE = false;
     public static double TUNING_RPM = 1850;
-    /** Volts per RPM of error, for both wheels. 0 uses {@link OuttakeControllerConfig}. */
-    public static double TUNING_KP = 0.02;
+    /** Hub velocity PIDF P, for both wheels. 0 uses {@link OuttakeControllerConfig}. */
+    public static double TUNING_KP = 173;
 
     // ---- Tuned spots. X and Y are Pedro field inches, headings are field degrees. ----
     // The values come from ShooterSettings: change them there.
     // HEADING_DEG is the way the robot faced when the spot was tuned.
     // Points 1 to 5 were measured on the robot with the hive's first up cell (side A).
     // RPM is the middle of the lowest-to-highest RPM that scored.
-    // KP is in volts per RPM of error. An RPM or KP of 0 = not tuned yet (ignored).
+    // KP is the P of the hub's velocity PIDF. An RPM or KP of 0 = not tuned yet (ignored).
 
     // Point 1: Measured spot A.
     public static double POINT1_X = ShooterSettings.A_X;
@@ -361,8 +362,8 @@ public final class ShooterRPMTable {
                     TUNING_MODE ? "TUNING_KP" : "from table");
         } else {
             telemetry.addData("Shooter Kp", "controller config, L %.5f / R %.5f",
-                    OuttakeControllerConfig.LEFT_KP_VOLTS_PER_RPM,
-                    OuttakeControllerConfig.RIGHT_KP_VOLTS_PER_RPM);
+                    OuttakeControllerConfig.LEFT_HUB_P,
+                    OuttakeControllerConfig.RIGHT_HUB_P);
         }
 
         boolean top = isTopHalf(pose.y());

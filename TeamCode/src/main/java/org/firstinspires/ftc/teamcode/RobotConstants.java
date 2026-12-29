@@ -103,7 +103,7 @@ public final class RobotConstants {
         public static double RPM_TOLERANCE = ShooterSettings.RPM_TOLERANCE;
 
         public static boolean USE_SHOOTER_CALCULATOR = false;
-        public static double SHOOTER_CALCULATOR_KP = 0.0265;
+        public static double SHOOTER_CALCULATOR_KP = 173;
         public static double FLYWHEEL_DIAMETER_INCHES = 2.834645669;
         public static double SHOT_EFFICIENCY = 1.0;
 
@@ -360,27 +360,27 @@ public final class RobotConstants {
     public static final class ThreeTipShots {
         // ---- Preload shot, taken at the start ----
         @Sorter(sort = 10) public static double PRELOAD_RPM = 1775;
-        @Sorter(sort = 20) public static double PRELOAD_P = 0.0318;
+        @Sorter(sort = 20) public static double PRELOAD_P = 173;
         @Sorter(sort = 30) public static double PRELOAD_TURRET_DEG = 0;
 
         // ---- TOP_ANGLE_SHOOT_1 ----
         @Sorter(sort = 40) public static double TOP_SHOOT_1_RPM = 1775;
-        @Sorter(sort = 50) public static double TOP_SHOOT_1_P = 0.032;
+        @Sorter(sort = 50) public static double TOP_SHOOT_1_P = 173;
         @Sorter(sort = 60) public static double TOP_SHOOT_1_TURRET_DEG = 0;
 
         // ---- TOP_ANGLE_SHOOT_2 ----
         @Sorter(sort = 70) public static double TOP_SHOOT_2_RPM = 1775;
-        @Sorter(sort = 80) public static double TOP_SHOOT_2_P = 0.032;
+        @Sorter(sort = 80) public static double TOP_SHOOT_2_P = 173;
         @Sorter(sort = 90) public static double TOP_SHOOT_2_TURRET_DEG = 0;
 
         // ---- BOTTOM_ANGLE_SHOOT_1 ----
         @Sorter(sort = 100) public static double BOTTOM_SHOOT_1_RPM = 1775;
-        @Sorter(sort = 110) public static double BOTTOM_SHOOT_1_P = 0.032;
+        @Sorter(sort = 110) public static double BOTTOM_SHOOT_1_P = 173;
         @Sorter(sort = 120) public static double BOTTOM_SHOOT_1_TURRET_DEG = 0;
 
         // ---- BOTTOM_ANGLE_SHOOT_2 ----
         @Sorter(sort = 130) public static double BOTTOM_SHOOT_2_RPM = 1775;
-        @Sorter(sort = 140) public static double BOTTOM_SHOOT_2_P = 0.032;
+        @Sorter(sort = 140) public static double BOTTOM_SHOOT_2_P = 173;
         @Sorter(sort = 150) public static double BOTTOM_SHOOT_2_TURRET_DEG = 0;
     }
 
@@ -837,9 +837,9 @@ public final class RobotConstants {
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
         @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 173;
         @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1600;
-        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.025;
+        @Sorter(sort = 6) public static double SECOND_SHOT_P = 173;
 
         @Sorter(sort = 10) public static double POINT1_X = 11;
         @Sorter(sort = 11) public static double POINT1_Y = 25;
@@ -889,10 +889,10 @@ public final class RobotConstants {
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
         @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 173;
 
         @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1600;
-        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.025;
+        @Sorter(sort = 6) public static double SECOND_SHOT_P = 173;
 
         @Sorter(sort = 10) public static double POINT1_X = 11;
         @Sorter(sort = 11) public static double POINT1_Y = 25;
@@ -942,7 +942,7 @@ public final class RobotConstants {
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
         @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1775;
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0318;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 173;
 
         @Sorter(sort = 7) public static double WAIT_BEFORE_FIRST_SHOT_MS = 500;
 
@@ -963,7 +963,7 @@ public final class RobotConstants {
         @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 41.8772;
         @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 65;
         @Sorter(sort = 35) public static double POINT3_SHOT_RPM = 1775;
-        @Sorter(sort = 36) public static double POINT3_SHOT_P = 0.032;
+        @Sorter(sort = 36) public static double POINT3_SHOT_P = 173;
 
         @Sorter(sort = 40) public static double POINT4_X = 52;
         @Sorter(sort = 41) public static double POINT4_Y = 117;
@@ -975,7 +975,7 @@ public final class RobotConstants {
         @Sorter(sort = 51) public static double POINT5_Y = 128;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 90;
         @Sorter(sort = 53) public static double POINT5_SHOT_RPM = 1650;
-        @Sorter(sort = 54) public static double POINT5_SHOT_P = 0.0265;
+        @Sorter(sort = 54) public static double POINT5_SHOT_P = 173;
 
         @Sorter(sort = 60) public static double POINT6_X = 52;
         @Sorter(sort = 61) public static double POINT6_Y = 117;
@@ -1001,7 +1001,7 @@ public final class RobotConstants {
         @Sorter(sort = 103) public static double POINT10_CONTROL1_X = 52;
         @Sorter(sort = 104) public static double POINT10_CONTROL1_Y = 106;
         @Sorter(sort = 105) public static double POINT10_SHOT_RPM = 1781;
-        @Sorter(sort = 106) public static double POINT10_SHOT_P = 0.032;
+        @Sorter(sort = 106) public static double POINT10_SHOT_P = 173;
 
         @Sorter(sort = 110) public static double WAIT_AFTER_INTAKE_START_MS = 750;
         @Sorter(sort = 111) public static double WAIT_AFTER_INTAKE_STOP_MS = 500;

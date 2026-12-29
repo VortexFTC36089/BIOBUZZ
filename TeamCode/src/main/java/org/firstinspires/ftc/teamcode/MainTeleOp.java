@@ -1545,9 +1545,14 @@ public class MainTeleOp extends OpMode {
         telemetry.addData("Outtake Motor", outtake.getMotorState());
         telemetry.addData("Outtake RPM (L/R)", "%.0f / %.0f (target=%.0f, atSpeed=%b)",
                 outtake.getLeftRpm(), outtake.getRightRpm(), outtake.getTargetRpm(), outtake.atSpeed());
-        telemetry.addData("Outtake Vbat / command (L/R)", "%.2f V / %.2f V, %.2f V",
-                outtake.getBatteryVoltage(), outtake.getLeftVoltageCommand(),
-                outtake.getRightVoltageCommand());
+        if (outtake.isUsingHubPidf()) {
+            telemetry.addData("Outtake control", "HUB PIDF, P L %.1f / R %.1f, Vbat %.2f V",
+                    outtake.getLeftKp(), outtake.getRightKp(), outtake.getBatteryVoltage());
+        } else {
+            telemetry.addData("Outtake Vbat / command (L/R)", "%.2f V / %.2f V, %.2f V",
+                    outtake.getBatteryVoltage(), outtake.getLeftVoltageCommand(),
+                    outtake.getRightVoltageCommand());
+        }
         if (!outtake.getControllerFault().isEmpty()) {
             telemetry.addData("Outtake controller fault", outtake.getControllerFault());
         }
