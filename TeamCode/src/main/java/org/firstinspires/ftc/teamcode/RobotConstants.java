@@ -883,6 +883,58 @@ public final class RobotConstants {
     }
 
     @Configurable
+    public static final class ThreeTipAutoPoints {
+        @Sorter(sort = 0) public static double START_X = 59;
+        @Sorter(sort = 1) public static double START_Y = 8;
+        @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
+
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
+        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1600;
+        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.025;
+
+        @Sorter(sort = 10) public static double POINT1_X = 11;
+        @Sorter(sort = 11) public static double POINT1_Y = 25;
+        @Sorter(sort = 12) public static double POINT1_HEADING_DEG = 270;
+
+        @Sorter(sort = 20) public static double POINT2_X = 11;
+        @Sorter(sort = 21) public static double POINT2_Y = 10;
+        @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 270;
+        @Sorter(sort = 23) public static double POINT2_CONTROL1_X = 80;
+        @Sorter(sort = 24) public static double POINT2_CONTROL1_Y = 15
+                ;
+        @Sorter(sort = 25) public static double POINT2_SPEED = 0.5;
+
+        @Sorter(sort = 30) public static double POINT3_X = 59;
+        @Sorter(sort = 31) public static double POINT3_Y = 127;
+        @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 270;
+        @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 30;
+        @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 110;
+        @Sorter(sort = 35) public static double POINT3_CONTROL2_X = 31;
+        @Sorter(sort = 36) public static double POINT3_CONTROL2_Y = 100;
+
+        @Sorter(sort = 40) public static double POINT4_X = 37;
+        @Sorter(sort = 41) public static double POINT4_Y = 49;
+        @Sorter(sort = 42) public static double POINT4_HEADING_DEG = 180;
+        @Sorter(sort = 43) public static double POINT4_CONTROL1_X = 39;
+        @Sorter(sort = 44) public static double POINT4_CONTROL1_Y = 100;
+        @Sorter(sort = 45) public static double POINT4_CONTROL2_X = 24;
+        @Sorter(sort = 46) public static double POINT4_CONTROL2_Y = 110;
+
+        @Sorter(sort = 50) public static double POINT5_X = 16.5;
+        @Sorter(sort = 51) public static double POINT5_Y = 49;
+        @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
+
+        @Sorter(sort = 60) public static double POINT6_X = 52;
+        @Sorter(sort = 61) public static double POINT6_Y = 127;
+        @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 90;
+
+        @Sorter(sort = 70) public static double PARK_X = 17;
+        @Sorter(sort = 71) public static double PARK_Y = 90;
+        @Sorter(sort = 72) public static double PARK_HEADING_DEG = 90;
+    }
+
+    @Configurable
     public static final class CircuitAutoPoints {
         @Sorter(sort = 0) public static double START_X = 59;
         @Sorter(sort = 1) public static double START_Y = 8;
