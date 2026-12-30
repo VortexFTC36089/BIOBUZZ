@@ -1101,8 +1101,8 @@ public final class RobotConstants {
      */
     @Configurable
     public static final class ThreeTipHRConfig {
-        @Sorter(sort = 0) public static double START_X = 35.037;
-        @Sorter(sort = 1) public static double START_Y = 11.2755;
+        @Sorter(sort = 0) public static double START_X = 31;
+        @Sorter(sort = 1) public static double START_Y = 8;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
         @Sorter(sort = 5) public static double FIRST_SHOT_RPM = ShooterSettings.B_RPM;
