@@ -49,7 +49,7 @@ public final class RobotConstants {
 
         public static double TRANSFER_TICKS_PER_REV = 28.0;
 
-        public static double TRANSFER_TARGET_RPM = 1300;
+        public static double TRANSFER_TARGET_RPM = 1420;
 
         public static double TRANSFER_KP = 55.0;
         public static double TRANSFER_KI = 0.0;
@@ -108,7 +108,7 @@ public final class RobotConstants {
         public static double SHOT_EFFICIENCY = 1.0;
 
         public static final String GATE_SERVO = "outtake_gate";
-        public static double GATE_CLOSED_POSITION = .6;
+        public static double GATE_CLOSED_POSITION = .58;
         public static double GATE_OPEN_POSITION = .72;
     }
 
