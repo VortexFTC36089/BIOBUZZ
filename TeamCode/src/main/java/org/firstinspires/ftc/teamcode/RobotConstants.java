@@ -1094,10 +1094,22 @@ public final class RobotConstants {
      * <p>Edit them in Panels (RobotConstants > ThreeTipHRConfig) before Play. Panels edits are
      * lost when the Robot Controller app restarts: copy the good values into this file.
      *
-     * <p>TODO(team): no shot value here was measured in this auto. POINT3 and POINT5 are copied
-     * from {@link Auto2TipTurretConfig} (same places). The start shot uses spot B of
-     * {@link ShooterSettings} (34, 14) and the POINT8 / POINT10 shots use its
-     * BOTTOM_ANGLE_SHOOT spot (30, 16, 57 degrees).
+     * <p>Every shot spot has its own flywheel RPM, P and turret angle. They are used by this
+     * auto only: changing one here changes nothing in TeleOp or in another auto.
+     *
+     * <p>TURRET_DEG is the turret angle on the robot in degrees, the number the Driver Station
+     * shows as "TURRET ANGLE ... deg on robot": 0 points straight forward, a positive angle is
+     * to the left (counterclockwise seen from above), a negative angle to the right. This auto
+     * does not aim at the hive by itself. The turret turns to the angle of the next shot spot
+     * as soon as the shot before it ends, at the moment the flywheels change to that spot's
+     * RPM. Balls landing to the right of the cell, seen from the robot: make the angle larger.
+     * Landing to the left: make it smaller. The turret takes the shortest way round from one
+     * angle to the next.
+     *
+     * <p>TODO(team): no turret angle here was measured in this auto. Each one says below where
+     * it comes from. To measure one, put the robot on the spot in Main TeleOp, set
+     * TurretAngleTable.TUNING_MODE and change TUNING_ANGLE_DEG until the balls go in: that
+     * number is the TURRET_DEG of the spot.
      */
     @Configurable
     public static final class ThreeTipHRConfig {
@@ -1105,10 +1117,14 @@ public final class RobotConstants {
         @Sorter(sort = 1) public static double START_Y = 8;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
-        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = ShooterSettings.B_RPM;
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = ShooterSettings.B_P;
-
-        @Sorter(sort = 7) public static double WAIT_BEFORE_FIRST_SHOT_MS = 500;
+        // The RPM and P that spot B of ShooterSettings (34, 14) has since the 2026-12-28 retune.
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1684;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.02505;
+        /**
+         * Spot B scores with the turret at 59 degrees on the field, 31 to the right on the
+         * robot. The start position is 7 in from spot B, which makes it 30.5.
+         */
+        @Sorter(sort = 7) public static double FIRST_SHOT_TURRET_DEG = -30.5;
 
         // Corner pick-up.
         @Sorter(sort = 10) public static double POINT1_X = 11;
@@ -1116,19 +1132,41 @@ public final class RobotConstants {
         @Sorter(sort = 12) public static double POINT1_HEADING_DEG = 270;
         @Sorter(sort = 13) public static double POINT1_CONTROL1_X = 19.5193;
         @Sorter(sort = 14) public static double POINT1_CONTROL1_Y = 24.9186;
+        /**
+         * Which way round the robot turns on the way to point 1. From heading 90 to heading 270
+         * is half a turn, so neither way is shorter and it has to be said here. True is
+         * clockwise seen from above, the way it has always turned: the intake swings round on
+         * the side away from the left wall. False is counterclockwise: the intake swings round
+         * on the side of the left wall.
+         */
+        @Sorter(sort = 15) public static boolean POINT1_TURN_CLOCKWISE = true;
+        /**
+         * True follows path 1 and path 2 as one path: the robot goes through point 1 without
+         * stopping and brakes once, for the corner (point 2). False is the old behavior: it
+         * brakes to a stop at point 1, then drives the last 3 inches into the corner.
+         */
+        @Sorter(sort = 16) public static boolean JOIN_PATHS_1_AND_2 = true;
 
         @Sorter(sort = 20) public static double POINT2_X = 11;
         @Sorter(sort = 21) public static double POINT2_Y = 12;
         @Sorter(sort = 22) public static double POINT2_HEADING_DEG = 270;
 
-        // Shot at the TOP_ANGLE_SHOOT place, turret off.
+        // Shot at the TOP_ANGLE_SHOOT place.
         @Sorter(sort = 30) public static double POINT3_X = 32;
         @Sorter(sort = 31) public static double POINT3_Y = 128;
         @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 304;
         @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 37.0694;
         @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 65.8735;
-        @Sorter(sort = 35) public static double POINT3_SHOT_RPM = 1775;
-        @Sorter(sort = 36) public static double POINT3_SHOT_P = 0.032;
+        /**
+         * Not measured here. It is the RPM and P measured on 2026-12-28 at the BOTTOM_ANGLE_SHOOT
+         * place, which is this place mirrored to the bottom half: the same distance from its
+         * hive cell. Before that it was 1775 / 0.032, taken from Auto2TipTurret, which still
+         * has the values from before that retune.
+         */
+        @Sorter(sort = 35) public static double POINT3_SHOT_RPM = 1665;
+        @Sorter(sort = 36) public static double POINT3_SHOT_P = 0.02505;
+        /** Calculated from the hive position (59.25, 91). Not measured. */
+        @Sorter(sort = 37) public static double POINT3_TURRET_DEG = 2;
 
         // Top flower: in at point 4, feed through the open gate at point 5.
         @Sorter(sort = 40) public static double POINT4_X = 52;
@@ -1140,8 +1178,19 @@ public final class RobotConstants {
         @Sorter(sort = 50) public static double POINT5_X = 52;
         @Sorter(sort = 51) public static double POINT5_Y = 125;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 90;
-        @Sorter(sort = 53) public static double POINT5_SHOT_RPM = 1650;
-        @Sorter(sort = 54) public static double POINT5_SHOT_P = 0.0265;
+        /**
+         * Not measured: an estimate. This spot is 30 in from the hive cell and every measured
+         * spot is 42 in or more away, so it needs less speed than any of them. At 1650 (the
+         * Auto2TipTurret value) the balls flew past the cell. Flying past it: lower. Falling
+         * short of it: higher.
+         */
+        @Sorter(sort = 53) public static double POINT5_SHOT_RPM = 1550;
+        @Sorter(sort = 54) public static double POINT5_SHOT_P = 0.02505;
+        /**
+         * Calculated from the hive position (59.25, 91). Not measured. The robot faces the top
+         * wall here, so the turret points backwards.
+         */
+        @Sorter(sort = 55) public static double POINT5_TURRET_DEG = -166;
 
         // Left flower: point 6 in front of it, point 7 into the wall.
         @Sorter(sort = 60) public static double POINT6_X = 25;
@@ -1162,8 +1211,15 @@ public final class RobotConstants {
         @Sorter(sort = 82) public static double POINT8_HEADING_DEG = 57;
         @Sorter(sort = 83) public static double POINT8_CONTROL1_X = 32.1889;
         @Sorter(sort = 84) public static double POINT8_CONTROL1_Y = 52.7261;
-        @Sorter(sort = 85) public static double POINT8_SHOT_RPM = ShooterSettings.BOTTOM_ANGLE_SHOOT_RPM;
-        @Sorter(sort = 86) public static double POINT8_SHOT_P = ShooterSettings.BOTTOM_ANGLE_SHOOT_P;
+        // The RPM and P measured at the BOTTOM_ANGLE_SHOOT place on 2026-12-28.
+        @Sorter(sort = 85) public static double POINT8_SHOT_RPM = 1665;
+        @Sorter(sort = 86) public static double POINT8_SHOT_P = 0.02505;
+        /**
+         * Straight ahead, which is halfway between two values that disagree by 10 degrees:
+         * ShooterSettings has 62 degrees on the field for this place, 5 to the left on the
+         * robot, and the hive position (59.25, 53) gives 5 to the right. Measure this one.
+         */
+        @Sorter(sort = 87) public static double POINT8_TURRET_DEG = 0;
 
         // Pick-up along the left wall.
         @Sorter(sort = 90) public static double POINT9_X = 11.1348;
@@ -1176,8 +1232,10 @@ public final class RobotConstants {
         @Sorter(sort = 100) public static double POINT10_X = 30;
         @Sorter(sort = 101) public static double POINT10_Y = 16;
         @Sorter(sort = 102) public static double POINT10_HEADING_DEG = 57;
-        @Sorter(sort = 103) public static double POINT10_SHOT_RPM = ShooterSettings.BOTTOM_ANGLE_SHOOT_RPM;
-        @Sorter(sort = 104) public static double POINT10_SHOT_P = ShooterSettings.BOTTOM_ANGLE_SHOOT_P;
+        @Sorter(sort = 103) public static double POINT10_SHOT_RPM = 1665;
+        @Sorter(sort = 104) public static double POINT10_SHOT_P = 0.02505;
+        /** The same place as point 8: see {@link #POINT8_TURRET_DEG}. */
+        @Sorter(sort = 105) public static double POINT10_TURRET_DEG = 0;
 
         // Park.
         @Sorter(sort = 110) public static double POINT11_X = 10.3901;
@@ -1194,27 +1252,85 @@ public final class RobotConstants {
          * (paths 6 and 8), so the ramp is clear of the flower first.
          */
         @Sorter(sort = 125) public static double FLOWER_UP_DELAY_MS = 500;
-        /** First shot only: wait after the gate opens, before the intake and transfer start. */
-        @Sorter(sort = 126) public static double FIRST_SHOT_GATE_OPEN_WAIT_MS = 600;
-        /** In each shot: how long the intake and transfer feed the balls. */
-        @Sorter(sort = 127) public static double SHOOT_FEED_TIME_MS = 600;
         /**
-         * Shots at points 3, 8 and 10: how long before the path to the point ends the gate
-         * opens. It is an estimate from the distance left and the speed; the telemetry line
-         * "Gate opened before arrival" shows the time it really was.
+         * In each shot: how long the gate is open with the intake and transfer feeding the
+         * balls. Raise it if a ball is still in the robot when the gate closes.
          */
-        @Sorter(sort = 128) public static double SHOOT_GATE_OPEN_BEFORE_END_MS = 200;
+        @Sorter(sort = 127) public static double SHOOT_FEED_TIME_MS = 600;
 
         /**
-         * True drives the long legs (paths 3, 9, 10 and 11) with the robot lined up with its
-         * direction of travel, nose first or tail first. A mecanum drive is fastest that way
-         * (about 66 in/s) and slowest at an angle (about 45 in/s). False goes back to turning
-         * evenly from the start heading to the end heading over the whole path.
+         * True drives the legs to and from the shooting places (paths 3, 8, 9, 10 and 11) with
+         * the robot lined up with its direction of travel, nose first or tail first. A mecanum
+         * drive is fastest that way (about 66 in/s) and slowest at an angle (about 45 in/s).
+         * False goes back to turning evenly from the start heading to the end heading over the
+         * whole path.
          */
         @Sorter(sort = 130) public static boolean FAST_HEADINGS = true;
-        /** Part of a fast leg (0 to 1) used at its start to turn to the direction of travel. */
-        @Sorter(sort = 131) public static double FAST_TURN_IN_FRACTION = 0.2;
-        /** Part of a fast leg (0 to 1) used at its end to turn to the end heading. */
-        @Sorter(sort = 132) public static double FAST_TURN_OUT_FRACTION = 0.25;
+        /**
+         * Part of a fast leg (0 to 1) used at its start to turn to the direction of travel.
+         * Smaller is faster: the robot is lined up sooner. It was 0.2.
+         */
+        @Sorter(sort = 131) public static double FAST_TURN_IN_FRACTION = 0.1;
+        /**
+         * Part of a fast leg (0 to 1) used at its end to turn to the end heading. Smaller is
+         * faster, but the robot then arrives at a shot point with more of its turn still to do.
+         * It was 0.25: go back towards that if a shot has to wait for "robot heading" (the
+         * Driver Station line "Shot ...").
+         */
+        @Sorter(sort = 132) public static double FAST_TURN_OUT_FRACTION = 0.15;
+
+        /**
+         * A path is ended when the robot has not moved for this long while it follows it,
+         * and the routine goes on with what comes next. Pedro only finishes a path when the
+         * robot is past 97.5 % of it, so a robot that pushes against something before that
+         * would follow that path until the autonomous is over. The Driver Station shows
+         * "STUCK: path ended early at" when this has happened. 0 turns it off.
+         */
+        @Sorter(sort = 135) public static double PATH_STUCK_MS = 500;
+        /**
+         * True reads every encoder of a hub with one question per loop instead of one question
+         * per encoder (the turret angle and both flywheel speeds), which makes each loop a few
+         * milliseconds shorter. Read once, when INIT is pressed. The Driver Station line
+         * "Loop time" shows the difference.
+         */
+        @Sorter(sort = 136) public static boolean BULK_READS = true;
+
+        // ---- Before a shot the gate stays closed until the robot is ready, because balls
+        // leave the moment the gate opens. The Driver Station line "Shot <spot>" shows how
+        // long each shot waited and, if the wait ran out, what it was still waiting for. ----
+        /**
+         * The path to a shot point (3, 8 and 10) also counts as finished once the robot has all
+         * but stopped this close to the point. Otherwise it creeps over the last inch for half
+         * a second before Pedro calls the path finished. 0 waits for Pedro.
+         */
+        @Sorter(sort = 140) public static double SHOT_ARRIVE_DISTANCE_IN = 2.5;
+        /**
+         * Ready to shoot: the robot heading is this close to the heading of the shot point.
+         * This is a loose limit on purpose. Friction leaves the robot a degree or two off the
+         * heading it holds, and waiting does not make that better; what makes the shot wait is
+         * {@link #SHOT_MAX_TURN_DEG_PER_S}, which is only met once the robot has stopped
+         * turning. The Driver Station line "Shot ..." shows the heading each shot left with.
+         */
+        @Sorter(sort = 141) public static double SHOT_HEADING_TOLERANCE_DEG = 5.0;
+        /** Ready to shoot: the robot moves slower than this. */
+        @Sorter(sort = 142) public static double SHOT_MAX_SPEED_IN_PER_S = 3.0;
+        /** Ready to shoot: the robot turns slower than this. */
+        @Sorter(sort = 143) public static double SHOT_MAX_TURN_DEG_PER_S = 10.0;
+        /**
+         * Ready to shoot: the three values above have all been met for this long without a
+         * break, so the robot really stands still. The turret and the flywheels only have to
+         * be right at the moment the gate opens.
+         */
+        @Sorter(sort = 144) public static double SHOT_SETTLE_MS = 100;
+        /**
+         * Shots at points 3, 8 and 10: the longest wait for "ready to shoot" before the balls
+         * are fed anyway. The gate at point 5 waits no longer than this for the turret.
+         */
+        @Sorter(sort = 145) public static double SHOT_READY_TIMEOUT_MS = 800;
+        /**
+         * First shot: the same wait. It is longer because the flywheels start from a stop at
+         * Play and the turret has to turn to {@link #FIRST_SHOT_TURRET_DEG}.
+         */
+        @Sorter(sort = 146) public static double FIRST_SHOT_READY_TIMEOUT_MS = 2000;
     }
 }

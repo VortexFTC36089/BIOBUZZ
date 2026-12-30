@@ -10,18 +10,17 @@ import com.pedropathing.paths.interpolator.Interpolator;
 import com.pedropathing.utils.Angle;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
+import com.pedropathing.ivy.behaviors.EndCondition;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
-import static com.pedropathing.ivy.commands.Commands.waitUntil;
-import static com.pedropathing.ivy.groups.Groups.deadline;
 import static com.pedropathing.ivy.groups.Groups.parallel;
-import static com.pedropathing.ivy.groups.Groups.sequential;
-import static com.pedropathing.ivy.pedro.PedroCommands.follow;
+import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.Range;
+import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import org.firstinspires.ftc.teamcode.RobotConstants;
@@ -40,9 +39,20 @@ import org.firstinspires.ftc.teamcode.misc.RobotBlackboard;
  *
  * <p>All points, shot values and waits are in {@link ThreeTipHRConfig} (Panels).
  *
- * <p>Shots at points 3, 8 and 10: the gate opens shortly before the path to the point ends
- * ({@link #followOpeningGate}), and on arrival the intake and transfer feed the balls
- * ({@link #feedBalls()}). The first shot has no path before it ({@link #shootAtStart()}).
+ * <p>The turret does not aim at the hive by itself in this auto. Every shot spot has its own
+ * turret angle on the robot, next to its RPM and P, and the turret turns to the angle of the
+ * next spot as soon as the shot before it ends ({@link #nextShotAt}).
+ *
+ * <p>The gate stays closed until the robot is ready to shoot, because balls leave the moment
+ * it opens. At the start and at points 3, 8 and 10 "ready" is: the robot stands still at the
+ * heading of the shot point, the turret is on its angle and both flywheels are at speed
+ * ({@link #waitUntilReadyToShoot}). Then the gate opens and the intake and transfer feed the
+ * balls ({@link #feedBalls()}). At point 5 the gate opens once the turret is on its angle and
+ * the balls are fed as the robot collects them.
+ *
+ * <p>A path ends when Pedro has finished it. It also ends when the robot has stopped moving
+ * on the way, because it is pushing against something ({@link #robotStuck()}): the routine
+ * then goes on from where the robot is instead of waiting there until the autonomous is over.
  *
  * <p>Order: shoot at the start, curve to point 1 and into the corner (point 2), shoot at point 3
  * (the TOP_ANGLE_SHOOT place), ramp down and intake to points 4 and 5, feed through the open
@@ -54,14 +64,28 @@ import org.firstinspires.ftc.teamcode.misc.RobotBlackboard;
 public class Auto_3TIP_HR extends LinearOpMode {
 
     /**
-     * True aims the turret at the hive during the autonomous. Point it straight forward
-     * before Play: that is where its zero is taken.
+     * True uses the turret during the autonomous. Point it straight forward before Play:
+     * that is where its zero is taken, and every turret angle of this auto counts from it.
      */
     private static final boolean TURRET_ENABLED = true;
 
-    /** The shot spots of this auto. Each has its own flywheel RPM and P in Panels. */
+    /**
+     * The shot spots of this auto. Each has its own flywheel RPM, P and turret angle in
+     * Panels.
+     */
     private enum ShotSpot {
         START, POINT3, POINT5, POINT8, POINT10;
+
+        /** Turret angle on the robot, degrees: 0 = straight forward, + = left. */
+        double turretDeg() {
+            switch (this) {
+                case START: return ThreeTipHRConfig.FIRST_SHOT_TURRET_DEG;
+                case POINT3: return ThreeTipHRConfig.POINT3_TURRET_DEG;
+                case POINT5: return ThreeTipHRConfig.POINT5_TURRET_DEG;
+                case POINT8: return ThreeTipHRConfig.POINT8_TURRET_DEG;
+                default: return ThreeTipHRConfig.POINT10_TURRET_DEG;
+            }
+        }
 
         double rpm() {
             switch (this) {
@@ -84,9 +108,12 @@ public class Auto_3TIP_HR extends LinearOpMode {
         }
     }
 
+    private static final ShotSpot[] SHOT_SPOTS = ShotSpot.values();
+
     /**
-     * The next shot spot. The flywheels run at its RPM and P from Play on; it moves to the
-     * next spot right after each shot, so they spin up on the drive there.
+     * The next shot spot. From Play on the flywheels run at its RPM and P and the turret holds
+     * its angle; it moves to the next spot right after each shot, so the flywheels and the
+     * turret get there during the drive.
      */
     private ShotSpot nextShot = ShotSpot.START;
 
@@ -96,10 +123,37 @@ public class Auto_3TIP_HR extends LinearOpMode {
     private TurretSubsystem turret;
     private Servo flowerServo;
 
-    /** When the gate opened ahead of a shot point (System.nanoTime), 0 if it did not. */
-    private long gateOpenedEarlyNanos = 0;
-    /** For telemetry: how long before arrival the gate opened at the last shot point. */
-    private double lastGateLeadMs = 0.0;
+    // The wait before a shot (see waitUntilReadyToShoot): when it started, and since when
+    // the robot has stood still without a break. Times are System.nanoTime().
+    private long readyWaitStartNanos;
+    private boolean robotStill;
+    private long robotStillSinceNanos;
+
+    /** For telemetry: what each shot did, by ShotSpot (null until that shot). */
+    private final String[] shotNotes = new String[SHOT_SPOTS.length];
+
+    /** A robot that stays within this many inches of one place is not moving. */
+    private static final double STUCK_MOVE_IN = 0.5;
+    /** A robot that stays within this many degrees of one heading is not turning. */
+    private static final double STUCK_TURN_DEG = 3.0;
+
+    // The watch for a robot that is stuck on a path (see robotStuck): the pose it last moved
+    // away from, and when it got there. Time is System.nanoTime().
+    private boolean stuckWatchStarted;
+    private double stuckWatchX;
+    private double stuckWatchY;
+    private double stuckWatchHeading;
+    private long stuckWatchSinceNanos;
+    /** True once the path now being followed was ended because the robot was stuck. */
+    private boolean stuckOnThisPath;
+    /** For telemetry: where paths were ended because the robot was stuck (empty: nowhere). */
+    private String stuckNotes = "";
+
+    // For telemetry: how long the loops of the autonomous take. Time is System.nanoTime().
+    private long lastLoopNanos;
+    private int loopCount;
+    private double loopMsTotal;
+    private double longestLoopMs;
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
@@ -180,35 +234,36 @@ public class Auto_3TIP_HR extends LinearOpMode {
 
     // Autonomous routine. The ramp is down only while collecting at a flower.
     public Command autoRoutine() {
-        return sequential(
+        return inOrder(
                 // First shot from the start position. The robot does not face the hive there
-                // (it is left of it, heading 90), so the turret aims this shot.
-                turretTrackHive(),
+                // (it is left of it, heading 90): the turret turns to the start angle.
                 shootAtStart(),
                 nextShotAt(ShotSpot.POINT3),
                 runIntakeAndTransfer(),
                 // Curve to point 1, then into the corner (point 2) to pick those balls.
-                follow(follower, path1()),
-                follow(follower, path2()),
+                driveIntoCorner(),
                 waitMs(ThreeTipHRConfig.WAIT_AFTER_INTAKE_START_MS),
-                // To point 3 (the TOP_ANGLE_SHOOT place). The gate opens just before the path
-                // ends and the balls are fed on arrival.
+                // To point 3 (the TOP_ANGLE_SHOOT place) and shoot once the robot is ready.
                 stopIntakeAndTransfer(),
-                followOpeningGate(path3()),
-                feedBalls(),
+                driveToShot(path3(), point3),
+                shootWhenReady(point3),
                 nextShotAt(ShotSpot.POINT5),
                 // Top flower: ramp down, intake and transfer running, to point 4, then point 5.
-                parallel(
-                        flowerDown(),
-                        runIntakeAndTransfer()
-                ),
-                follow(follower, path4()),
+                flowerDown(),
+                runIntakeAndTransfer(),
+                followPath(path4()),
+                // The turret comes from the point 3 angle, almost half a turn away. The gate
+                // stays closed until it is there, so no ball leaves while it still swings.
+                waitForTurret(),
                 instant(() -> outtake.setGateOpen(true)),
                 runIntakeAndTransfer(),
-                follow(follower, path5()),
-                // At point 5: open the gate and run the intake and transfer to feed the balls.
-                // Hold the turret still while the rest of the balls leave.
-                instant(() -> setTurretShotFreeze(true)),
+                followPath(path5()),
+                // At point 5 the gate is open and the intake and transfer feed the balls as
+                // they come in. Hold the turret still while they leave.
+                instant(() -> {
+                    freezeTurretOnAngle();
+                    noteShot(point5, 0.0, turretOnAngle() ? "" : "turret");
+                }),
                 waitMs(ThreeTipHRConfig.POINT5_FEED_TIME_MS),
                 stopIntakeAndTransfer(),
                 instant(() -> {
@@ -219,34 +274,176 @@ public class Auto_3TIP_HR extends LinearOpMode {
                 // One curve from the top flower to the left flower (point 6). The ramp goes up
                 // once the robot has backed away from the top flower.
                 parallel(
-                        follow(follower, path6()),
-                        sequential(waitMs(ThreeTipHRConfig.FLOWER_UP_DELAY_MS), flowerUp())
+                        followPath(path6()),
+                        inOrder(waitMs(ThreeTipHRConfig.FLOWER_UP_DELAY_MS), flowerUp())
                 ),
                 // At point 6 the ramp goes down and the intake runs.
                 flowerDown(),
                 runIntakeAndTransfer(),
                 // Into the wall (point 7) and wait there.
-                follow(follower, path7()),
+                followPath(path7()),
                 waitMs(ThreeTipHRConfig.WAIT_AT_WALL_MS),
-                // To point 8 (the BOTTOM_ANGLE_SHOOT place) and shoot. The ramp goes up once
-                // the robot has backed away from the left flower. The gate opens just before
-                // the path ends (the intake and transfer stop then) and the balls are fed on
-                // arrival.
+                // To point 8 (the BOTTOM_ANGLE_SHOOT place) and shoot once the robot is ready.
+                // The ramp goes up once the robot has backed away from the left flower. The
+                // intake and transfer keep running against the closed gate until the shot.
                 parallel(
-                        followOpeningGate(path8()),
-                        sequential(waitMs(ThreeTipHRConfig.FLOWER_UP_DELAY_MS), flowerUp())
+                        driveToShot(path8(), point8),
+                        inOrder(waitMs(ThreeTipHRConfig.FLOWER_UP_DELAY_MS), flowerUp())
                 ),
-                feedBalls(),
+                shootWhenReady(point8),
                 nextShotAt(ShotSpot.POINT10),
                 // Intake up the left wall to point 9, wait there, then back to shoot.
                 runIntakeAndTransfer(),
-                follow(follower, path9()),
+                followPath(path9()),
                 waitMs(ThreeTipHRConfig.WAIT_AT_POINT9_MS),
-                followOpeningGate(path10()),
-                feedBalls(),
+                driveToShot(path10(), point10),
+                shootWhenReady(point10),
                 // Park.
-                follow(follower, path11())
+                followPath(path11())
         );
+    }
+
+    /**
+     * Runs commands one after another, like Ivy's {@code sequential(...)}, but without losing
+     * a loop between them.
+     *
+     * <p>Ivy's sequential does one thing per loop: when the command it is on has finished, it
+     * ends it and starts the next one, and that is all for that loop. So every command that is
+     * done at once (start the intake, move the ramp, set the next shot spot) costs a whole
+     * loop in which the robot just waits, and so does the end of every group inside it. This
+     * routine has about 30 of those. Here a finished command is ended and the next one started
+     * in the same loop, again and again, until one is reached that still has work to do.
+     *
+     * @param steps the commands, in the order they run
+     */
+    private static Command inOrder(Command... steps) {
+        final int[] index = {0};
+        // Ends every step that has finished and starts the one after it, all in this loop.
+        Runnable moveOn = () -> {
+            while (index[0] < steps.length && steps[index[0]].done()) {
+                steps[index[0]].end(EndCondition.NATURALLY);
+                index[0]++;
+                if (index[0] < steps.length) {
+                    steps[index[0]].start();
+                }
+            }
+        };
+        return Command.build()
+                .setStart(() -> {
+                    index[0] = 0;
+                    if (steps.length > 0) {
+                        steps[0].start();
+                        moveOn.run();
+                    }
+                })
+                .setExecute(() -> {
+                    if (index[0] < steps.length) {
+                        steps[index[0]].execute();
+                        moveOn.run();
+                    }
+                })
+                .setDone(() -> index[0] >= steps.length)
+                .setEnd(endCondition -> {
+                    // Only when it is stopped from outside before the last step has finished:
+                    // pass that on to the step that was running.
+                    if (index[0] < steps.length) {
+                        steps[index[0]].end(endCondition);
+                        index[0] = steps.length;
+                    }
+                });
+    }
+
+    /**
+     * Path 1 (the curve to point 1) and path 2 (the last 3 inches into the corner).
+     *
+     * <p>With {@link ThreeTipHRConfig#JOIN_PATHS_1_AND_2} they are followed as one path: the
+     * robot goes through point 1 without stopping and brakes once, for point 2. Without it
+     * they are two paths, and the robot brakes to a stop at point 1 before the last 3 inches.
+     */
+    private Command driveIntoCorner() {
+        if (ThreeTipHRConfig.JOIN_PATHS_1_AND_2) {
+            return followPath(Paths.path(path1(), path2()));
+        }
+        return inOrder(followPath(path1()), followPath(path2()));
+    }
+
+    /**
+     * Follows a path until the follower has finished it, or until the robot is stuck on the
+     * way ({@link #robotStuck()}).
+     *
+     * <p>Ivy's own follow command waits for {@code follower.atParametricEnd()}, and that only
+     * turns true one loop after the path has finished: Pedro finishes a path inside
+     * {@code update()}, sends the drive motors zero power for that loop, and switches to
+     * holding the end point on the next one. {@link #pathFinished()} is already true in the
+     * loop the path finishes, so the next command starts one loop earlier, after every path of
+     * this routine.
+     */
+    private Command followPath(Path path) {
+        return Command.build()
+                .setStart(() -> startPath(path))
+                .setDone(() -> pathFinished() || robotStuck());
+    }
+
+    /** Gives the follower a path to follow and starts the watch for a stuck robot again. */
+    private void startPath(Path path) {
+        follower.follow(path);
+        stuckWatchStarted = false;
+        stuckOnThisPath = false;
+    }
+
+    /**
+     * @return true when the follower has no path left to follow: it has finished the path it
+     *         was given (in this very loop, or earlier and it now holds the end point), or it
+     *         was never given one
+     */
+    private boolean pathFinished() {
+        return follower.currentSegment() == null;
+    }
+
+    /**
+     * One check, run once per loop while a path is being followed, of whether the robot is
+     * stuck on it.
+     *
+     * <p>Pedro only finishes a path when the robot is past 97.5 % of it. A robot that is held
+     * back before that (it pushes against a wall, a flower, a ball or another robot, or its
+     * position is a little off) would otherwise follow that path for the rest of the
+     * autonomous and never get to the commands after it.
+     *
+     * @return true when the robot has stayed within {@link #STUCK_MOVE_IN} and
+     *         {@link #STUCK_TURN_DEG} of one pose for {@link ThreeTipHRConfig#PATH_STUCK_MS}
+     *         since the path began or since it last moved
+     */
+    private boolean robotStuck() {
+        if (stuckOnThisPath) {
+            return true;
+        }
+        double stuckMs = ThreeTipHRConfig.PATH_STUCK_MS;
+        if (stuckMs <= 0.0) {
+            return false;
+        }
+        Pose pose = follower.pose();
+        long now = System.nanoTime();
+        boolean moved = !stuckWatchStarted
+                || Math.hypot(pose.x() - stuckWatchX, pose.y() - stuckWatchY) > STUCK_MOVE_IN
+                || Math.abs(Angle.normalizeSigned(pose.heading() - stuckWatchHeading))
+                > Math.toRadians(STUCK_TURN_DEG);
+        if (moved) {
+            stuckWatchStarted = true;
+            stuckWatchX = pose.x();
+            stuckWatchY = pose.y();
+            stuckWatchHeading = pose.heading();
+            stuckWatchSinceNanos = now;
+            return false;
+        }
+        if ((now - stuckWatchSinceNanos) / 1.0e6 < stuckMs) {
+            return false;
+        }
+        stuckOnThisPath = true;
+        String place = String.format("(%.1f, %.1f)", pose.x(), pose.y());
+        stuckNotes = stuckNotes.isEmpty() ? place : stuckNotes + " " + place;
+        RobotLog.ww("3TIP_HR", "Robot stuck at %s, %.1f in before the end of its path:"
+                + " going on with the routine", place, follower.distanceToEndpoint());
+        return true;
     }
 
     /** Moves the flower ramp up (FLOWER_UP, the one used for shooting). */
@@ -273,13 +470,23 @@ public class Auto_3TIP_HR extends LinearOpMode {
     }
 
     /**
-     * Turns the turret off: it stops tracking and its servos get zero power (DISABLED mode)
-     * until {@link #turretTrackHive()}. The shot is then aimed by the robot's heading alone.
+     * Turns the turret off: its servos get zero power (DISABLED mode) until
+     * {@link #turretOn()}, and shots no longer wait for it. A shot is then aimed by the
+     * robot's heading and wherever the turret was left.
      */
     public Command turretOff() {
         return instant(() -> {
             if (turret != null) {
                 turret.setMode(TurretSubsystem.TurretMode.DISABLED);
+            }
+        });
+    }
+
+    /** Turns the turret on again after {@link #turretOff()}: back to the next shot spot's angle. */
+    public Command turretOn() {
+        return instant(() -> {
+            if (turret != null) {
+                turret.setMode(TurretSubsystem.TurretMode.HOME);
             }
         });
     }
@@ -291,70 +498,236 @@ public class Auto_3TIP_HR extends LinearOpMode {
         }
     }
 
-    /** Makes the turret track the hive (again, after {@link #turretOff()}). */
-    public Command turretTrackHive() {
-        return instant(() -> {
-            if (turret != null) {
-                turret.setMode(TurretSubsystem.TurretMode.TRACKING);
-            }
-        });
+    /**
+     * Holds the turret still for a shot, but only if it has reached its angle. If it has not
+     * (the wait for it ran out), it keeps turning there while the balls leave, which is
+     * better than being held at the wrong angle.
+     */
+    private void freezeTurretOnAngle() {
+        setTurretShotFreeze(turretOnAngle());
     }
 
     /**
-     * The first shot, from the start position (there is no path before it): freezes the
-     * turret, opens the gate, waits {@link ThreeTipHRConfig#FIRST_SHOT_GATE_OPEN_WAIT_MS},
-     * then feeds the balls ({@link #feedBalls()}).
+     * @return true when a shot does not have to wait for the turret: it has reached the angle
+     *         of the next shot spot, or there is no turret to wait for (not used in this
+     *         auto, turned off with {@link #turretOff()}, or stopped by an encoder fault)
+     */
+    private boolean turretOnAngle() {
+        if (turret == null || turret.hasEncoderFault()
+                || turret.getMode() != TurretSubsystem.TurretMode.HOME) {
+            return true;
+        }
+        return turret.isOnTarget();
+    }
+
+    /**
+     * Waits until the turret has reached the angle of the next shot spot, at most
+     * {@link ThreeTipHRConfig#SHOT_READY_TIMEOUT_MS}.
+     */
+    private Command waitForTurret() {
+        final long[] startNanos = {0};
+        return Command.build()
+                .setStart(() -> startNanos[0] = System.nanoTime())
+                .setDone(() -> turretOnAngle()
+                        || (System.nanoTime() - startNanos[0]) / 1.0e6
+                        >= ThreeTipHRConfig.SHOT_READY_TIMEOUT_MS);
+    }
+
+    /**
+     * The first shot, from the start position (there is no path before it). The flywheels
+     * start from a stop at Play and the turret starts straight ahead, so this waits until
+     * both are there ({@link #waitUntilReadyToShoot}), then feeds the balls.
      */
     public Command shootAtStart() {
-        return sequential(
-                instant(() -> {
-                    setTurretShotFreeze(true);
-                    outtake.setGateOpen(true);
-                }),
-                waitMs(ThreeTipHRConfig.FIRST_SHOT_GATE_OPEN_WAIT_MS),
+        return inOrder(
+                waitUntilReadyToShoot(start, ThreeTipHRConfig.FIRST_SHOT_READY_TIMEOUT_MS),
                 feedBalls()
         );
     }
 
     /**
-     * Follows a path that ends at a shot point. About
-     * {@link ThreeTipHRConfig#SHOOT_GATE_OPEN_BEFORE_END_MS} before the path ends, the intake
-     * and transfer stop and the gate opens. Put {@link #feedBalls()} right after it.
+     * The shot at a point the robot has just driven to with {@link #driveToShot}: waits until
+     * the robot is ready ({@link #waitUntilReadyToShoot}), then feeds the balls.
      *
-     * <p>The turret is not frozen here: the robot is still moving, so it keeps tracking.
-     * If the estimate never says "close enough", the gate opens in {@link #feedBalls()}.
+     * @param shotPose the shot point
      */
-    private Command followOpeningGate(Path path) {
-        return deadline(
-                follow(follower, path),
-                sequential(
-                        waitUntil(() -> msToPathEnd(follower, path, pathEndParameter())
-                                <= ThreeTipHRConfig.SHOOT_GATE_OPEN_BEFORE_END_MS),
-                        instant(() -> {
-                            intake.stopIntake();
-                            intake.stopTransfer();
-                            outtake.setGateOpen(true);
-                            gateOpenedEarlyNanos = System.nanoTime();
-                        })
-                )
+    private Command shootWhenReady(Pose shotPose) {
+        return inOrder(
+                waitUntilReadyToShoot(shotPose, ThreeTipHRConfig.SHOT_READY_TIMEOUT_MS),
+                feedBalls()
         );
     }
 
     /**
-     * Feeds the balls at a shot point, without waiting for the flywheels or the turret:
-     * freezes the turret where it is, makes sure the gate is open, runs the intake and
-     * transfer for {@link ThreeTipHRConfig#SHOOT_FEED_TIME_MS}, then stops them, closes the
-     * gate and lets the turret move again. The flywheels keep running at the next shot's
-     * RPM (see the loop in {@link #runOpMode()}).
+     * Follows a path that ends at a shot point, then holds the shot pose.
+     *
+     * <p>Pedro calls a path finished once the robot is past 97.5 % of it. On the short paths
+     * to points 8 and 10 that mark is about an inch from the end, and the robot creeps over
+     * it with almost no power. So this also finishes as soon as the robot has all but stopped
+     * within {@link ThreeTipHRConfig#SHOT_ARRIVE_DISTANCE_IN} of the shot point, and, like
+     * every path, when the robot is stuck on the way ({@link #robotStuck()}).
+     *
+     * <p>Either way the follower is then told to hold the shot pose. That is what turns the
+     * robot to the heading of the shot point: while a path is still being followed, the
+     * heading it steers to is the one of a place a little before the end.
+     *
+     * @param path     the path to follow
+     * @param shotPose the pose at the end of {@code path}
+     */
+    private Command driveToShot(Path path, Pose shotPose) {
+        return Command.build()
+                .setStart(() -> startPath(path))
+                .setDone(() -> pathFinished() || stoppedCloseTo(shotPose) || robotStuck())
+                .setEnd(endCondition -> {
+                    if (endCondition == EndCondition.NATURALLY) {
+                        follower.hold(shotPose);
+                    }
+                });
+    }
+
+    /** @return true when the robot has all but stopped close to a shot point */
+    private boolean stoppedCloseTo(Pose shotPose) {
+        Pose pose = follower.pose();
+        double inchesAway = Math.hypot(shotPose.x() - pose.x(), shotPose.y() - pose.y());
+        return inchesAway <= ThreeTipHRConfig.SHOT_ARRIVE_DISTANCE_IN
+                && follower.velocity().linSpeed() <= ThreeTipHRConfig.SHOT_MAX_SPEED_IN_PER_S;
+    }
+
+    /**
+     * Waits until a shot from {@code shotPose} can be fed. The gate stays closed meanwhile.
+     * Ready is:
+     * <ul>
+     *   <li>the robot has stood still at the shot heading for
+     *       {@link ThreeTipHRConfig#SHOT_SETTLE_MS} without a break ({@link #robotNotStill}),
+     *       and</li>
+     *   <li>right now the turret is on its angle and both flywheels are at speed. They are
+     *       not asked to stay there for the settle time: both checks are steady by
+     *       themselves, and a flywheel reading that flickers at the edge of its tolerance
+     *       must not restart the wait.</li>
+     * </ul>
+     *
+     * <p>It gives up after {@code timeoutMs}, so a flywheel or a turret that never gets there
+     * cannot stop the auto: the balls are then fed anyway. Either way the result goes to
+     * the telemetry ({@link #noteShot}).
+     *
+     * @param shotPose  the pose the robot shoots from
+     * @param timeoutMs the longest this waits
+     */
+    private Command waitUntilReadyToShoot(Pose shotPose, double timeoutMs) {
+        return Command.build()
+                .setStart(() -> {
+                    readyWaitStartNanos = System.nanoTime();
+                    robotStill = false;
+                })
+                .setDone(() -> readyOrTimedOut(shotPose, timeoutMs));
+    }
+
+    /**
+     * One check of {@link #waitUntilReadyToShoot}, run once per loop.
+     *
+     * @return true when the wait is over, because the robot is ready or the time is up
+     */
+    private boolean readyOrTimedOut(Pose shotPose, double timeoutMs) {
+        long now = System.nanoTime();
+        String waitingFor = robotNotStill(shotPose);
+        if (!waitingFor.isEmpty()) {
+            robotStill = false;
+        } else if (!robotStill) {
+            robotStill = true;
+            robotStillSinceNanos = now;
+        }
+        if (robotStill
+                && (now - robotStillSinceNanos) / 1.0e6 < ThreeTipHRConfig.SHOT_SETTLE_MS) {
+            waitingFor = "robot to stay still";
+        }
+        if (!turretOnAngle()) {
+            waitingFor += " turret";
+        }
+        if (!outtake.atSpeed()) {
+            waitingFor += " flywheels";
+        }
+        waitingFor = waitingFor.trim();
+        double waitedMs = (now - readyWaitStartNanos) / 1.0e6;
+        if (!waitingFor.isEmpty() && waitedMs < timeoutMs) {
+            return false;
+        }
+        noteShot(shotPose, waitedMs, waitingFor);
+        return true;
+    }
+
+    /**
+     * @param shotPose the pose the robot shoots from
+     * @return empty when the robot stands still at the heading of {@code shotPose} (see the
+     *         SHOT_ values in {@link ThreeTipHRConfig}); otherwise what is not there yet, as
+     *         text for the telemetry
+     */
+    private String robotNotStill(Pose shotPose) {
+        StringBuilder text = new StringBuilder();
+        double headingOffDeg = headingOffDegrees(shotPose);
+        if (Math.abs(headingOffDeg) > ThreeTipHRConfig.SHOT_HEADING_TOLERANCE_DEG) {
+            text.append(String.format("robot heading (%.1f deg off) ", headingOffDeg));
+        }
+        double speed = follower.velocity().linSpeed();
+        if (speed > ThreeTipHRConfig.SHOT_MAX_SPEED_IN_PER_S) {
+            text.append(String.format("robot to stop (%.1f in/s) ", speed));
+        }
+        double turnDegPerSec = Math.toDegrees(follower.velocity().omega);
+        if (Math.abs(turnDegPerSec) > ThreeTipHRConfig.SHOT_MAX_TURN_DEG_PER_S) {
+            text.append(String.format("robot to stop turning (%.0f deg/s) ", turnDegPerSec));
+        }
+        return text.toString().trim();
+    }
+
+    /** @return the robot heading minus the heading of {@code shotPose}, degrees, -180 to 180 */
+    private double headingOffDegrees(Pose shotPose) {
+        return Math.toDegrees(
+                Angle.normalizeSigned(follower.pose().heading() - shotPose.heading()));
+    }
+
+    /**
+     * Records what the robot looked like when the balls of a shot started to leave, for the
+     * "Shot" lines on the Driver Station and the robot log (tag 3TIP_HR). Use it to tune the
+     * spot: the heading and the turret angle the balls left with, and the flywheel speeds.
+     *
+     * @param shotPose   the pose the robot shoots from
+     * @param waitedMs   how long the shot waited to be ready
+     * @param waitingFor what it was still waiting for when the wait ran out, empty if it
+     *                   was ready
+     */
+    private void noteShot(Pose shotPose, double waitedMs, String waitingFor) {
+        String turretText;
+        if (turret == null) {
+            turretText = "no turret";
+        } else {
+            turretText = String.format("turret %.1f (wanted %.1f)",
+                    turret.getCurrentAngleDegrees(), nextShot.turretDeg());
+            // A turret that is not being aimed is not waited for, so say so here: the shot
+            // can be "ready" with the turret anywhere.
+            if (turret.hasEncoderFault()) {
+                turretText += " TURRET STOPPED: ENCODER FAULT";
+            } else if (turret.getMode() != TurretSubsystem.TurretMode.HOME) {
+                turretText += " TURRET OFF";
+            }
+        }
+        String note = String.format("%s after %.0f ms. Heading %.1f deg off, %s, RPM %.0f / %.0f"
+                        + " (wanted %.0f)",
+                waitingFor.isEmpty() ? "ready" : "NOT READY (" + waitingFor + ")",
+                waitedMs, headingOffDegrees(shotPose), turretText,
+                outtake.getLeftRpm(), outtake.getRightRpm(), nextShot.rpm());
+        shotNotes[nextShot.ordinal()] = note;
+        RobotLog.ii("3TIP_HR", "Shot %s: %s", nextShot, note);
+    }
+
+    /**
+     * Feeds the balls at a shot point: holds the turret still, opens the gate and runs the
+     * intake and transfer for {@link ThreeTipHRConfig#SHOOT_FEED_TIME_MS}, then stops them,
+     * closes the gate and lets the turret move again. It does not wait for anything itself:
+     * put {@link #waitUntilReadyToShoot} before it.
      */
     public Command feedBalls() {
-        return sequential(
+        return inOrder(
                 instant(() -> {
-                    lastGateLeadMs = gateOpenedEarlyNanos == 0
-                            ? 0.0
-                            : (System.nanoTime() - gateOpenedEarlyNanos) / 1.0e6;
-                    gateOpenedEarlyNanos = 0;
-                    setTurretShotFreeze(true);
+                    freezeTurretOnAngle();
                     outtake.setGateOpen(true);
                     intake.intake();
                     intake.transfer();
@@ -370,45 +743,18 @@ public class Auto_3TIP_HR extends LinearOpMode {
     }
 
     /**
-     * @return the path parameter (0 to 1) at which Pedro counts a path as finished. It is
-     *         slightly before the end point (Foresight's parametricTConstraint).
+     * Makes the given shot spot the next one: from now on the flywheels run at its RPM and P
+     * and the turret turns to its angle (see the loop in {@link #runOpMode()}).
      */
-    private static double pathEndParameter() {
-        return 1.0 - Constants.foresightConfig.parametricTConstraint.get();
-    }
-
-    /**
-     * Estimates how long it is until the follow command of a path finishes, which is when the
-     * robot passes the path parameter {@code endParameter}.
-     *
-     * <p>It takes the robot to be braking evenly to a stop at the end point, which is the
-     * speed profile Foresight aims for. Before the braking starts the estimate is too long,
-     * so the gate cannot open early because of it.
-     *
-     * @param follower     the follower that is following {@code path}
-     * @param path         the path being followed
-     * @param endParameter path parameter (0 to 1) at which the follow command finishes
-     * @return estimated time in milliseconds, 0 when that place is reached, infinity while
-     *         the robot stands still
-     */
-    static double msToPathEnd(Follower follower, Path path, double endParameter) {
-        double inchesLeft = path.curve.remainingDistance(follower.parametricCompletion());
-        double inchesLeftAtFinish = path.curve.remainingDistance(endParameter);
-        if (inchesLeft <= inchesLeftAtFinish) {
-            return 0.0;
-        }
-        double speed = follower.velocity().linSpeed();
-        if (speed < 1.0e-3) {
-            return Double.POSITIVE_INFINITY;
-        }
-        // Even braking from "speed" to zero over "inchesLeft" takes 2 * inchesLeft / speed
-        // seconds; the part of it up to "inchesLeftAtFinish" is the factor behind it.
-        return 2000.0 * inchesLeft / speed * (1.0 - Math.sqrt(inchesLeftAtFinish / inchesLeft));
-    }
-
-    /** Switches the flywheels to the RPM and P of the given shot spot. */
     private Command nextShotAt(ShotSpot spot) {
-        return instant(() -> nextShot = spot);
+        return instant(() -> {
+            nextShot = spot;
+            // Tell the turret and the flywheels now, not on the next loop. Until they know,
+            // both still report "on angle" and "at speed" for the spot before, and a command
+            // that runs later in this same loop must not mistake that for being ready.
+            setTurretTarget();
+            setShooterTarget();
+        });
     }
 
     /**
@@ -417,6 +763,16 @@ public class Auto_3TIP_HR extends LinearOpMode {
      */
     private void setShooterTarget() {
         outtake.outtakeAt(nextShot.rpm(), nextShot.p());
+    }
+
+    /**
+     * Tells the turret to hold the angle of the next shot spot. Read every loop like the RPM,
+     * so a Panels edit takes effect right away.
+     */
+    private void setTurretTarget() {
+        if (turret != null) {
+            turret.setHomeAngle(Math.toRadians(nextShot.turretDeg()));
+        }
     }
 
     @Override
@@ -432,10 +788,24 @@ public class Auto_3TIP_HR extends LinearOpMode {
         syncStartPose();
 
         // Turret: built AFTER the follower, because its encoder is read through a
-        // drive motor port (Turret.ENCODER_PORT). It tracks the hive from Play on.
+        // drive motor port (Turret.ENCODER_PORT). From Play on it holds the angle of the next
+        // shot spot (HOME mode is "hold a fixed angle on the robot"); it never tracks the hive.
         if (TURRET_ENABLED) {
             turret = new TurretSubsystem(hardwareMap);
-            turret.setMode(TurretSubsystem.TurretMode.TRACKING);
+            turret.setMode(TurretSubsystem.TurretMode.HOME);
+            setTurretTarget();
+        }
+
+        // Encoder reads: with this, one answer from a hub serves every encoder count and motor
+        // speed that is read from it in a loop (the turret angle and both flywheel speeds),
+        // instead of one question to the hub for each. A question takes a few milliseconds,
+        // so every loop gets shorter. AUTO asks the hub again as soon as a value is read a
+        // second time, so every loop still works with values read in that loop. The SDK turns
+        // this off again by itself when the OpMode ends: TeleOp is not changed.
+        if (ThreeTipHRConfig.BULK_READS) {
+            for (LynxModule hub : hardwareMap.getAll(LynxModule.class)) {
+                hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
+            }
         }
 
         // While waiting for Play, keep declaring "where the turret points now" as
@@ -466,6 +836,9 @@ public class Auto_3TIP_HR extends LinearOpMode {
             telemetry.addLine("Path points and values: edit them in Panels (RobotConstants.ThreeTipHRConfig) before Play.");
             if (turret == null) {
                 telemetry.addLine("Turret: DISABLED in this auto (TURRET_ENABLED = false)");
+            } else {
+                telemetry.addData("Turret", "a fixed angle per shot spot, no hive tracking."
+                        + " First shot: %.1f deg on the robot", ShotSpot.START.turretDeg());
             }
             telemetry.addLine("Point the turret STRAIGHT FORWARD (same way as the robot)."
                     + " Its zero is taken when you press Play.");
@@ -478,29 +851,26 @@ public class Auto_3TIP_HR extends LinearOpMode {
         if (isStopRequested()) {
             return;
         }
-        // Turn the turret to its start angle and hold it until the first shot.
-        if (turret != null) {
-            turret.holdStartAngle();
-        }
         // Final read of the Panels values: every path below is built from them right now.
         syncStartPose();
         schedule(autoRoutine());
 
         while (opModeIsActive()) {
+            noteLoopTime();
             follower.update();
             FieldDrawing.draw(follower.pose(), turret);
             // Save the latest pose every loop so TeleOp starts from wherever
             // autonomous ended, even if it is stopped early or times out.
             // A Stop can interrupt the Pinpoint read and return invalid values,
-            // so do not overwrite the last good pose (and do not aim with it).
+            // so do not overwrite the last good pose.
             if (!isStopRequested()) {
                 blackboard.put(RobotBlackboard.LAST_AUTO_POSE, follower.pose());
-                // Aim at the hive; the robot's Y picks the top or bottom side.
+                // The turret holds the next shot spot's angle and the flywheels run at its
+                // RPM throughout the auto, so both are there when the robot arrives.
                 if (turret != null) {
+                    setTurretTarget();
                     turret.update(follower.pose());
                 }
-                // Flywheels run at the next shot's RPM throughout the auto, so they are
-                // already near speed when the next shot starts.
                 setShooterTarget();
             }
             Scheduler.execute();
@@ -516,14 +886,27 @@ public class Auto_3TIP_HR extends LinearOpMode {
             telemetry.addData("x", follower.pose().x());
             telemetry.addData("y", follower.pose().y());
             telemetry.addData("heading", follower.pose().heading());
-            telemetry.addData("Next shot", "%s: %.0f RPM, P %.4f",
-                    nextShot, nextShot.rpm(), nextShot.p());
+            telemetry.addData("Next shot", "%s: %.0f RPM, P %.4f, turret %.1f deg",
+                    nextShot, nextShot.rpm(), nextShot.p(), nextShot.turretDeg());
+            // One line per shot taken so far. They stay on the screen after the auto ends.
+            for (ShotSpot spot : SHOT_SPOTS) {
+                if (shotNotes[spot.ordinal()] != null) {
+                    telemetry.addData("Shot " + spot, shotNotes[spot.ordinal()]);
+                }
+            }
             telemetry.addData("Outtake RPM (L/R)", "%.0f / %.0f (atSpeed=%b)",
                     outtake.getLeftRpm(), outtake.getRightRpm(), outtake.atSpeed());
             telemetry.addData("Outtake Gate", outtake.isGateOpen() ? "OPEN" : "CLOSED");
-            telemetry.addData("Gate opened before arrival (last shot)", "%.0f ms (wanted %.0f)",
-                    lastGateLeadMs, ThreeTipHRConfig.SHOOT_GATE_OPEN_BEFORE_END_MS);
             telemetry.addData("Flower servo command", "%.2f", flowerServo.getPosition());
+            if (!stuckNotes.isEmpty()) {
+                telemetry.addData("STUCK: path ended early at", stuckNotes);
+            }
+            // Everything in this auto reacts once per loop, so a shorter loop is a faster and
+            // more exact robot. This is also the number the simulator asks for as "Loop time".
+            if (loopCount > 0) {
+                telemetry.addData("Loop time", "%.0f ms on average, longest %.0f ms",
+                        loopMsTotal / loopCount, longestLoopMs);
+            }
 
             if (follower.currentPath() != null) {
                 telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
@@ -540,9 +923,21 @@ public class Auto_3TIP_HR extends LinearOpMode {
         }
     }
 
+    /** Measures the loop that has just ended, for the "Loop time" line on the Driver Station. */
+    private void noteLoopTime() {
+        long now = System.nanoTime();
+        if (lastLoopNanos != 0) {
+            double loopMs = (now - lastLoopNanos) / 1.0e6;
+            loopCount++;
+            loopMsTotal += loopMs;
+            longestLoopMs = Math.max(longestLoopMs, loopMs);
+        }
+        lastLoopNanos = now;
+    }
+
     /**
-     * Sets the heading of a long leg for speed. A mecanum drive is fastest when the robot is
-     * lined up with its direction of travel and slowest at an angle, so the robot turns to the
+     * Sets the heading of a leg for speed. A mecanum drive is fastest when the robot is lined
+     * up with its direction of travel and slowest at an angle, so the robot turns to the
      * direction of travel over the first part of the path, stays lined up with the path through
      * the middle, and turns to the end heading over the last part.
      *
@@ -558,9 +953,9 @@ public class Auto_3TIP_HR extends LinearOpMode {
         if (!ThreeTipHRConfig.FAST_HEADINGS) {
             return path.linear(from, to);
         }
+        Curve curve = path.curve;
         double turnIn = Range.clip(ThreeTipHRConfig.FAST_TURN_IN_FRACTION, 0.02, 0.45);
         double turnOut = Range.clip(ThreeTipHRConfig.FAST_TURN_OUT_FRACTION, 0.02, 0.45);
-        Curve curve = path.curve;
         // Tail first is not written as Interpolator.tangent.reverse(): inside a piecewise heading
         // Pedro 3.0.2 reads that one at the wrong place along a curved path (reverse() drops the
         // "geometric" mark), which leaves the robot a few degrees off the path direction.
@@ -577,8 +972,39 @@ public class Auto_3TIP_HR extends LinearOpMode {
                 .until(1.0, Interpolator.linear(alongBeforeTurnOut, to.heading())));
     }
 
+    /**
+     * Sets the heading of a path to an even turn from the start heading to the end heading,
+     * the given way round.
+     *
+     * <p>Pedro's own {@code linear(from, to)} always takes the shorter way round. That is no
+     * good for a half turn, where both ways are the same length: which way the robot turns is
+     * then decided by the last digit of the arithmetic, and changing a heading by one degree
+     * makes it turn the other way.
+     *
+     * <p>A turn that is less than a quarter turn the short way is always made the short way,
+     * whatever {@code clockwise} says: nobody wants most of a full turn there.
+     *
+     * @param path      the path, without a heading yet
+     * @param from      pose at the start of the path (its heading is used)
+     * @param to        pose at the end of the path (its heading is used)
+     * @param clockwise true turns clockwise seen from above, false counterclockwise
+     */
+    private static Path evenTurn(Path path, Pose from, Pose to, boolean clockwise) {
+        double shortWay = Angle.normalizeSigned(to.heading() - from.heading());
+        if (Math.abs(shortWay) < Math.PI / 2.0) {
+            return path.linear(from, to);
+        }
+        double startHeading = Angle.normalize(from.heading());
+        // The turn counterclockwise, 0 to a full turn. Clockwise is the rest of the circle.
+        double counterclockwise = Angle.normalize(to.heading() - from.heading());
+        double turn = clockwise ? counterclockwise - 2.0 * Math.PI : counterclockwise;
+        return path.heading((curve, t) -> Angle.normalize(startHeading + turn * t));
+    }
+
     public Path path1() {
-        return Paths.curve(start, point1Control1, point1).linear(start, point1);
+        // Half a turn (heading 90 to 270) on the way to point 1: see POINT1_TURN_CLOCKWISE.
+        return evenTurn(Paths.curve(start, point1Control1, point1), start, point1,
+                ThreeTipHRConfig.POINT1_TURN_CLOCKWISE);
     }
 
     public Path path2() {
@@ -607,7 +1033,8 @@ public class Auto_3TIP_HR extends LinearOpMode {
     }
 
     public Path path8() {
-        return Paths.curve(point7, point8Control1, point8).linear(point7, point8);
+        // Tail first: the robot backs away from the left flower and keeps its back leading.
+        return fastLeg(Paths.curve(point7, point8Control1, point8), point7, point8, true);
     }
 
     public Path path9() {
