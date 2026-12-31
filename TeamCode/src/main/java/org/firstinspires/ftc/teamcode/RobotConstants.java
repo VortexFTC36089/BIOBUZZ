@@ -895,7 +895,7 @@ public final class RobotConstants {
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 
         @Sorter(sort = 60) public static double POINT6_X = 52;
-        @Sorter(sort = 61) public static double POINT6_Y = 127;
+        @Sorter(sort = 61) public static double POINT6_Y = 126;
         @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 90;
 
         @Sorter(sort = 70) public static double PARK_X = 17;
@@ -920,7 +920,7 @@ public final class RobotConstants {
         @Sorter(sort = 8) public static double SECOND_SHOT_P = 0.025;
 
         // Garden intake
-        @Sorter(sort = 10) public static double POINT1_X = 11;
+        @Sorter(sort = 10) public static double POINT1_X = 10;
         @Sorter(sort = 11) public static double POINT1_Y = 10;
         @Sorter(sort = 12) public static double POINT1_HEADING_DEG = 270;
         @Sorter(sort = 13) public static double POINT1_CONTROL1_X = 10.9415;
@@ -935,7 +935,7 @@ public final class RobotConstants {
 
         // Top flower intake
         @Sorter(sort = 30) public static double POINT3_X = 52;
-        @Sorter(sort = 31) public static double POINT3_Y = 127;
+        @Sorter(sort = 31) public static double POINT3_Y = 126;
         @Sorter(sort = 32) public static double POINT3_HEADING_DEG = 90;
 
         // Top angle shoot
