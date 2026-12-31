@@ -9,12 +9,18 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
+import com.qualcomm.robotcore.util.ReadWriteFile;
 
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.internal.system.AppUtil;
 import org.firstinspires.ftc.teamcode.RobotConstants;
 import org.firstinspires.ftc.teamcode.homing.TurretAngleTable;
+
+
+import java.io.File;
+import java.util.Locale;
 
 
 /**
@@ -40,24 +46,23 @@ import org.firstinspires.ftc.teamcode.homing.TurretAngleTable;
  * Driver Station when the count does not follow. MANUAL jog is open-loop and keeps
  * working without the encoder.
  *
- * <h3>Settling (no jitter at the target)</h3>
- * The turret has a minimum correction power (a servo cannot move at less than its dead
- * zone), so a correction is always a fixed-size kick no matter how small the error is.
- * With a single tolerance that kick can carry the turret across the whole tolerance band
- * and the turret then kicks back, again and again. The aimed state therefore has
- * HYSTERESIS: the turret stops once it is inside
- * {@link RobotConstants.Turret#ANGLE_TOLERANCE_DEGREES} and stays stopped until the error
- * grows beyond {@link RobotConstants.Turret#ANGLE_EXIT_TOLERANCE_DEGREES}. The wider exit
- * band applies only while the target is NOT moving: while the chassis is turning or driving
- * past the hive the tight tolerance applies in both directions, so tracking stays as tight
- * as before. The "target is moving" test has hysteresis too, so a target speed that hovers
- * around the threshold does not toggle between feedforward and no power every few loops.
+ * <h3>Aiming (no shaking at the target)</h3>
+ * The servo power comes from {@link TurretAimController}, which is given the measured
+ * angle and the angle error on every loop. It closes in at a speed in proportion to the
+ * distance, corrects the last bit with single short pushes whose strength it LEARNS from
+ * this turret, and then sends no power at all until the error grows again. So the turret
+ * stops where it should and stays there; see that class for how and why.
  *
- * <p>The hysteresis cannot help if ONE correction kick (the speed at
- * {@link RobotConstants.Turret#MIN_COMMAND_POWER} times the loop period, plus coast) is
- * larger than the exit band: the turret then still jumps from one side of the band to the
- * other. In that case make the kick smaller (lower MIN_COMMAND_POWER, shorter loop) or widen
- * the exit tolerance.
+ * <p>What it learns (how strongly the servos answer, how much power starts the turret,
+ * friction) is kept from one OpMode to the next and in a small file on the robot, so the
+ * turret does not start from guesses after every power-up. It shows on the Driver Station
+ * ("Turret learned"). See {@link RobotConstants.Turret#REMEMBER_LEARNED_VALUES} and
+ * {@link #forgetLearnedValues()}.
+ *
+ * <p>The turret counts as aimed ({@link #isOnTarget()}) once the error is inside
+ * {@link RobotConstants.Turret#ANGLE_TOLERANCE_DEGREES} and it is no longer closing in
+ * fast, and stays aimed until the error exceeds
+ * {@link RobotConstants.Turret#ANGLE_EXIT_TOLERANCE_DEGREES}.
  *
  * <h3>Zero</h3>
  * The encoder is relative, so "0" is wherever the turret points when this object is
@@ -74,8 +79,8 @@ import org.firstinspires.ftc.teamcode.homing.TurretAngleTable;
  * Every tunable value in {@link RobotConstants.Turret} is a non-final static field, and
  * {@code RobotConstants.Turret} is {@code @Configurable}, so Panels can change it while an
  * OpMode runs. Most values are read from there on every loop. The few this class keeps a
- * working copy of (extra controller gains, pivot offset, soft limits, home angle and the
- * direction flags) are picked up by {@code applyLiveConfig()} at the start of
+ * working copy of (pivot offset, soft limits, home angle and the direction flags) are
+ * picked up by {@code applyLiveConfig()} at the start of
  * {@link #update(Pose)} and {@link #refresh()}.
  */
 public class TurretSubsystem {
@@ -111,116 +116,34 @@ public class TurretSubsystem {
     }
 
 
-    /**
-     * Turret power controller. The main term is NOT a plain proportional gain: it is the
-     * turning speed profile from {@link TurretSubsystem#approachPower(double)} (full power
-     * far away, then a tunable slow-down). On top of that this class adds the optional
-     * integral and derivative terms and the velocity feedforward (kV), and it holds the
-     * breakaway power (kF) used when only keeping pace with a moving target.
-     */
-    public static class PIDFController {
-        private double kI;
-        private double kD;
-        private double kF;
-        private double integralSum = 0.0;
-        private double prevError = 0.0;
-        private boolean firstUpdate = true;
-        private final ElapsedTime timer = new ElapsedTime();
-
-
-        public PIDFController(double kI, double kD, double kF) {
-            this.kI = kI;
-            this.kD = kD;
-            this.kF = kF;
-            timer.reset();
-        }
-
-
-        /**
-         * @param angleError           signed angle error, radians (target minus measured)
-         * @param approachPower        signed power from the turning speed profile for this error
-         * @param targetVelocityRadSec target angular velocity, radians/second
-         * @param kV                   velocity feedforward gain (power per rad/s)
-         * @return servo power, not yet clipped
-         */
-        public double calculate(double angleError, double approachPower,
-                                double targetVelocityRadSec, double kV) {
-            double dt = timer.seconds();
-            timer.reset();
-
-
-            if (firstUpdate || dt <= 0.0 || dt > 0.5) {
-                dt = 0.0;
-                firstUpdate = false;
-            }
-
-
-            if (dt > 0.0 && kI != 0.0) {
-                // Read live so Panels can change the limit while running.
-                double maxIntegral = RobotConstants.Turret.MAX_INTEGRAL;
-                integralSum = Range.clip(integralSum + angleError * dt, -maxIntegral, maxIntegral);
-            }
-            double iTerm = kI * integralSum;
-
-
-            double derivative = (dt > 0.0) ? (angleError - prevError) / dt : 0.0;
-            double dTerm = kD * derivative;
-            prevError = angleError;
-
-
-            double vTerm = kV * targetVelocityRadSec;
-
-
-            return approachPower + iTerm + dTerm + vTerm;
-        }
-
-
-        /**
-         * Power needed just to keep pace with a target moving at the given speed, with no
-         * correction for angle error: velocity feedforward plus the breakaway power in the
-         * direction of travel. Used while the turret is already inside tolerance.
-         *
-         * @param targetVelocityRadSec target angular velocity, radians/second
-         * @param kV                   velocity feedforward gain (power per rad/s)
-         * @return servo power, not yet clipped
-         */
-        public double feedforward(double targetVelocityRadSec, double kV) {
-            return kV * targetVelocityRadSec + Math.signum(targetVelocityRadSec) * kF;
-        }
-
-
-        public void setGains(double kI, double kD, double kF) {
-            this.kI = kI;
-            this.kD = kD;
-            this.kF = kF;
-        }
-
-
-        public void reset() {
-            integralSum = 0.0;
-            prevError = 0.0;
-            firstUpdate = true;
-            timer.reset();
-        }
-
-
-        /**
-         * Restarts the loop timing but KEEPS the integral. Call while the PID output is
-         * not being used (turret aimed) so the next {@link #calculate} does not see a
-         * stale time step.
-         */
-        public void resetTiming() {
-            firstUpdate = true;
-            timer.reset();
-        }
-    }
-
-
     private final CRServo leftServo;
     private final CRServo rightServo;
     private final DcMotorEx turretEncoder;
-    private final PIDFController pidfController;
-    private final ElapsedTime targetVelTimer = new ElapsedTime();
+    /** Works out the servo power from the angle error. */
+    private final TurretAimController aim = new TurretAimController();
+    /** The clock {@link #aim} runs on: seconds since this object was built. */
+    private final ElapsedTime aimClock = new ElapsedTime();
+
+
+    // ---- What the aim controller learned about this turret ----
+    /** Kept from one OpMode to the next (and in a file, for the next power-up). */
+    private static double[] rememberedLearning = null;
+    /** True once the file was tried, so it is read at most once per power-up. */
+    private static boolean learningFileRead = false;
+    /** True after the robot's storage could not be used: do not try again. */
+    private static volatile boolean learningFileUnusable = false;
+    private static final String LEARNING_FILE = "TurretAimLearned.txt";
+    private static final String LEARNING_FILE_TAG = "turret-aim-1";
+    /** The file is not rewritten more often than this, seconds. */
+    private static final double LEARNING_FILE_SECONDS = 10.0;
+    /** What the file holds now (null = no file, or not known), and when it was last written. */
+    private static double[] learningInFile = null;
+    private static long learningFileNanos = 0L;
+    /** Only one thread writes the file at a time. */
+    private static final Object LEARNING_FILE_LOCK = new Object();
+    private boolean wasHolding = false;
+    /** True if this OpMode started from remembered values instead of the first guesses. */
+    private boolean learningRestored = false;
 
 
     /** High-level turret operating mode. */
@@ -265,6 +188,12 @@ public class TurretSubsystem {
     private int ticksAtConstruction = 0;
 
 
+    /**
+     * A command weaker than {@link RobotConstants.Turret#DIRECTION_MONITOR_MIN_POWER} is taken
+     * to drive the turret the wrong way only after this many times
+     * {@link RobotConstants.Turret#RUNAWAY_DEGREES} of travel against it.
+     */
+    private static final double WEAK_COMMAND_RUNAWAY = 1.5;
     // Direction window: where the turret was when the command last changed direction.
     private double directionPowerSign = 0.0;
     private double directionStartAngleRad = 0.0;
@@ -323,22 +252,13 @@ public class TurretSubsystem {
     private boolean sideChosen = false;
 
 
-    private double kV = RobotConstants.Turret.KV;
-
-
     // Internal tracking state
-    private double previousTargetAngleRad = 0.0;
-    private double targetAngularVelocityRadSec = 0.0; // low-pass filtered
-    private double rawTargetVelocityRadSec = 0.0;     // unfiltered, this loop only
-    private boolean firstTargetSample = true;
     /**
-     * Latched "target is moving" flag, with hysteresis: it turns on above
-     * {@link RobotConstants.Turret#TARGET_MOVING_THRESHOLD_DEG_SEC} and only turns off
-     * again below half of that. A filtered target speed that hovers around a single
-     * threshold would otherwise switch the on-target output between zero power and
-     * feedforward every few loops.
+     * True when the wanted angle is about to change on purpose (new target, mode, zero,
+     * home angle, hive side), so the controller does not take the jump for a target that
+     * moves very fast.
      */
-    private boolean targetMovingLatched = false;
+    private boolean firstTargetSample = true;
     /** Last loop's {@link TurretAngleTable} tuning state, to spot a jump in the target. */
     private boolean wasTuning = false;
     private double previousTuningAngleDeg = 0.0;
@@ -361,37 +281,27 @@ public class TurretSubsystem {
 
     /**
      * True while the turret counts as aimed. Has hysteresis: it turns on inside
-     * {@link RobotConstants.Turret#ANGLE_TOLERANCE_DEGREES} and, while the target is not
-     * moving, stays on until the error exceeds
+     * {@link RobotConstants.Turret#ANGLE_TOLERANCE_DEGREES} once the turret is no longer
+     * closing in fast, and stays on until the error exceeds
      * {@link RobotConstants.Turret#ANGLE_EXIT_TOLERANCE_DEGREES}.
      */
     private boolean onTarget = false;
     /** True if the last commanded angle had to be clipped to a soft limit. */
     private boolean targetClipped = false;
 
-    /**
-     * The angle the turret actually aims at. It follows the computed target only when that
-     * moves by more than {@link RobotConstants.Turret#TARGET_HOLD_DEGREES} (or the target is
-     * moving), so small pose noise does not make the turret twitch. See
-     * {@link #driveToRelativeAngle(double)}.
-     */
-    private double heldTargetAngleRad = 0.0;
-    private boolean haveHeldTarget = false;
-
     /** True while a shot is being fed: see {@link #setShotFreeze(boolean)}. */
     private boolean shotFreeze = false;
+    /** True once the freeze really holds the servos at zero power. */
+    private boolean frozen = false;
+    private final ElapsedTime freezeTimer = new ElapsedTime();
 
 
     // ---- Live tuning (Panels) ----
     // The RobotConstants.Turret values are non-final so Panels can edit them while an OpMode
     // runs. Most are read straight from there every loop. The few this class keeps a working
     // copy of are re-applied by applyLiveConfig(), but only when the configured value
-    // CHANGED since the last look, so the setters (setGains, setMountingOffset, ...) keep
-    // working until somebody edits the matching value in Panels.
-    private double appliedKi = RobotConstants.Turret.KI;
-    private double appliedKd = RobotConstants.Turret.KD;
-    private double appliedKf = RobotConstants.Turret.KF;
-    private double appliedKv = RobotConstants.Turret.KV;
+    // CHANGED since the last look, so the setters (setMountingOffset, ...) keep working
+    // until somebody edits the matching value in Panels.
     private double appliedOffsetX = RobotConstants.Turret.OFFSET_X_INCHES;
     private double appliedOffsetY = RobotConstants.Turret.OFFSET_Y_INCHES;
     private boolean appliedUseSoftLimits = RobotConstants.Turret.USE_SOFT_LIMITS;
@@ -433,12 +343,9 @@ public class TurretSubsystem {
         ticksAtConstruction = lastEncoderTicks;
 
 
-        pidfController = new PIDFController(
-                RobotConstants.Turret.KI,
-                RobotConstants.Turret.KD,
-                RobotConstants.Turret.KF
-        );
-        targetVelTimer.reset();
+        // Start from what was learned about this turret earlier, if anything.
+        applyAimTuning();
+        restoreLearning();
     }
 
 
@@ -545,25 +452,11 @@ public class TurretSubsystem {
     /**
      * Picks up values edited in Panels since the last call. Runs at the start of
      * {@link #update(Pose)} and {@link #refresh()}. Only values that CHANGED are applied, so
-     * the setters ({@link #setGains}, {@link #setMountingOffset}, ...) keep working until the
-     * matching value is edited in Panels. Everything not handled here is read straight from
+     * the setters ({@link #setMountingOffset}, ...) keep working until the matching value is
+     * edited in Panels. Everything not handled here is read straight from
      * {@link RobotConstants.Turret} wherever it is used.
      */
     private void applyLiveConfig() {
-        double ki = RobotConstants.Turret.KI;
-        double kd = RobotConstants.Turret.KD;
-        double kf = RobotConstants.Turret.KF;
-        double kv = RobotConstants.Turret.KV;
-        if (ki != appliedKi || kd != appliedKd || kf != appliedKf || kv != appliedKv) {
-            pidfController.setGains(ki, kd, kf);
-            this.kV = kv;
-            appliedKi = ki;
-            appliedKd = kd;
-            appliedKf = kf;
-            appliedKv = kv;
-        }
-
-
         double offsetX = RobotConstants.Turret.OFFSET_X_INCHES;
         double offsetY = RobotConstants.Turret.OFFSET_Y_INCHES;
         if (offsetX != appliedOffsetX || offsetY != appliedOffsetY) {
@@ -630,7 +523,9 @@ public class TurretSubsystem {
                 encoderFault = false;
                 directionFault = false;
             }
-            pidfController.reset();
+            // What was learned belongs to the old directions.
+            aim.reset();
+            aim.forgetLearning();
             currentAngleRad = readAngleRadians();
             restartMonitor();
         }
@@ -655,7 +550,7 @@ public class TurretSubsystem {
 
     /**
      * Call once per loop. Computes the chassis-relative angle to the target from the
-     * Pedro pose and drives the servos with PIDF control on the encoder angle.
+     * Pedro pose and drives the servos to it using the encoder angle.
      *
      * @param currentPose current robot {@link Pose} from Pedro Pathing
      */
@@ -761,8 +656,9 @@ public class TurretSubsystem {
 
 
     private void driveToRelativeAngle(double relativeTargetAngle) {
-        // A deliberate target jump (new target, mode, zero, ...) also restarts the held target.
+        // A deliberate change of the wanted angle (new target, mode, zero, home angle, side).
         boolean targetJumped = firstTargetSample;
+        firstTargetSample = false;
         targetClipped = false;
         if (useSoftLimits) {
             double clipped = Range.clip(relativeTargetAngle, minAngleRadians, maxAngleRadians);
@@ -770,52 +666,6 @@ public class TurretSubsystem {
             relativeTargetAngle = clipped;
         }
         relativeTargetAngleRad = relativeTargetAngle;
-
-
-        // Target angular velocity (rad/s) for kV feedforward. It is capped at the turret's
-        // top speed and low-pass filtered, so one jittery loop time cannot spike the
-        // feedforward. A deliberate target jump (side switch, new target, new home angle)
-        // sets firstTargetSample so the jump is not mistaken for a fast-moving target.
-        double dt = targetVelTimer.seconds();
-        targetVelTimer.reset();
-        double maxVelocity = RobotConstants.Turret.RAD_PER_SEC_AT_FULL_POWER;
-        if (!firstTargetSample && dt > 1e-4 && dt <= 0.5) {
-            double rawVelocity = Range.clip(
-                    AngleUnit.normalizeRadians(relativeTargetAngleRad - previousTargetAngleRad) / dt,
-                    -maxVelocity, maxVelocity);
-            double alpha = dt / (RobotConstants.Turret.TARGET_VELOCITY_FILTER_SECONDS + dt);
-            targetAngularVelocityRadSec += alpha * (rawVelocity - targetAngularVelocityRadSec);
-            rawTargetVelocityRadSec = rawVelocity;
-        } else {
-            firstTargetSample = false;
-            targetAngularVelocityRadSec = 0.0;
-            rawTargetVelocityRadSec = 0.0;
-        }
-        previousTargetAngleRad = relativeTargetAngleRad;
-
-
-        // "Target is moving" with hysteresis: on above the threshold, off again only below
-        // half of it. A filtered speed that hovers around ONE threshold would otherwise flip
-        // the on-target output between zero power and feedforward every few loops.
-        double targetSpeed = Math.abs(targetAngularVelocityRadSec);
-        double movingEnter = Math.toRadians(RobotConstants.Turret.TARGET_MOVING_THRESHOLD_DEG_SEC);
-        targetMovingLatched = targetSpeed > (targetMovingLatched ? 0.5 * movingEnter : movingEnter);
-        boolean targetMoving = targetMovingLatched;
-
-
-        // Held target (no twitching from pose noise). While the target stands still, the
-        // turret keeps aiming at the same angle until the computed target drifts more than
-        // TARGET_HOLD_DEGREES from it. Pose noise of a few hundredths of a degree would
-        // otherwise move the setpoint every loop, and every move can mean a correction kick
-        // at the minimum power. A moving target is followed every loop as before.
-        double holdRad = Math.toRadians(RobotConstants.Turret.TARGET_HOLD_DEGREES);
-        if (!haveHeldTarget || targetJumped || targetMoving || !(holdRad > 0.0)
-                || Math.abs(AngleUnit.normalizeRadians(relativeTargetAngleRad - heldTargetAngleRad))
-                > holdRad) {
-            heldTargetAngleRad = relativeTargetAngleRad;
-            haveHeldTarget = true;
-        }
-        relativeTargetAngleRad = heldTargetAngleRad;
 
 
         // Convert the desired angle into a zero-relative encoder setpoint, then compare
@@ -849,172 +699,217 @@ public class TurretSubsystem {
             }
         }
         angleErrorRad = Math.toRadians(errorTicks / ticksPerDegree);
+        double errorDeg = errorTicks / ticksPerDegree;
+        double absErrorDeg = Math.abs(errorDeg);
+        double tolerance = Math.max(RobotConstants.Turret.ANGLE_TOLERANCE_DEGREES, aim.getToleranceDeg());
+        double exitTolerance = Math.max(RobotConstants.Turret.ANGLE_EXIT_TOLERANCE_DEGREES, tolerance);
 
 
-        // Aimed, with hysteresis. The turret becomes aimed inside the (tight) tolerance and
-        // stays aimed until the error grows beyond the (wider) exit tolerance. Without this
-        // a correction kick at the minimum power can carry the turret across the whole
-        // tolerance band, and the kick back does the same in the other direction: jitter.
-        // The wider exit band is used only while the target is NOT moving; a moving target
-        // keeps the tight tolerance so tracking does not get looser while the chassis turns.
-        // onTarget still holds last loop's value here; every place that must forget it
-        // (mode change, new target, stop, new zero) sets it to false.
-        double absErrorTicks = Math.abs(errorTicks);
-        double enterTolerance = Math.toRadians(RobotConstants.Turret.ANGLE_TOLERANCE_DEGREES);
-        double exitTolerance = Math.max(
-                Math.toRadians(RobotConstants.Turret.ANGLE_EXIT_TOLERANCE_DEGREES),
-                enterTolerance);
-        double enterToleranceTicks = Math.toDegrees(enterTolerance) * ticksPerDegree;
-        double exitToleranceTicks = Math.toDegrees(exitTolerance) * ticksPerDegree;
-        onTarget = absErrorTicks <= enterToleranceTicks
-                || (onTarget && !targetMoving && absErrorTicks <= exitToleranceTicks);
-
-
-        double power;
-        if (onTarget) {
-            // Aimed. The PID is idle here: restart its timing but keep the integral, so a
-            // slowly moving target does not restart the controller from zero every time
-            // the turret catches up.
-            pidfController.resetTiming();
-            if (targetMoving) {
-                // The target is still sweeping (chassis turning or driving past the hive).
-                // Keep pace with feedforward instead of stopping dead, otherwise the
-                // turret stops, falls behind, jumps and stops again.
-                power = pidfController.feedforward(targetAngularVelocityRadSec, kV);
-            } else {
-                power = 0.0;
-            }
-        } else if (willCoastIntoTolerance(enterTolerance)) {
-            // Stop early (no overshoot). The turret is already moving fast enough to coast
-            // into the tolerance band, or past the target, before the next loop can react.
-            // Cutting the power now lets it glide in; keeping it on would carry it through
-            // the band, and the kick back the other way is the back-and-forth jitter.
-            pidfController.resetTiming();
-            power = targetMoving ? pidfController.feedforward(targetAngularVelocityRadSec, kV) : 0.0;
-        } else {
-            // Main term: the turning speed profile (flat out far away, then slow down).
-            power = pidfController.calculate(angleErrorRad, approachPower(angleErrorRad),
-                    targetAngularVelocityRadSec, kV);
-
-
-            // Never leave the turret outside tolerance with a correction too weak to move
-            // it. Only a WEAK command (below the minimum power) is touched here.
-            double minPower = RobotConstants.Turret.MIN_COMMAND_POWER;
-            if (Math.abs(power) < minPower) {
-                double errorSign = Math.signum(angleErrorRad);
-                if (!targetMoving) {
-                    // Target standing still: always push toward it with the minimum power.
-                    power = errorSign * minPower;
-                } else if (Math.signum(power) == errorSign) {
-                    // Target moving and the controller wants a weak push toward it.
-                    double velocitySign = Math.signum(targetAngularVelocityRadSec);
-                    boolean targetComingToTurret = velocitySign != errorSign
-                            && Math.signum(rawTargetVelocityRadSec) == velocitySign
-                            && Math.abs(rawTargetVelocityRadSec)
-                            > 0.5 * movingEnter;
-                    // Turret AHEAD of a target that is still travelling toward it: wait for
-                    // the target instead of kicking the turret backwards (that makes it
-                    // chatter). Turret BEHIND the target: push with the minimum power.
-                    power = targetComingToTurret ? 0.0 : errorSign * minPower;
-                }
-                // else: moving target and the controller asks for the other direction
-                // (velocity feedforward). Leave that command alone.
-            }
+        // Shot being fed: the turret stays completely still so it cannot move while the
+        // balls leave. A turret that was still closing in when the shot started is allowed
+        // to finish first (for at most FREEZE_SETTLE_SECONDS): stopping it short would hold
+        // it OFF the target for the whole shot.
+        if (!(shotFreeze && RobotConstants.Turret.FREEZE_DURING_SHOT)) {
+            frozen = false;
+            freezeTimer.reset();
+        } else if (!frozen && (aim.isHolding()
+                || freezeTimer.seconds() >= RobotConstants.Turret.FREEZE_SETTLE_SECONDS)) {
+            frozen = true;
+            // The controller is not asked while the servos are held at zero: it would take
+            // pushes that are never sent for pushes that moved nothing.
+            aim.reset();
+        }
+        if (frozen) {
+            // The aim and error above are still worked out, for telemetry and so aiming
+            // resumes at once when the shot ends.
+            onTarget = absErrorDeg <= tolerance || (onTarget && absErrorDeg <= exitTolerance);
+            setServoPower(0.0);
+            return;
         }
 
 
-        // Shot being fed: the turret stays completely still (no corrections, no feedforward)
-        // so it cannot move while the balls leave. The aim and error above are still
-        // worked out, for telemetry and so aiming resumes at once when the shot ends.
-        if (shotFreeze && RobotConstants.Turret.FREEZE_DURING_SHOT) {
-            pidfController.resetTiming();
-            power = 0.0;
+        applyAimTuning();
+        double power = aim.update(aimClock.seconds(), Math.toDegrees(currentAngleRad), errorDeg,
+                targetJumped);
+
+
+        if (aim.isStalled()) {
+            // A push climbed to the highest push power and the measured angle still did not
+            // move: the turret is jammed or the encoder is not counting.
+            aim.clearStall();
+            encoderFault = true;
+            directionFault = false;
+            restartMonitor();
+            stop();
+            return;
         }
 
 
+        // Aimed: inside the tolerance and no longer closing in fast (so it is not just
+        // passing through). Once aimed it stays aimed until the error exceeds the exit
+        // tolerance. onTarget still holds last loop's value here; every place that must
+        // forget it (mode change, new target, stop, new zero) sets it to false.
+        boolean steady = Math.abs(aim.getTurretSpeed() - aim.getTargetSpeed())
+                <= RobotConstants.Turret.AIMED_MAX_SPEED_DEG_SEC;
+        onTarget = aim.isHolding() || (absErrorDeg <= tolerance && steady)
+                || (onTarget && absErrorDeg <= exitTolerance);
+
+
+        // Remember what the controller has learned each time the turret has settled.
+        boolean holding = aim.isHolding();
+        if (holding && !wasHolding) {
+            rememberLearning();
+        }
+        wasHolding = holding;
+
+
+        double sent = Range.clip(power, -RobotConstants.Turret.MAX_POWER, RobotConstants.Turret.MAX_POWER);
         // Hard cutoff if already at/beyond a soft limit and still pushing outward
-        if (useSoftLimits) {
-            if ((currentAngleRad >= maxAngleRadians && power > 0.0)
-                    || (currentAngleRad <= minAngleRadians && power < 0.0)) {
-                power = 0.0;
+        boolean cutAtLimit = useSoftLimits
+                && ((currentAngleRad >= maxAngleRadians && sent > 0.0)
+                || (currentAngleRad <= minAngleRadians && sent < 0.0));
+        if (cutAtLimit) {
+            sent = 0.0;
+            // Nothing can be learned from power that was never sent.
+            aim.reset();
+        } else if (sent != power) {
+            aim.overridePower(sent);
+        }
+        setServoPower(sent);
+    }
+
+
+    /** Copies the aiming values from {@link RobotConstants.Turret} (Panels can edit them live). */
+    private void applyAimTuning() {
+        aim.kV = RobotConstants.Turret.AIM_POWER_PER_DEG_PER_SEC;
+        aim.gainMeasured = RobotConstants.Turret.AIM_GAIN_MEASURED;
+        aim.maxSpeed = Math.toDegrees(RobotConstants.Turret.RAD_PER_SEC_AT_FULL_POWER);
+        aim.approachRatio = RobotConstants.Turret.AIM_APPROACH_RATIO;
+        aim.servoDelaySeconds = RobotConstants.Turret.AIM_SERVO_DELAY_SECONDS;
+        aim.lagSeconds = RobotConstants.Turret.AIM_LAG_SECONDS;
+        aim.startPower = RobotConstants.Turret.AIM_START_POWER;
+        aim.maxStartPower = Math.min(RobotConstants.Turret.AIM_MAX_START_POWER,
+                RobotConstants.Turret.MAX_POWER);
+        aim.fineToleranceDeg = RobotConstants.Turret.AIM_FINE_TOLERANCE_DEGREES;
+        aim.holdToleranceDeg = RobotConstants.Turret.AIM_HOLD_TOLERANCE_DEGREES;
+        aim.maxToleranceDeg = RobotConstants.Turret.AIM_MAX_TOLERANCE_DEGREES;
+    }
+
+
+    /** Gives the controller back what it learned in an earlier OpMode or before the last power-down. */
+    private void restoreLearning() {
+        if (!RobotConstants.Turret.REMEMBER_LEARNED_VALUES) {
+            return;
+        }
+        if (rememberedLearning == null && !learningFileRead) {
+            learningFileRead = true;
+            rememberedLearning = readLearningFile();
+            learningInFile = rememberedLearning;
+        }
+        learningRestored = rememberedLearning != null && aim.restore(rememberedLearning)
+                && aim.hasLearned();
+    }
+
+
+    /** Keeps what the controller has learned so far, for the next OpMode and the next power-up. */
+    private void rememberLearning() {
+        if (!RobotConstants.Turret.REMEMBER_LEARNED_VALUES) {
+            return;
+        }
+        double[] values = aim.snapshot();
+        rememberedLearning = values;
+        boolean writtenJustNow = learningInFile != null
+                && (System.nanoTime() - learningFileNanos) / 1.0e9 < LEARNING_FILE_SECONDS;
+        if (learningFileUnusable || writtenJustNow
+                || !TurretAimController.snapshotsDiffer(values, learningInFile)) {
+            return;
+        }
+        learningInFile = values;
+        learningFileNanos = System.nanoTime();
+        StringBuilder line = new StringBuilder(LEARNING_FILE_TAG);
+        for (double value : values) {
+            line.append(' ').append(value);
+        }
+        final String text = line.toString();
+        try {
+            final File file = AppUtil.getInstance().getSettingsFile(LEARNING_FILE);
+            // Written from another thread: a slow write must never hold up the robot's loop.
+            Thread writer = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    synchronized (LEARNING_FILE_LOCK) {
+                        try {
+                            // Into a second file first, which then takes the place of the old
+                            // one in a single step: a robot switched off in the middle of the
+                            // write still finds the old file whole.
+                            File fresh = new File(file.getPath() + ".new");
+                            ReadWriteFile.writeFileOrThrow(fresh, text);
+                            if (!fresh.renameTo(file)) {
+                                ReadWriteFile.writeFileOrThrow(file, text);
+                                fresh.delete();
+                            }
+                        } catch (Throwable problem) {
+                            learningFileUnusable = true;
+                        }
+                    }
+                }
+            }, "turret-learned-values");
+            writer.setDaemon(true);
+            writer.start();
+        } catch (Throwable problem) {
+            // No robot storage here (the code is running on a PC): keep it in memory only.
+            learningFileUnusable = true;
+        }
+    }
+
+
+    /** @return the values in the file on the robot, or null if there is none that can be used */
+    private static double[] readLearningFile() {
+        try {
+            File file = AppUtil.getInstance().getSettingsFile(LEARNING_FILE);
+            if (!file.exists()) {
+                return null;
             }
+            String[] parts = ReadWriteFile.readFile(file).trim().split("\\s+");
+            if (parts.length != TurretAimController.SNAPSHOT_LENGTH + 1
+                    || !LEARNING_FILE_TAG.equals(parts[0])) {
+                return null;
+            }
+            double[] values = new double[TurretAimController.SNAPSHOT_LENGTH];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = Double.parseDouble(parts[i + 1]);
+            }
+            return values;
+        } catch (Throwable problem) {
+            // No robot storage here (the code is running on a PC), or a damaged file:
+            // start from the first guesses, as on the very first run.
+            learningFileUnusable = true;
+            return null;
         }
-
-
-        double maxPower = RobotConstants.Turret.MAX_POWER;
-        setServoPower(Range.clip(power, -maxPower, maxPower));
     }
 
 
     /**
-     * @return true if, at the speed the encoder measures now, the turret will be inside the
-     *         tolerance band (or past the target) within
-     *         {@link RobotConstants.Turret#STOP_LOOKAHEAD_SECONDS}, so the power should be cut
-     *         now. Always false while the turret is not moving toward the target, so a turret
-     *         at rest (or a dead encoder, which reads no speed) still gets its push.
+     * Throws away what the aim controller learned about the turret, in memory and in the file
+     * on the robot, so the next OpMode starts from the first guesses in
+     * {@link RobotConstants.Turret}. Use it after the turret mechanism was changed (other
+     * servos, other gears), if the turret then behaves worse than before. A turret object
+     * that is already running keeps what it has; the values are learned again in any case.
      */
-    private boolean willCoastIntoTolerance(double enterToleranceRad) {
-        double lookahead = RobotConstants.Turret.STOP_LOOKAHEAD_SECONDS;
-        if (!(lookahead > 0.0)) {
-            return false;
+    public static void forgetLearnedValues() {
+        rememberedLearning = null;
+        learningInFile = null;
+        learningFileRead = true;
+        try {
+            File file = AppUtil.getInstance().getSettingsFile(LEARNING_FILE);
+            synchronized (LEARNING_FILE_LOCK) {
+                if (file.exists() && !file.delete()) {
+                    learningFileUnusable = true;
+                }
+            }
+        } catch (Throwable problem) {
+            learningFileUnusable = true;
         }
-        // The error shrinks at (turret speed - target speed) when the turret moves toward it.
-        double closingSpeed = (measuredVelocityRadSec - targetAngularVelocityRadSec)
-                * Math.signum(angleErrorRad);
-        if (closingSpeed <= 0.0) {
-            return false;
-        }
-        double predictedRemaining = Math.abs(angleErrorRad) - closingSpeed * lookahead;
-        return predictedRemaining <= enterToleranceRad;
-    }
-
-
-    /**
-     * Turning speed profile: the servo power for a given distance from the target.
-     *
-     * <ul>
-     *   <li>Farther than {@link RobotConstants.Turret#SLOWDOWN_START_DEGREES}: full
-     *       {@link RobotConstants.Turret#MAX_POWER}, so big moves are as fast as possible.</li>
-     *   <li>Closer than that: the power drops by
-     *       {@link RobotConstants.Turret#SLOWDOWN_POWER_PER_DEGREE} for every degree closer
-     *       to the target, so the turret brakes before it arrives.</li>
-     *   <li>It never drops below {@link RobotConstants.Turret#MIN_COMMAND_POWER}, the
-     *       smallest power the code uses to correct toward the target (the servo dead
-     *       zone plus a margin).</li>
-     *   <li>Safety rule: the slow-down is never gentler than what it takes to reach that
-     *       minimum power by the time the turret arrives. A ramp that arrives hotter makes
-     *       the turret swing back and forth across the target without stopping, so a
-     *       rate that is too small for the chosen zone and MAX_POWER is steepened here.</li>
-     * </ul>
-     *
-     * @param angleErrorRad signed angle error, radians (target minus measured)
-     * @return signed servo power pointing toward the target
-     */
-    private static double approachPower(double angleErrorRad) {
-        double maxPower = RobotConstants.Turret.MAX_POWER;
-        // Guard against MAX_POWER being set below the minimum during first tests.
-        double minPower = Math.min(RobotConstants.Turret.MIN_COMMAND_POWER, maxPower);
-
-
-        double startDeg = RobotConstants.Turret.SLOWDOWN_START_DEGREES;
-        double rate = RobotConstants.Turret.SLOWDOWN_POWER_PER_DEGREE;
-        if (startDeg > 0.0) {
-            // A ramp too gentle for this zone and MAX_POWER would arrive above the minimum
-            // power and swing across the target forever. Steepen it so the power always
-            // gets down to the minimum by the time the turret reaches the target.
-            rate = Math.max(rate, (maxPower - minPower) / startDeg);
-        }
-
-
-        double distanceDeg = Math.toDegrees(Math.abs(angleErrorRad));
-        double degreesIntoSlowZone = startDeg - distanceDeg;
-
-
-        double power = maxPower;
-        if (degreesIntoSlowZone > 0.0) {
-            power = maxPower - rate * degreesIntoSlowZone;
-        }
-        return Math.signum(angleErrorRad) * Range.clip(power, minPower, maxPower);
     }
 
 
@@ -1050,25 +945,27 @@ public class TurretSubsystem {
 
 
     /**
-     * Encoder not counting. While HOME or TRACKING commands any power meant to move the
-     * turret ({@link RobotConstants.Turret#MIN_COMMAND_POWER} or more) in one direction,
-     * the count must keep changing. If it moves by less than
-     * {@link RobotConstants.Turret#ENCODER_STALL_MIN_TICKS} for
-     * {@link RobotConstants.Turret#ENCODER_STALL_SECONDS} (strong command) or
-     * {@link RobotConstants.Turret#ENCODER_STALL_SLOW_SECONDS} (weak command), the turret
-     * is not being measured or cannot move: latch {@link #encoderFault}.
+     * Encoder not counting. While HOME or TRACKING commands, in one direction, at least the
+     * strongest push the aim controller ever gives
+     * ({@link RobotConstants.Turret#AIM_MAX_START_POWER}), the count must keep changing. If
+     * it moves by less than {@link RobotConstants.Turret#ENCODER_STALL_MIN_TICKS} for
+     * {@link RobotConstants.Turret#ENCODER_STALL_SECONDS} (a command of
+     * {@link RobotConstants.Turret#ENCODER_STALL_MIN_POWER} or more) or
+     * {@link RobotConstants.Turret#ENCODER_STALL_SLOW_SECONDS} (a weaker one), the turret is
+     * not being measured or cannot move: latch {@link #encoderFault}.
      *
-     * <p>This has to cover the WEAK commands too. With a count that never changes and the
-     * robot roughly facing the hive, the error is a constant degree or two and the command
-     * is the constant minimum power: the turret turns slow circles forever. Only a check
-     * that works at the minimum power can catch that.
+     * <p>Weaker commands are not judged here. Close to the target the aim controller sends
+     * little power on purpose, and a turret that does not start under it gets more, step by
+     * step; a clock running here at the same time would stop a turret that is only being
+     * started gently. A count that never changes still cannot keep the turret creeping in
+     * circles: the controller itself reports a turret that does not move under its strongest
+     * push ({@link TurretAimController#isStalled()}).
      *
      * <p>MANUAL is not checked: the jog is open-loop and must keep working without the
      * encoder.
      */
     private void monitorStall(double power, boolean closedLoop) {
-        double minPower = Math.min(RobotConstants.Turret.MIN_COMMAND_POWER,
-                RobotConstants.Turret.MAX_POWER) - 1e-6;
+        double minPower = aim.maxStartPower - 1e-6;
         double sign = (closedLoop && Math.abs(power) >= minPower) ? Math.signum(power) : 0.0;
         boolean progress = Math.abs(lastEncoderTicks - stallStartTicks)
                 >= RobotConstants.Turret.ENCODER_STALL_MIN_TICKS;
@@ -1097,6 +994,12 @@ public class TurretSubsystem {
      * {@link RobotConstants.Turret#RUNAWAY_DEGREES} plus the coast allowance, the loop is
      * running backwards (every correction pushes the turret further from the target).
      *
+     * <p>HOME and TRACKING close in on a target with less power than that from a few tens of
+     * degrees away, and a loop that runs backwards must not get that far first. So there the
+     * weaker commands count too (from the power that starts the turret), but they have to be
+     * contradicted by {@link #WEAK_COMMAND_RUNAWAY} times as much travel: a weak command can
+     * also be overpowered by a hand on the turret.
+     *
      * <ul>
      *   <li>HOME / TRACKING: flip the runtime servo sign so the loop is stable again and
      *       report it. After {@link RobotConstants.Turret#MAX_AUTO_FLIPS} flips, stop the
@@ -1113,8 +1016,12 @@ public class TurretSubsystem {
      */
     private void monitorDirection(double power, double velocityRadSec, boolean closedLoop) {
         double runawayRad = Math.toRadians(RobotConstants.Turret.RUNAWAY_DEGREES);
-        double sign = Math.abs(power) >= RobotConstants.Turret.DIRECTION_MONITOR_MIN_POWER
-                ? Math.signum(power) : 0.0;
+        double strongPower = RobotConstants.Turret.DIRECTION_MONITOR_MIN_POWER;
+        double minPower = closedLoop
+                ? Math.min(strongPower, aim.getStartPower(power >= 0.0 ? 1 : -1)) : strongPower;
+        double sign = Math.abs(power) >= minPower ? Math.signum(power) : 0.0;
+        // Wrong-way travel that proves the point, before any coast allowance.
+        double proofRad = Math.abs(power) >= strongPower ? runawayRad : WEAK_COMMAND_RUNAWAY * runawayRad;
         if (sign == 0.0 || sign != directionPowerSign) {
             // New command direction (or no real command): start a window from here.
             boolean reversed = sign != 0.0 && directionPowerSign == -sign;
@@ -1127,7 +1034,7 @@ public class TurretSubsystem {
             directionPowerSign = sign;
             directionStartAngleRad = currentAngleRad;
             double speedAgainstCommand = Math.max(0.0, -sign * velocityRadSec);
-            directionAllowedRad = runawayRad
+            directionAllowedRad = proofRad
                     + speedAgainstCommand * RobotConstants.Turret.DIRECTION_MONITOR_COAST_SECONDS;
             return;
         }
@@ -1137,7 +1044,7 @@ public class TurretSubsystem {
         if (movedRad >= runawayRad) {
             // Moving the right way. Start a fresh window from here, with no coast allowance.
             directionStartAngleRad = currentAngleRad;
-            directionAllowedRad = runawayRad;
+            directionAllowedRad = proofRad;
         } else if (movedRad <= -directionAllowedRad) {
             // Pushed one way, went the other way.
             directionPowerSign = 0.0; // the next loop opens a new window at the current speed
@@ -1184,7 +1091,9 @@ public class TurretSubsystem {
         } else {
             servoSign = -servoSign;
             autoFlipCount++;
-            pidfController.reset();
+            // Whatever was learned while the loop ran backwards is wrong.
+            aim.reset();
+            aim.forgetLearning();
         }
     }
 
@@ -1393,7 +1302,7 @@ public class TurretSubsystem {
 
     /**
      * Locks the turret where it points right now: the current measured angle becomes the
-     * HOME angle and the turret holds it with the encoder PIDF, pushing back if it is
+     * HOME angle and the turret holds it with the encoder, pushing back if it is
      * knocked. Unlike {@link TurretMode#DISABLED} (zero power, free to drift), it stays put.
      * Ends with {@link #setMode} (for example TRACKING). Uses the angle from the last
      * {@link #update(Pose)} or {@link #refresh()}; if the encoder has a fault the turret
@@ -1409,7 +1318,7 @@ public class TurretSubsystem {
         // Any other mode request (Dpad buttons, align, ...) ends the start hold.
         holdingStartAngle = false;
         if (this.mode != mode) {
-            pidfController.reset();
+            aim.reset();
             firstTargetSample = true;
             onTarget = false;
             restartMonitor();
@@ -1478,13 +1387,6 @@ public class TurretSubsystem {
     }
 
 
-    /** Changes the extra controller terms at run time (the slow-down profile is in RobotConstants). */
-    public void setGains(double kI, double kD, double kV, double kF) {
-        this.kV = kV;
-        this.pidfController.setGains(kI, kD, kF);
-    }
-
-
     public void setSoftLimitsDegrees(boolean useSoftLimits, double minDegrees, double maxDegrees) {
         this.useSoftLimits = useSoftLimits;
         this.minAngleRadians = Math.toRadians(minDegrees);
@@ -1506,12 +1408,11 @@ public class TurretSubsystem {
     }
 
 
-    /** Stops both servos and resets PIDF state. The turret is no longer "on target". */
+    /** Stops both servos and the aim controller. The turret is no longer "on target". */
     public void stop() {
-        pidfController.reset();
+        aim.reset();
         firstTargetSample = true;
         onTarget = false;
-        targetMovingLatched = false;
         setServoPower(0.0);
     }
 
@@ -1620,6 +1521,9 @@ public class TurretSubsystem {
      *   <li>{@code angleErrorDeg}: relative target minus measured, shortest path</li>
      *   <li>{@code aimed at target}: true only when TRACKING and aimed (see {@link #isAimedAtTarget()})</li>
      *   <li>{@code lastCommandedPower}: power sent to both servos this loop</li>
+     *   <li>{@code aim}: what the aim controller is doing, the band it stops in, loop time,
+     *       and how much the angle reading flickers while the turret stands still</li>
+     *   <li>{@code learned}: what it has measured on this turret (see {@link TurretAimController})</li>
      * </ul>
      */
     public void addTelemetry(Telemetry telemetry) {
@@ -1641,8 +1545,8 @@ public class TurretSubsystem {
                             + " read through motor port '%s' did not change. Either the turret"
                             + " encoder cable is not in THAT port's encoder socket (fix"
                             + " Turret.ENCODER_PORT; the init screen shows which port counts) or"
-                            + " the turret cannot turn (jammed, or the minimum power is too weak:"
-                            + " raise Turret.MIN_COMMAND_POWER). Dpad Left/Right still jogs. G2 Dpad"
+                            + " the turret cannot turn (jammed, or it takes more power to start than"
+                            + " Turret.AIM_MAX_START_POWER). Dpad Left/Right still jogs. G2 Dpad"
                             + " Down or Up retries.",
                     RobotConstants.Turret.ENCODER_PORT));
         }
@@ -1690,22 +1594,36 @@ public class TurretSubsystem {
         telemetry.addData("Turret targetGlobalDeg", "%.1f", getTargetGlobalDegrees());
         telemetry.addData("Turret aimed at target", isAimedAtTarget());
         telemetry.addData("Turret measured speed (deg/s)", "%.1f", Math.toDegrees(measuredVelocityRadSec));
-        telemetry.addData("Turret shot freeze", shotFreeze && RobotConstants.Turret.FREEZE_DURING_SHOT);
+        telemetry.addData("Turret shot freeze", frozen ? "holding still"
+                : shotFreeze && RobotConstants.Turret.FREEZE_DURING_SHOT ? "asked, still aiming" : "off");
+        telemetry.addData("Turret aim", String.format(Locale.US,
+                "%s, stops within %.2f deg, loop %.0f ms, reading flickers %.2f deg",
+                aim.getPhaseName(), aim.getToleranceDeg(), aim.getLoopSeconds() * 1000.0, aim.getFlickerDeg()));
+        telemetry.addData("Turret learned", String.format(Locale.US,
+                "servo gain %.5f (%d moves%s), start power +%.3f / -%.3f, friction +%.3f / -%.3f%s",
+                aim.getPowerPerSpeed(), aim.getGainSamples(), learningRestored ? ", remembered" : "",
+                aim.getStartPower(1), aim.getStartPower(-1), aim.getGlidePower(1), aim.getGlidePower(-1),
+                RobotConstants.Turret.REMEMBER_LEARNED_VALUES && learningFileUnusable
+                        ? " | NOT saved on the robot (file could not be written)" : ""));
     }
 
 
     /**
      * While {@code true}, HOME and TRACKING send zero power: the turret stays exactly where
      * it is. Call with {@code true} when the gate opens for a shot and {@code false} when the
-     * shot ends (or is cancelled), so the turret cannot twitch while the balls leave.
-     * Manual jog is not affected. Turned off by
+     * shot ends (or is cancelled), so the turret cannot move while the balls leave.
+     *
+     * <p>If the turret has not settled on its target yet when this is called, it is allowed
+     * to finish first, for at most {@link RobotConstants.Turret#FREEZE_SETTLE_SECONDS}:
+     * freezing a turret that is still on its way would hold it off the target for the whole
+     * shot. Manual jog is not affected. Turned off by
      * {@link RobotConstants.Turret#FREEZE_DURING_SHOT}.
      */
     public void setShotFreeze(boolean freeze) {
         shotFreeze = freeze;
     }
 
-    /** @return true while {@link #setShotFreeze(boolean)} holds the turret still */
+    /** @return true while a shot freeze is asked for (see {@link #setShotFreeze(boolean)}) */
     public boolean isShotFrozen() {
         return shotFreeze;
     }
@@ -1713,8 +1631,8 @@ public class TurretSubsystem {
     /**
      * @return true if the turret counts as aimed at the angle it was told to hold. It has
      *         hysteresis: it turns true once the error is inside
-     *         {@link RobotConstants.Turret#ANGLE_TOLERANCE_DEGREES} and, while the target is
-     *         not moving, stays true until the error exceeds
+     *         {@link RobotConstants.Turret#ANGLE_TOLERANCE_DEGREES} and the turret is no
+     *         longer closing in fast, and stays true until the error exceeds
      *         {@link RobotConstants.Turret#ANGLE_EXIT_TOLERANCE_DEGREES}.
      *         In HOME mode that angle is the home angle, NOT the hive; use
      *         {@link #isAimedAtTarget()} to decide whether to shoot. False before the first
@@ -1728,9 +1646,8 @@ public class TurretSubsystem {
 
     /**
      * @return true only if the turret is TRACKING the field target, {@link #isOnTarget()}
-     *         is true (so, once the turret has settled on a stationary target, it is within
-     *         the exit tolerance), and the aim angle did not have to be clipped to a soft
-     *         limit. This is the "safe to shoot" check.
+     *         is true (so it is within the exit tolerance), and the aim angle did not have
+     *         to be clipped to a soft limit. This is the "safe to shoot" check.
      */
     public boolean isAimedAtTarget() {
         return enabled && !encoderFault && mode == TurretMode.TRACKING && onTarget && !targetClipped;

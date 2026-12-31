@@ -167,12 +167,6 @@ public final class RobotConstants {
 
         public static final double SERVO_DEADBAND_POWER = 0.08;
 
-        public static double MIN_COMMAND_POWER = SERVO_DEADBAND_POWER + 0.04;
-
-        public static double TARGET_VELOCITY_FILTER_SECONDS = 0.10;
-
-        public static double TARGET_MOVING_THRESHOLD_DEG_SEC = 10.0;
-
         public static double AIM_WAIT_TIMEOUT_MS = 750.0;
 
         public static double OFFSET_X_INCHES = -4.37;
@@ -200,26 +194,53 @@ public final class RobotConstants {
 
         public static double MAX_POWER = 1;
 
-        public static double SLOWDOWN_START_DEGREES = 70.0;
+        // ---- Aiming (see TurretAimController). The turret measures the servo gain and the
+        // start power on itself while it runs and remembers them; the two first guesses here
+        // are only where it starts from on a robot that has never run. "Turret learned" on
+        // the Driver Station shows what it found.
 
-        public static double SLOWDOWN_POWER_PER_DEGREE = 0.012;
+        /** First guess: servo power per deg/s of turret speed, on top of friction. */
+        public static double AIM_POWER_PER_DEG_PER_SEC =
+                (1.0 - SERVO_DEADBAND_POWER) / Math.toDegrees(RAD_PER_SEC_AT_FULL_POWER);
+        /**
+         * Set true once AIM_POWER_PER_DEG_PER_SEC holds the "servo gain" read off the Driver
+         * Station. Until the turret has measured it, it otherwise moves more gently.
+         */
+        public static boolean AIM_GAIN_MEASURED = false;
+        /** First guess: the power of a short push that just moves the turret from rest. */
+        public static double AIM_START_POWER = SERVO_DEADBAND_POWER;
+        /** A push is never stronger than this. A push that climbs to it and still moves nothing stops the turret (fault). */
+        public static double AIM_MAX_START_POWER = 0.30;
+        /** Keep what the turret learned for the next OpMode and the next power-up. */
+        public static boolean REMEMBER_LEARNED_VALUES = true;
 
-        public static double KI = 0.0;
-        public static double KD = 0.0;
-        public static double KV = (1.0 - SERVO_DEADBAND_POWER) / RAD_PER_SEC_AT_FULL_POWER;
-        public static double KF = SERVO_DEADBAND_POWER;
+        /**
+         * How hard the turret is pulled toward the target. 0.37 is the most that does not
+         * swing past; lower is gentler and slower.
+         */
+        public static double AIM_APPROACH_RATIO = 0.35;
+        /** Time from setPower() until the servos react, seconds. Raise it if the turret swings past. */
+        public static double AIM_SERVO_DELAY_SECONDS = 0.045;
+        /** Time the turret takes to follow a change of power, seconds. Raise it if the turret swings past. */
+        public static double AIM_LAG_SECONDS = 0.11;
 
-        public static double MAX_INTEGRAL = 0.5;
+        /** Inside this error the servos get no power at all. */
+        public static double AIM_FINE_TOLERANCE_DEGREES = 0.25;
+        /** Standing still on target, the turret is corrected again once the error passes this. */
+        public static double AIM_HOLD_TOLERANCE_DEGREES = 0.5;
+        /** If the turret cannot stop as finely as that, the band it stops in grows up to this. */
+        public static double AIM_MAX_TOLERANCE_DEGREES = 1.5;
 
-        public static double ANGLE_TOLERANCE_DEGREES = 1.5;
-
-        public static double ANGLE_EXIT_TOLERANCE_DEGREES = 3.5;
-
-        public static double TARGET_HOLD_DEGREES = 0.5;
+        /** The turret counts as aimed (isOnTarget) inside this error ... */
+        public static double ANGLE_TOLERANCE_DEGREES = 1.0;
+        /** ... and stays aimed until the error is larger than this. */
+        public static double ANGLE_EXIT_TOLERANCE_DEGREES = 1.5;
+        /** It only becomes aimed while it closes in no faster than this, deg/s. */
+        public static double AIMED_MAX_SPEED_DEG_SEC = 25.0;
 
         public static boolean FREEZE_DURING_SHOT = true;
-
-        public static double STOP_LOOKAHEAD_SECONDS = 0.08;
+        /** A turret still on its way when the shot starts may finish aiming for this long before it is frozen. */
+        public static double FREEZE_SETTLE_SECONDS = 0.8;
     }
 
     @Configurable
