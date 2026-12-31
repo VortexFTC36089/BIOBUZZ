@@ -98,9 +98,8 @@ public final class ShooterSettings {
     // FLYWHEEL MOTOR TUNING. Change only when retuning the motors. KS and KV give the base
     // voltage. KP is used only if the spots above have no P.
     // ------------------------------------------------------------------------------------------
-    public static final double LEFT_KS = 1.19, LEFT_KV = 0.001710, LEFT_KP = 0.02;
-    public static final double RIGHT_KS = 1.050, RIGHT_KV = 0.001770, RIGHT_KP = 0.02;
-
+    public static final double LEFT_KS = 1.37, LEFT_KV = 0.001849, LEFT_KP = 0.02;
+    public static final double RIGHT_KS = 2.04, RIGHT_KV = 0.001872, RIGHT_KP = 0.02;
     private ShooterSettings() {
         // Values only.
     }
