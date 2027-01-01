@@ -58,13 +58,13 @@ public final class ShooterRPMTable {
      * False ignores this table: always {@link RobotConstants.Outtake#TARGET_RPM} and the Kp
      * in {@link OuttakeControllerConfig}.
      */
-    public static boolean ENABLED = true;
+    public static boolean ENABLED = false;
 
     /** True runs the flywheels at {@link #TUNING_RPM} and {@link #TUNING_KP} everywhere. */
     public static boolean TUNING_MODE = false;
     public static double TUNING_RPM = 1850;
     /** Volts per RPM of error, for both wheels. 0 uses {@link OuttakeControllerConfig}. */
-    public static double TUNING_KP = 0.02;
+    public static double TUNING_KP = 0;
 
     // ---- Tuned spots. X and Y are Pedro field inches, headings are field degrees. ----
     // The values come from ShooterSettings: change them there.
@@ -361,8 +361,8 @@ public final class ShooterRPMTable {
                     TUNING_MODE ? "TUNING_KP" : "from table");
         } else {
             telemetry.addData("Shooter Kp", "controller config, L %.5f / R %.5f",
-                    OuttakeControllerConfig.LEFT_KP_VOLTS_PER_RPM,
-                    OuttakeControllerConfig.RIGHT_KP_VOLTS_PER_RPM);
+                    OuttakeControllerConfig.LEFT_HUB_P,
+                    OuttakeControllerConfig.RIGHT_HUB_P);
         }
 
         boolean top = isTopHalf(pose.y());

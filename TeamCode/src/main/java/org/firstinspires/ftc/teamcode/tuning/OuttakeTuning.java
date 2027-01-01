@@ -8,23 +8,23 @@ import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
 import org.firstinspires.ftc.teamcode.misc.ToggleButton;
 
 /**
- * Live gamepad tuner for the custom outtake Ks + Kv + Kp velocity controller.
+ * Live gamepad tuner for the outtake hub velocity PIDF (P, I, D, F).
  *
- * <p>Gamepad 1: Cross run/stop, L1/R1 select wheel, D-pad Left/Right select Ks/Kv/Kp,
+ * <p>Gamepad 1: Cross run/stop, L1/R1 select wheel, D-pad Left/Right select P/I/D/F,
  * D-pad Up/Down adjust the selected gain, Circle/Square increase/decrease its step
  * size by a factor of ten. Each gain retains its own step size. Gamepad 2 D-pad
  * Up/Down changes the target RPM, and gamepad 2 Cross switches between the primary
  * and secondary target RPM presets. Values are also exposed through the
  * configurable panel.
  */
-@TeleOp(name = "Test: Outtake Ks Kv Kp Tuning", group = RobotConstants.OpModeGroups.TEST)
+@TeleOp(name = "Test: Outtake PIDF Tuning", group = RobotConstants.OpModeGroups.TEST)
 public class OuttakeTuning extends OpMode {
 
-    private static final double[] INITIAL_GAIN_STEPS = {0.01, 0.0001, 0.0001};
-    private static final double[] MIN_GAIN_STEPS = {0.0001, 0.000001, 0.000001};
-    private static final double[] MAX_GAIN_STEPS = {1.0, 0.1, 0.1};
+    private static final double[] INITIAL_GAIN_STEPS = {10.0, 0.1, 0.1, 1.0};
+    private static final double[] MIN_GAIN_STEPS = {0.01, 0.001, 0.001, 0.01};
+    private static final double[] MAX_GAIN_STEPS = {1000.0, 10.0, 10.0, 100.0};
     private static final double TARGET_RPM_STEP = 100.0;
-    private static final String[] GAIN_NAMES = {"Ks (V)", "Kv (V/RPM)", "Kp (V/RPM)"};
+    private static final String[] GAIN_NAMES = {"P", "I", "D", "F"};
 
     private final ToggleButton runToggle = new ToggleButton();
     private final ToggleButton previousWheel = new ToggleButton();
@@ -54,7 +54,7 @@ public class OuttakeTuning extends OpMode {
         outtake.stop();
 
         telemetry.setMsTransmissionInterval(50);
-        telemetry.addLine("Outtake Ks/Kv/Kp tuner ready");
+        telemetry.addLine("Outtake hub PIDF tuner ready");
         telemetry.addLine("G1 Cross run/stop | L1/R1 wheel | D-pad L/R gain | D-pad U/D adjust");
         telemetry.addLine("G2 D-pad U/D target RPM +/-");
         telemetry.addLine("Start with low target RPM and increase output conservatively.");
@@ -118,14 +118,16 @@ public class OuttakeTuning extends OpMode {
         telemetry.addData("Selected wheel", wheelIndex == 0 ? "LEFT" : "RIGHT");
         telemetry.addData("Selected gain", GAIN_NAMES[gainIndex]);
         telemetry.addData("Selected gain step", formatGainStep());
-        telemetry.addData("Left Ks / Kv / Kp", "%.3f V / %.6f V/RPM / %.6f V/RPM",
-                OuttakeControllerConfig.LEFT_KS_VOLTS,
-                OuttakeControllerConfig.LEFT_KV_VOLTS_PER_RPM,
-                OuttakeControllerConfig.LEFT_KP_VOLTS_PER_RPM);
-        telemetry.addData("Right Ks / Kv / Kp", "%.3f V / %.6f V/RPM / %.6f V/RPM",
-                OuttakeControllerConfig.RIGHT_KS_VOLTS,
-                OuttakeControllerConfig.RIGHT_KV_VOLTS_PER_RPM,
-                OuttakeControllerConfig.RIGHT_KP_VOLTS_PER_RPM);
+        telemetry.addData("Left P / I / D / F", "%.2f / %.4f / %.4f / %.3f",
+                OuttakeControllerConfig.LEFT_HUB_P,
+                OuttakeControllerConfig.LEFT_HUB_I,
+                OuttakeControllerConfig.LEFT_HUB_D,
+                OuttakeControllerConfig.LEFT_HUB_F);
+        telemetry.addData("Right P / I / D / F", "%.2f / %.4f / %.4f / %.3f",
+                OuttakeControllerConfig.RIGHT_HUB_P,
+                OuttakeControllerConfig.RIGHT_HUB_I,
+                OuttakeControllerConfig.RIGHT_HUB_D,
+                OuttakeControllerConfig.RIGHT_HUB_F);
         telemetry.addData("Target RPM", "%.0f", targetRpm);
         telemetry.addData("Target preset", secondaryTargetSelected ? "SECONDARY" : "PRIMARY");
         telemetry.addData("Measured RPM L/R", "%.0f / %.0f",
@@ -133,8 +135,6 @@ public class OuttakeTuning extends OpMode {
         telemetry.addData("Error RPM L/R", "%.0f / %.0f",
                 outtake.getLeftRpmError(), outtake.getRightRpmError());
         telemetry.addData("Battery voltage", "%.2f V", outtake.getBatteryVoltage());
-        telemetry.addData("Command power L/R", "%.3f / %.3f",
-                outtake.getLeftPowerCommand(), outtake.getRightPowerCommand());
         telemetry.addData("Motor state", outtake.getMotorState());
         if (!outtake.getControllerFault().isEmpty()) {
             telemetry.addData("Controller fault", outtake.getControllerFault());
@@ -149,29 +149,31 @@ public class OuttakeTuning extends OpMode {
     }
 
     private String formatGainStep() {
-        return gainIndex == 0
-                ? String.format("%.4f V", gainSteps[gainIndex])
-                : String.format("%.6f V/RPM", gainSteps[gainIndex]);
+        return String.format("%.4f", gainSteps[gainIndex]);
     }
 
     private double getSelectedGain() {
         if (wheelIndex == 0) {
             switch (gainIndex) {
                 case 0:
-                    return OuttakeControllerConfig.LEFT_KS_VOLTS;
+                    return OuttakeControllerConfig.LEFT_HUB_P;
                 case 1:
-                    return OuttakeControllerConfig.LEFT_KV_VOLTS_PER_RPM;
+                    return OuttakeControllerConfig.LEFT_HUB_I;
+                case 2:
+                    return OuttakeControllerConfig.LEFT_HUB_D;
                 default:
-                    return OuttakeControllerConfig.LEFT_KP_VOLTS_PER_RPM;
+                    return OuttakeControllerConfig.LEFT_HUB_F;
             }
         }
         switch (gainIndex) {
             case 0:
-                return OuttakeControllerConfig.RIGHT_KS_VOLTS;
+                return OuttakeControllerConfig.RIGHT_HUB_P;
             case 1:
-                return OuttakeControllerConfig.RIGHT_KV_VOLTS_PER_RPM;
+                return OuttakeControllerConfig.RIGHT_HUB_I;
+            case 2:
+                return OuttakeControllerConfig.RIGHT_HUB_D;
             default:
-                return OuttakeControllerConfig.RIGHT_KP_VOLTS_PER_RPM;
+                return OuttakeControllerConfig.RIGHT_HUB_F;
         }
     }
 
@@ -179,25 +181,31 @@ public class OuttakeTuning extends OpMode {
         if (wheelIndex == 0) {
             switch (gainIndex) {
                 case 0:
-                    OuttakeControllerConfig.LEFT_KS_VOLTS = value;
+                    OuttakeControllerConfig.LEFT_HUB_P = value;
                     break;
                 case 1:
-                    OuttakeControllerConfig.LEFT_KV_VOLTS_PER_RPM = value;
+                    OuttakeControllerConfig.LEFT_HUB_I = value;
+                    break;
+                case 2:
+                    OuttakeControllerConfig.LEFT_HUB_D = value;
                     break;
                 default:
-                    OuttakeControllerConfig.LEFT_KP_VOLTS_PER_RPM = value;
+                    OuttakeControllerConfig.LEFT_HUB_F = value;
                     break;
             }
         } else {
             switch (gainIndex) {
                 case 0:
-                    OuttakeControllerConfig.RIGHT_KS_VOLTS = value;
+                    OuttakeControllerConfig.RIGHT_HUB_P = value;
                     break;
                 case 1:
-                    OuttakeControllerConfig.RIGHT_KV_VOLTS_PER_RPM = value;
+                    OuttakeControllerConfig.RIGHT_HUB_I = value;
+                    break;
+                case 2:
+                    OuttakeControllerConfig.RIGHT_HUB_D = value;
                     break;
                 default:
-                    OuttakeControllerConfig.RIGHT_KP_VOLTS_PER_RPM = value;
+                    OuttakeControllerConfig.RIGHT_HUB_F = value;
                     break;
             }
         }

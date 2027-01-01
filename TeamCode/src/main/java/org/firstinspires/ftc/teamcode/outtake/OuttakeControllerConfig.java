@@ -9,32 +9,30 @@ import org.firstinspires.ftc.teamcode.tuning.OuttakeTuning;
  * project's ByLazar configurable panels.
  *
  * <p>The starting values come from {@link ShooterSettings}: change them there.
- * A wheel whose gains are still zero receives zero voltage, while the other
- * wheel can be tuned independently in {@link OuttakeTuning}.
+ * The flywheel speed is held by the hub's velocity PIDF; each wheel can be tuned
+ * independently in {@link OuttakeTuning}.
  */
 @Configurable
 public final class OuttakeControllerConfig {
 
-    /** Static feedforward voltage, in volts. */
-    public static double LEFT_KS_VOLTS = ShooterSettings.LEFT_KS;
-    /** Feedforward voltage per RPM. */
-    public static double LEFT_KV_VOLTS_PER_RPM = ShooterSettings.LEFT_KV;
-    /** Feedback voltage per RPM of velocity error. */
-    public static double LEFT_KP_VOLTS_PER_RPM = ShooterSettings.LEFT_KP;
+    /**
+     * Hub velocity PIDF of the left wheel ({@code setVelocityPIDFCoefficients}). A shot
+     * with its own P uses that instead of {@code LEFT_HUB_P} and {@code RIGHT_HUB_P}.
+     */
+    public static double LEFT_HUB_P = ShooterSettings.LEFT_HUB_P;
+    public static double LEFT_HUB_I = ShooterSettings.LEFT_HUB_I;
+    public static double LEFT_HUB_D = ShooterSettings.LEFT_HUB_D;
+    public static double LEFT_HUB_F = ShooterSettings.LEFT_HUB_F;
 
-    /** Static feedforward voltage, in volts. */
-    public static double RIGHT_KS_VOLTS = ShooterSettings.RIGHT_KS;
-    /** Feedforward voltage per RPM. */
-    public static double RIGHT_KV_VOLTS_PER_RPM = ShooterSettings.RIGHT_KV;
-    /** Feedback voltage per RPM of velocity error. */
-    public static double RIGHT_KP_VOLTS_PER_RPM = ShooterSettings.RIGHT_KP;
-
-    /** Maximum normalized motor power in [0, 1]. */
-    public static double MAX_OUTPUT = 1.0;
+    /** Hub velocity PIDF of the right wheel ({@code setVelocityPIDFCoefficients}). */
+    public static double RIGHT_HUB_P = ShooterSettings.RIGHT_HUB_P;
+    public static double RIGHT_HUB_I = ShooterSettings.RIGHT_HUB_I;
+    public static double RIGHT_HUB_D = ShooterSettings.RIGHT_HUB_D;
+    public static double RIGHT_HUB_F = ShooterSettings.RIGHT_HUB_F;
 
     /**
      * Exponential velocity-filter weight in (0, 1]. 1.0 disables filtering;
-     * lower values smooth encoder noise at the cost of added feedback latency.
+     * lower values smooth the measured RPM (used for "at speed") at the cost of lag.
      */
     public static double VELOCITY_FILTER_ALPHA = .5;
 

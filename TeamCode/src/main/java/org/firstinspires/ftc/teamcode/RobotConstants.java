@@ -103,7 +103,7 @@ public final class RobotConstants {
         public static double RPM_TOLERANCE = ShooterSettings.RPM_TOLERANCE;
 
         public static boolean USE_SHOOTER_CALCULATOR = false;
-        public static double SHOOTER_CALCULATOR_KP = 0.0265;
+        public static double SHOOTER_CALCULATOR_KP = 0;
         public static double FLYWHEEL_DIAMETER_INCHES = 2.834645669;
         public static double SHOT_EFFICIENCY = 1.0;
 
@@ -381,27 +381,27 @@ public final class RobotConstants {
     public static final class ThreeTipShots {
         // ---- Preload shot, taken at the start ----
         @Sorter(sort = 10) public static double PRELOAD_RPM = 1775;
-        @Sorter(sort = 20) public static double PRELOAD_P = 0.0318;
+        @Sorter(sort = 20) public static double PRELOAD_P = 0;
         @Sorter(sort = 30) public static double PRELOAD_TURRET_DEG = 0;
 
         // ---- TOP_ANGLE_SHOOT_1 ----
         @Sorter(sort = 40) public static double TOP_SHOOT_1_RPM = 1775;
-        @Sorter(sort = 50) public static double TOP_SHOOT_1_P = 0.032;
+        @Sorter(sort = 50) public static double TOP_SHOOT_1_P = 0;
         @Sorter(sort = 60) public static double TOP_SHOOT_1_TURRET_DEG = 0;
 
         // ---- TOP_ANGLE_SHOOT_2 ----
         @Sorter(sort = 70) public static double TOP_SHOOT_2_RPM = 1775;
-        @Sorter(sort = 80) public static double TOP_SHOOT_2_P = 0.032;
+        @Sorter(sort = 80) public static double TOP_SHOOT_2_P = 0;
         @Sorter(sort = 90) public static double TOP_SHOOT_2_TURRET_DEG = 0;
 
         // ---- BOTTOM_ANGLE_SHOOT_1 ----
         @Sorter(sort = 100) public static double BOTTOM_SHOOT_1_RPM = 1775;
-        @Sorter(sort = 110) public static double BOTTOM_SHOOT_1_P = 0.032;
+        @Sorter(sort = 110) public static double BOTTOM_SHOOT_1_P = 0;
         @Sorter(sort = 120) public static double BOTTOM_SHOOT_1_TURRET_DEG = 0;
 
         // ---- BOTTOM_ANGLE_SHOOT_2 ----
         @Sorter(sort = 130) public static double BOTTOM_SHOOT_2_RPM = 1775;
-        @Sorter(sort = 140) public static double BOTTOM_SHOOT_2_P = 0.032;
+        @Sorter(sort = 140) public static double BOTTOM_SHOOT_2_P = 0;
         @Sorter(sort = 150) public static double BOTTOM_SHOOT_2_TURRET_DEG = 0;
     }
 
@@ -811,6 +811,19 @@ public final class RobotConstants {
         @Sorter(sort = 1150) public static double BOTTOM_ANGLE_SHOOT_2_SPLIT_1 = 0.5;
     }
 
+    /**
+     * TeleOp shoot (Gamepad 2 R1) mode, switchable in Panels (RobotConstants > TeleOpShoot).
+     * Old: opens the gate and feeds until R1 is released. New: two short passes (gate wait
+     * and feed each), then stops.
+     */
+    @Configurable
+    public static final class TeleOpShoot {
+        /** true = new two-pass shot, false = old (feed while R1 is held). */
+        public static boolean TWO_PASS = true;
+        public static double PASS_GATE_WAIT_MS = 100.0;
+        public static double PASS_FEED_MS = 100.0;
+    }
+
     public static final class Auto {
         public static final double SPIN_UP_TIMEOUT_MS = 3000.0;
 
@@ -858,9 +871,9 @@ public final class RobotConstants {
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
         @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0;
         @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1600;
-        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.025;
+        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0;
 
         @Sorter(sort = 10) public static double POINT1_X = 11;
         @Sorter(sort = 11) public static double POINT1_Y = 25;
@@ -915,9 +928,9 @@ public final class RobotConstants {
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
         @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0;
         @Sorter(sort = 7) public static double SECOND_SHOT_RPM = 1600;
-        @Sorter(sort = 8) public static double SECOND_SHOT_P = 0.025;
+        @Sorter(sort = 8) public static double SECOND_SHOT_P = 0;
 
         // Garden intake
         @Sorter(sort = 10) public static double POINT1_X = 10;
@@ -979,10 +992,10 @@ public final class RobotConstants {
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
         @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0;
 
         @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1600;
-        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.025;
+        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0;
 
         @Sorter(sort = 10) public static double POINT1_X = 11;
         @Sorter(sort = 11) public static double POINT1_Y = 25;
@@ -1032,7 +1045,7 @@ public final class RobotConstants {
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
         @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1775;
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0318;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0;
 
         @Sorter(sort = 7) public static double WAIT_BEFORE_FIRST_SHOT_MS = 500;
 
@@ -1053,7 +1066,7 @@ public final class RobotConstants {
         @Sorter(sort = 33) public static double POINT3_CONTROL1_X = 41.8772;
         @Sorter(sort = 34) public static double POINT3_CONTROL1_Y = 65;
         @Sorter(sort = 35) public static double POINT3_SHOT_RPM = 1775;
-        @Sorter(sort = 36) public static double POINT3_SHOT_P = 0.032;
+        @Sorter(sort = 36) public static double POINT3_SHOT_P = 0;
 
         @Sorter(sort = 40) public static double POINT4_X = 52;
         @Sorter(sort = 41) public static double POINT4_Y = 117;
@@ -1065,7 +1078,7 @@ public final class RobotConstants {
         @Sorter(sort = 51) public static double POINT5_Y = 128;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 90;
         @Sorter(sort = 53) public static double POINT5_SHOT_RPM = 1650;
-        @Sorter(sort = 54) public static double POINT5_SHOT_P = 0.0265;
+        @Sorter(sort = 54) public static double POINT5_SHOT_P = 0;
 
         @Sorter(sort = 60) public static double POINT6_X = 52;
         @Sorter(sort = 61) public static double POINT6_Y = 117;
@@ -1091,7 +1104,7 @@ public final class RobotConstants {
         @Sorter(sort = 103) public static double POINT10_CONTROL1_X = 52;
         @Sorter(sort = 104) public static double POINT10_CONTROL1_Y = 106;
         @Sorter(sort = 105) public static double POINT10_SHOT_RPM = 1781;
-        @Sorter(sort = 106) public static double POINT10_SHOT_P = 0.032;
+        @Sorter(sort = 106) public static double POINT10_SHOT_P = 0;
 
         @Sorter(sort = 110) public static double WAIT_AFTER_INTAKE_START_MS = 750;
         @Sorter(sort = 111) public static double WAIT_AFTER_INTAKE_STOP_MS = 500;
@@ -1140,7 +1153,7 @@ public final class RobotConstants {
 
         // The RPM and P that spot B of ShooterSettings (34, 14) has since the 2026-12-28 retune.
         @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1684;
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.029;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0;
         /**
          * Spot B scores with the turret at 59 degrees on the field, 31 to the right on the
          * robot. The start position is 7 in from spot B, which makes it 30.5.
@@ -1185,7 +1198,7 @@ public final class RobotConstants {
          * has the values from before that retune.
          */
         @Sorter(sort = 35) public static double POINT3_SHOT_RPM = 1685;
-        @Sorter(sort = 36) public static double POINT3_SHOT_P = 0.029;
+        @Sorter(sort = 36) public static double POINT3_SHOT_P = 0;
         /** Calculated from the hive position (59.25, 91). Not measured. */
         @Sorter(sort = 37) public static double POINT3_TURRET_DEG = 2;
 
@@ -1206,7 +1219,7 @@ public final class RobotConstants {
          * short of it: higher.
          */
         @Sorter(sort = 53) public static double POINT5_SHOT_RPM = 1550;
-        @Sorter(sort = 54) public static double POINT5_SHOT_P = 0.029;
+        @Sorter(sort = 54) public static double POINT5_SHOT_P = 0;
         /**
          * Calculated from the hive position (59.25, 91). Not measured. The robot faces the top
          * wall here, so the turret points backwards.
@@ -1234,7 +1247,7 @@ public final class RobotConstants {
         @Sorter(sort = 84) public static double POINT8_CONTROL1_Y = 52.7261;
         // The RPM and P measured at the BOTTOM_ANGLE_SHOOT place on 2026-12-28.
         @Sorter(sort = 85) public static double POINT8_SHOT_RPM = 1685;
-        @Sorter(sort = 86) public static double POINT8_SHOT_P = 0.029;
+        @Sorter(sort = 86) public static double POINT8_SHOT_P = 0;
         /**
          * Straight ahead, which is halfway between two values that disagree by 10 degrees:
          * ShooterSettings has 62 degrees on the field for this place, 5 to the left on the
@@ -1254,7 +1267,7 @@ public final class RobotConstants {
         @Sorter(sort = 101) public static double POINT10_Y = 16;
         @Sorter(sort = 102) public static double POINT10_HEADING_DEG = 57;
         @Sorter(sort = 103) public static double POINT10_SHOT_RPM = 1685;
-        @Sorter(sort = 104) public static double POINT10_SHOT_P = 0.029;
+        @Sorter(sort = 104) public static double POINT10_SHOT_P = 0;
         /** The same place as point 8: see {@link #POINT8_TURRET_DEG}. */
         @Sorter(sort = 105) public static double POINT10_TURRET_DEG = 0;
 
@@ -1403,10 +1416,10 @@ public final class RobotConstants {
          * measured on 2026-12-28; the P is the one every shot of 3TIP_HR uses.
          */
         @Sorter(sort = 13) public static double FIRST_SHOT_RPM = 1665;
-        @Sorter(sort = 14) public static double FIRST_SHOT_P = 0.029;
+        @Sorter(sort = 14) public static double FIRST_SHOT_P = 0;
         /** The second shot (the balls from the corner): the same place, so the same values. */
         @Sorter(sort = 15) public static double SECOND_SHOT_RPM = 1665;
-        @Sorter(sort = 16) public static double SECOND_SHOT_P = 0.029;
+        @Sorter(sort = 16) public static double SECOND_SHOT_P = 0;
 
         /**
          * True holds the turret on {@link #TURRET_DEG} with its encoder for the whole auto, so
