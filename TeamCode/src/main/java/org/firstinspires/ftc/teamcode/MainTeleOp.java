@@ -581,10 +581,6 @@ public class MainTeleOp extends OpMode {
             telemetry.addLine("G2: Dpad Up = turret faces STRAIGHT AHEAD on the robot");
             telemetry.addLine("G2: Dpad Left/Right HOLD = move turret left/right by hand, stops where released"
                     + " (Dpad LEFT must turn it LEFT and make the angle go UP)");
-            if (RobotConstants.Turret.TOUCHPAD_JOG_ENABLED) {
-                telemetry.addLine("G1: finger on the LEFT / RIGHT part of the touchpad = move turret left/right,"
-                        + " lift the finger to stop");
-            }
         }
     }
 
@@ -1406,11 +1402,6 @@ public class MainTeleOp extends OpMode {
      *       bottom hive side.</li>
      * </ul>
      *
-     * <p>Gamepad 1 touchpad: a finger resting on the LEFT part of the touchpad moves the turret
-     * left, on the RIGHT part moves it right, exactly like Dpad Left / Right. Lifting the finger,
-     * or sliding it back to the middle, stops the turret. The touchpad does not have to be
-     * pressed down. See {@link RobotConstants.Turret#TOUCHPAD_JOG_ENABLED}.
-     *
      * <p>Dpad Up and Down also clear a turret fault stop and try again. While a jog button
      * is held it wins over Up / Down; press Up or Down after letting go.
      *
@@ -1422,28 +1413,16 @@ public class MainTeleOp extends OpMode {
         boolean forwardPressed = turretForwardToggle.update(operatorPad.dpad_up);
         boolean hivePressed = turretHiveToggle.update(operatorPad.dpad_down);
 
-        // Gamepad 1 touchpad: finger left or right of the middle. Read from driverPad, which
-        // in SoloTeleOp is a made-up pad with no touchpad, so there the touchpad stays the
-        // button that gives the others their second job.
-        boolean touchLeft = false;
-        boolean touchRight = false;
-        if (RobotConstants.Turret.TOUCHPAD_JOG_ENABLED && driverPad.touchpad_finger_1) {
-            double fingerX = driverPad.touchpad_finger_1_x;
-            touchLeft = fingerX < -RobotConstants.Turret.TOUCHPAD_JOG_DEADZONE;
-            touchRight = fingerX > RobotConstants.Turret.TOUCHPAD_JOG_DEADZONE;
-        }
-
         // The turret buttons win over chassis align: from now on it must not hand the
         // turret back to its old mode.
         if (operatorPad.dpad_up || operatorPad.dpad_down
-                || operatorPad.dpad_left || operatorPad.dpad_right
-                || touchLeft || touchRight) {
+                || operatorPad.dpad_left || operatorPad.dpad_right) {
             turretHeldByAlign = false;
         }
 
         // Manual move: held buttons, not edges. Left = +power (counterclockwise).
-        boolean jogLeft = operatorPad.dpad_left || touchLeft;
-        boolean jogRight = operatorPad.dpad_right || touchRight;
+        boolean jogLeft = operatorPad.dpad_left;
+        boolean jogRight = operatorPad.dpad_right;
         if (jogLeft != jogRight) {
             turret.jog(jogLeft ? RobotConstants.Turret.JOG_POWER : -RobotConstants.Turret.JOG_POWER);
             turretJogging = true;

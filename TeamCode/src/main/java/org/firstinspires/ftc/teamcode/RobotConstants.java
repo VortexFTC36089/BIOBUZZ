@@ -132,14 +132,6 @@ public final class RobotConstants {
 
         public static double JOG_POWER = 0.14;
 
-        /** True lets a finger on the Gamepad 1 touchpad move the turret left / right (Main TeleOp). */
-        public static boolean TOUCHPAD_JOG_ENABLED = true;
-        /**
-         * How far from the middle of the touchpad the finger must be before the turret moves.
-         * The touchpad reads -1 at its left edge, 0 in the middle and +1 at its right edge.
-         */
-        public static double TOUCHPAD_JOG_DEADZONE = 0.25;
-
         public static double DIRECTION_MONITOR_MIN_POWER = 0.30;
 
         public static double RUNAWAY_DEGREES = 10.0;
@@ -894,8 +886,8 @@ public final class RobotConstants {
         @Sorter(sort = 51) public static double POINT5_Y = 49;
         @Sorter(sort = 52) public static double POINT5_HEADING_DEG = 180;
 
-        @Sorter(sort = 60) public static double POINT6_X = 52;
-        @Sorter(sort = 61) public static double POINT6_Y = 126;
+        @Sorter(sort = 60) public static double POINT6_X = 51;
+        @Sorter(sort = 61) public static double POINT6_Y = 126.25;
         @Sorter(sort = 62) public static double POINT6_HEADING_DEG = 90;
 
         @Sorter(sort = 70) public static double PARK_X = 17;
@@ -910,14 +902,14 @@ public final class RobotConstants {
      */
     @Configurable
     public static final class ThreeTipAutoPoints {
-        @Sorter(sort = 0) public static double START_X = 56.7967;
-        @Sorter(sort = 1) public static double START_Y = 6.5659;
+        @Sorter(sort = 0) public static double START_X = 59;
+        @Sorter(sort = 1) public static double START_Y = 8;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
-        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
-        @Sorter(sort = 7) public static double SECOND_SHOT_RPM = 1600;
-        @Sorter(sort = 8) public static double SECOND_SHOT_P = 0.025;
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1900;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.02;
+        @Sorter(sort = 7) public static double SECOND_SHOT_RPM = 1816;
+        @Sorter(sort = 8) public static double SECOND_SHOT_P = 0.02;
 
         // Garden intake
         @Sorter(sort = 10) public static double POINT1_X = 10;
