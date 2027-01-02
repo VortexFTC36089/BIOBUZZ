@@ -28,6 +28,7 @@ import org.firstinspires.ftc.teamcode.outtake.ShooterCalculator;
 import org.firstinspires.ftc.teamcode.outtake.ShooterRPMTable;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
 
@@ -482,6 +483,9 @@ public class ThreeTipAuto extends LinearOpMode {
         // it as the TeleOp hand-off pose in case auto is stopped before it ever moves).
         syncStartPose();
 
+        // Limelight, for the start pose check on this init screen only. It is not used after Play.
+        LimelightSubsystem limelight = new LimelightSubsystem(hardwareMap);
+
         // Turret: built AFTER the follower, because its encoder is read through a
         // drive motor port (Turret.ENCODER_PORT). Not built at all while disabled.
         // It is switched off here and stays off until the turretOn() step of the routine.
@@ -516,6 +520,9 @@ public class ThreeTipAuto extends LinearOpMode {
             flowerServo.setPosition(RobotConstants.FlowerRamp.FLOWER_UP);
 
             telemetry.addLine("3tipAuto ready");
+            // Start pose check: OK / WARNING / NO TAG from the hive AprilTags. It only reports:
+            // the pose is not changed and Play is not held up.
+            limelight.addStartCheck(telemetry, start);
             telemetry.addLine("Path points: edit them in Panels (RobotConstants > ThreeTipAutoPoints)"
                     + " before Play.");
 
@@ -537,6 +544,8 @@ public class ThreeTipAuto extends LinearOpMode {
             telemetry.update();
             sleep(20);
         }
+        // The camera was only for the init screen: stop asking it for frames.
+        limelight.stop();
         if (isStopRequested()) {
             return;
         }

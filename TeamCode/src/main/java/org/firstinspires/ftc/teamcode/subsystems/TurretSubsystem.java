@@ -267,6 +267,8 @@ public class TurretSubsystem {
      * the table. See {@link #setSpotCorrectionDegrees(double)}.
      */
     private double spotCorrectionDeg = Double.NaN;
+    /** Small correction from the camera, added to the hive aim. See {@link #setVisionTrimDegrees(double)}. */
+    private double visionTrimRad = 0.0;
     private boolean enabled = true;
 
 
@@ -648,6 +650,13 @@ public class TurretSubsystem {
                     ? TurretAngleTable.aimAngle(relativeTargetAngle, currentPose, aimingAtTopSide)
                     : AngleUnit.normalizeRadians(
                             relativeTargetAngle + Math.toRadians(spotCorrectionDeg));
+        }
+
+
+        // 4. The camera's correction for odometry being a little off (0 when it sees no tag).
+        // Not while an angle is being tuned: that angle must be exactly the one typed in.
+        if (!tuning) {
+            relativeTargetAngle = AngleUnit.normalizeRadians(relativeTargetAngle + visionTrimRad);
         }
 
 
@@ -1246,6 +1255,19 @@ public class TurretSubsystem {
         // The target is about to jump: do not read the jump as target velocity.
         firstTargetSample = true;
         onTarget = false;
+    }
+
+
+    /**
+     * Sets a small extra angle (degrees, + = counterclockwise) that TRACKING adds to its aim at
+     * the hive, on top of the odometry aim and the table or spot correction. It comes from the
+     * camera ({@link LimelightSubsystem#turretTrimDegrees}) and is 0 while no tag is in view.
+     * The caller keeps it small and changes it smoothly, so it is followed like any slow
+     * movement of the target. HOME and MANUAL do not use it. Call every loop.
+     */
+    public void setVisionTrimDegrees(double degrees) {
+        visionTrimRad = Double.isNaN(degrees) || Double.isInfinite(degrees)
+                ? 0.0 : Math.toRadians(degrees);
     }
 
 

@@ -38,7 +38,8 @@ public class SoloTeleOp extends MainTeleOp {
     protected void addControlsHelp(boolean flowerServo, boolean turretPresent) {
         telemetry.addLine("SOLO: this ONE controller does everything."
                 + " Pair it as gamepad 1 (Options+Cross). Gamepad 2 is ignored.");
-        telemetry.addLine("LX/LY drive, RX turn (robot-centric)  |  Share = reset pose");
+        telemetry.addLine("LX/LY drive, RX turn (robot-centric)"
+                + "  |  Share = X and Y from the hive AprilTags (reset pose without a Limelight)");
         telemetry.addLine("Dpad Up/Down = speed +/-  |  R1 = drive to nearest flower, then lower ramp");
         telemetry.addLine("Triangle (Y) = drive to top spot (opposite pose)"
                 + "  |  Circle (B) = drive to bottom shooting spot");
@@ -77,6 +78,13 @@ public class SoloTeleOp extends MainTeleOp {
                 : "not held: buttons do their normal jobs");
         telemetry.addData("Solo controller", gamepad1.getGamepadId() == Gamepad.ID_UNASSOCIATED
                 ? "NOT CONNECTED (press Options+Cross on it)" : "connected as gamepad 1");
+    }
+
+    /** Only the one controller is needed here. */
+    @Override
+    protected String gamepadWarning() {
+        return gamepad1.getGamepadId() == Gamepad.ID_UNASSOCIATED
+                ? "CONTROLLER NOT CONNECTED (Options+Cross)" : null;
     }
 
     @Override

@@ -18,7 +18,8 @@ import org.firstinspires.ftc.teamcode.RobotConstants;
  *
  * <p>Normal jobs (just press the button):
  * <ul>
- *   <li>Left stick = drive, right stick = turn, Share = reset pose</li>
+ *   <li>Left stick = drive, right stick = turn, Share = relocalize from the Limelight
+ *       (reset pose on a robot without one)</li>
  *   <li>Dpad Up / Down = speed + / -</li>
  *   <li>Dpad Left / Right = drive to the top / bottom angle shot</li>
  *   <li>Triangle (Y) = drive to the top spot, Circle (B) = drive to the bottom shooting spot</li>
@@ -96,7 +97,7 @@ public class SoloGamepad {
         driver.left_stick_x = pad.left_stick_x;       // left stick: drive
         driver.left_stick_y = pad.left_stick_y;
         driver.right_stick_x = pad.right_stick_x;     // right stick: turn
-        driver.share = pad.share;                     // Share: reset pose
+        driver.share = pad.share;                     // Share: relocalize (Limelight) / reset pose
         driver.right_bumper = pad.right_bumper;       // R1: drive to the nearest flower, then lower the ramp
 
         // ---- Two jobs each: normal() is the plain press, shifted() is with the touchpad ----

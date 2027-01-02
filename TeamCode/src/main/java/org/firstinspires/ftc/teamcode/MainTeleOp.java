@@ -21,6 +21,7 @@ import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.DoubleSupplier;
@@ -36,6 +37,7 @@ import org.firstinspires.ftc.teamcode.outtake.ShooterCalculator;
 import org.firstinspires.ftc.teamcode.outtake.ShooterRPMTable;
 import org.firstinspires.ftc.teamcode.outtake.ShooterSettings;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
 import org.firstinspires.ftc.teamcode.homing.ChassisAlignTable;
@@ -212,6 +214,8 @@ public class MainTeleOp extends OpMode {
 
     private Follower follower;
     private TurretSubsystem turret;
+    /** The camera. Always built; it does nothing if no Limelight is in the robot configuration. */
+    private LimelightSubsystem limelight;
     protected IntakeSubsystem intake;
     protected OuttakeSubsystem outtake;
     private Servo servo;
@@ -312,6 +316,13 @@ public class MainTeleOp extends OpMode {
     private boolean flowerIsDown;
     private Command activeShoot;
     private double speedMultiplier = RobotConstants.Drive.DEFAULT_SPEED_MULTIPLIER;
+    /**
+     * True while the follower is holding the robot in place for a shot (see
+     * {@link RobotConstants.Drive#HOLD_WHILE_SHOOTING}). The sticks do not drive meanwhile.
+     */
+    private boolean shotHolding;
+    /** Time since Play, for the TIME LEFT line of the driver screen. */
+    private final ElapsedTime matchTimer = new ElapsedTime();
 
     private long lastLoopNanos;
 
@@ -388,10 +399,14 @@ public class MainTeleOp extends OpMode {
             );
         }
 
+        // Limelight: only looked up and asked for frames here. Its servo is not moved until Play.
+        limelight = new LimelightSubsystem(hardwareMap);
+
         drivingToPose = false;
         shotSpot = null;
         nearSpot = null;
         aligning = false;
+        shotHolding = false;
         FieldDrawing.reset();
         turretHeldByAlign = false;
         speedMultiplier = RobotConstants.Drive.DEFAULT_SPEED_MULTIPLIER;
@@ -531,7 +546,12 @@ public class MainTeleOp extends OpMode {
         } else {
             telemetry.addLine("Turret: DISABLED (TURRET_ENABLED = false)");
         }
+        limelight.addInitStatus(telemetry);
         addControlsHelp(FLOWER_SERVO_ENABLED, turret != null);
+        if (RobotConstants.Drive.HOLD_WHILE_SHOOTING) {
+            telemetry.addLine("The robot HOLDS its place while a shot runs and the drive sticks"
+                    + " are centred  |  any stick drives");
+        }
         addGamepadStatus();
         telemetry.update();
     }
@@ -566,6 +586,8 @@ public class MainTeleOp extends OpMode {
                 + (flowerServo ? "  |  Cross = flower up/down  |  R1 = drive to nearest flower, then lower ramp" : ""));
         telemetry.addLine("G1: L1 = drive to the NEAREST shooting spot  |  any stick cancels");
         telemetry.addLine("G1: Triangle = align chassis to the hive on/off  |  turn stick cancels");
+        telemetry.addLine("G1: Share = take X and Y from the hive AprilTags (Limelight)"
+                + "  |  Options = reset the pose to the Menu point");
         telemetry.addLine("G2: Cross hold = intake  |  Triangle hold = reverse intake");
         telemetry.addLine("G2: Square hold = transfer  |  Circle hold = reverse transfer");
         telemetry.addLine("G2: L2 hold = open gate  |  R1 hold = shoot balls");
@@ -620,6 +642,8 @@ public class MainTeleOp extends OpMode {
         intakeLocked = false;
         aimedRumbleDone = false;
         notAimedTimer.reset();
+        shotHolding = false;
+        matchTimer.reset();
         // TeleOp started on its own (no autonomous zero was kept): turn the turret to its
         // start angle and hold it until the first shot or Gamepad 2 Dpad Down / Up.
         // Straight after an autonomous the turret keeps tracking instead.
@@ -667,7 +691,8 @@ public class MainTeleOp extends OpMode {
 
         // Check for driver cancel BEFORE scaling by speedMultiplier so the stick
         // cancel threshold stays the same at low speed settings.
-        if (drivingToPose && driverIsMoving(forward, strafe, turn)) {
+        boolean sticksMoved = driverIsMoving(forward, strafe, turn);
+        if (drivingToPose && sticksMoved) {
             drivingToPose = false;
             flowerLowerPending = false;
         }
@@ -708,21 +733,31 @@ public class MainTeleOp extends OpMode {
         strafe *= speedMultiplier;
         turn *= speedMultiplier;
 
-        // Share (labeled Create on a PS5 controller) resets the Pinpoint pose to the
-        // requested known position.
-        // Cancel automation first so it cannot immediately drive away from the reset pose.
-        // Share and Menu (Options) reset to their own poses, see RobotConstants.ResetPoints.
+        // Share (labeled Create on a PS5 controller) relocalizes from the Limelight: X and Y
+        // come from the hive AprilTags, the heading stays the Pinpoint's. With no tag in view
+        // nothing changes. Without a Limelight on the robot, Share resets the pose to its
+        // fixed point as before. Menu (Options) always resets to its fixed point, see
+        // RobotConstants.ResetPoints.
+        // Cancel automation first so it cannot immediately drive away from the new pose.
         boolean resetShare = backToggle.update(driverPad.share);
         boolean resetMenu = menuResetToggle.update(driverPad.options);
+        if (resetShare && limelight.isPresent()) {
+            resetShare = false;
+            relocalizeFromLimelight();
+        }
         if (resetShare || resetMenu) {
             stopAlign();
             drivingToPose = false;
             flowerLowerPending = false;
+            // A hold for the shot was for the old pose: it is taken again below, at the new one.
+            shotHolding = false;
             follower.setPose(resetShare
                     ? RobotConstants.ResetPoints.sharePose()
                     : RobotConstants.ResetPoints.menuPose());
             follower.manual(0.0, 0.0, 0.0);
             fieldCentricOffsetRad = 0.0;
+            // What the camera knew belonged to the old pose.
+            limelight.onPoseReset(null);
         }
 
         // ---- Optional drive-to-pose (each button needs its OWN edge detector) ----
@@ -772,6 +807,8 @@ public class MainTeleOp extends OpMode {
         }
 
         // ---- Drive ----
+        // Hold the robot in place for a shot while the sticks are centred (HOLD_WHILE_SHOOTING).
+        updateShotHold(sticksMoved);
         if (drivingToPose) {
             if (!follower.isBusy()) {
                 drivingToPose = false;
@@ -785,6 +822,8 @@ public class MainTeleOp extends OpMode {
         } else {
             if (aligning && alignUsesHold) {
                 // The follower is holding the pose set in startAlign(): no stick drive.
+            } else if (shotHolding) {
+                // The follower is holding the pose set in updateShotHold(): no stick drive.
             } else {
                 if (aligning) {
                     // Not scaled by the speed multiplier: a scaled-down turn could be too weak to move.
@@ -837,16 +876,19 @@ public class MainTeleOp extends OpMode {
         nearSpot = findNearSpot(follower.pose());
         ShotSpot flywheelSpot = flywheelSpot();
         double[] flywheelOverride = flywheelOverride();
+        // The pose the distance to the hive is taken from: the Limelight's while it sees a hive
+        // tag (so the RPM follows the camera's distance), the odometry pose otherwise.
+        Pose shooterPose = limelight.shooterPose(follower.pose());
         if (flywheelOverride != null) {
             outtake.outtakeAt(flywheelOverride[0], flywheelOverride[1]);
         } else if (usingShooterCalculator()) {
             // Shot spots do not change the flywheels while the calculator is in use.
-            outtake.outtakeAt(calculatorRpmFor(follower.pose()),
+            outtake.outtakeAt(calculatorRpmFor(shooterPose),
                     RobotConstants.Outtake.SHOOTER_CALCULATOR_KP);
         } else if (flywheelSpot != null) {
             outtake.outtakeAt(flywheelSpot.rpm.getAsDouble(), flywheelSpot.kp.getAsDouble());
         } else {
-            outtake.outtakeFrom(follower.pose());
+            outtake.outtakeFrom(shooterPose);
         }
         if (!shooting) {
             boolean gateHeld = operatorPad.left_trigger > RobotConstants.Intake.TRIGGER_DEADZONE;
@@ -878,9 +920,24 @@ public class MainTeleOp extends OpMode {
         // reading the pose and aiming the turret.
         updateIntakeFullBuzz();
         follower.update();
-        // Aim with the freshest localizer pose, every loop, no blocking.
+        // Limelight: point the camera at the hive side the turret aims at (the side on the
+        // robot's half of the field without a turret) and take in its newest frame.
+        Pose odometryPose = follower.pose();
+        boolean topSide = turret != null
+                ? turret.isAimingAtTopSide()
+                : odometryPose.y() >= RobotConstants.Turret.SIDE_SWITCH_Y_INCHES;
+        limelight.update(odometryPose,
+                topSide ? RobotConstants.Turret.TOP_TARGET_X_INCHES
+                        : RobotConstants.Turret.BOTTOM_TARGET_X_INCHES,
+                topSide ? RobotConstants.Turret.TOP_TARGET_Y_INCHES
+                        : RobotConstants.Turret.BOTTOM_TARGET_Y_INCHES);
+        // Aim with the freshest localizer pose, every loop, no blocking. The camera adds a
+        // small, limited trim on top while it sees a hive tag; without one the trim fades to 0
+        // and the aim is the odometry aim alone.
         if (turret != null) {
-            turret.update(follower.pose());
+            turret.setVisionTrimDegrees(limelight.turretTrimDegrees(
+                    odometryPose, turret.getTargetX(), turret.getTargetY()));
+            turret.update(odometryPose);
             updateAimedRumble();
         }
 
@@ -914,10 +971,41 @@ public class MainTeleOp extends OpMode {
         if (turret != null) {
             turret.stop();
         }
+        if (limelight != null) {
+            limelight.stop();
+        }
         if (follower != null) {
             follower.manual(0.0, 0.0, 0.0);
             follower.update();
         }
+    }
+
+    /**
+     * Gamepad 1 Share with a Limelight on the robot: sets the follower's X and Y to where the
+     * camera sees the robot from the hive AprilTags. The heading is kept, because the Pinpoint
+     * measures it better than the camera can. With no tag in view the pose is left alone and
+     * the Driver Station says so. Gamepad 1 buzzes twice when the pose was changed.
+     */
+    private void relocalizeFromLimelight() {
+        Pose before = follower.pose();
+        Pose seen = limelight.relocalizedPose(before);
+        if (seen == null) {
+            limelight.setRelocalizeNote("NO TAG in view: the pose was NOT changed");
+            return;
+        }
+        // Cancel automation first so it cannot drive on along a path made for the old pose.
+        stopAlign();
+        drivingToPose = false;
+        flowerLowerPending = false;
+        // A hold for the shot was for the old pose: it is taken again at the new one.
+        shotHolding = false;
+        follower.setPose(seen);
+        follower.manual(0.0, 0.0, 0.0);
+        limelight.onPoseReset(String.format(java.util.Locale.US,
+                "done: X %+.1f in, Y %+.1f in (now %.1f, %.1f)",
+                seen.x() - before.x(), seen.y() - before.y(), seen.x(), seen.y()));
+        // The real controller, not driverPad: in SoloTeleOp that one is made up and cannot vibrate.
+        gamepad1.rumbleBlips(2);
     }
 
     /** For subclasses: lines shown at the very top of the driving screen. Main TeleOp has none. */
@@ -1170,6 +1258,43 @@ public class MainTeleOp extends OpMode {
             turret.setHomeAngle(Math.toRadians(RobotConstants.Turret.HOME_ANGLE_DEGREES));
             turret.setMode(turretModeBeforeAlign);
         }
+    }
+
+    /**
+     * Holds the robot where it is while a shot runs and the drive sticks are centred, so a
+     * push does not spoil the shot (see {@link RobotConstants.Drive#HOLD_WHILE_SHOOTING}).
+     * Pedro's follower holds the place and the heading the robot had when the hold began.
+     *
+     * <p>The hold begins only once the robot has all but stopped, so a robot that is still
+     * rolling is not pulled back. It ends when the shot ends or a stick is moved: the next
+     * stick command takes the follower back, as after a chassis align. It never takes over
+     * from a drive to a spot or from chassis align. Call every loop, before the drive command.
+     *
+     * @param sticksMoved whether any drive stick is outside the cancel deadzone
+     */
+    private void updateShotHold(boolean sticksMoved) {
+        boolean wanted = RobotConstants.Drive.HOLD_WHILE_SHOOTING
+                && shotButtonHeld() && !sticksMoved && !drivingToPose && !aligning;
+        if (!wanted) {
+            shotHolding = false;
+            return;
+        }
+        if (shotHolding) {
+            return;
+        }
+        double speed = follower.velocity().linSpeed();
+        double turnDegPerSec = Math.toDegrees(follower.velocity().omega);
+        if (speed <= RobotConstants.Drive.SHOT_HOLD_MAX_SPEED_IN_PER_S
+                && Math.abs(turnDegPerSec) <= RobotConstants.Drive.SHOT_HOLD_MAX_TURN_DEG_PER_S) {
+            follower.hold(follower.pose());
+            shotHolding = true;
+        }
+    }
+
+    /** @return true while a shot is asked for: Gamepad 2 R1, or the gate held open with L2 */
+    private boolean shotButtonHeld() {
+        return operatorPad.right_bumper
+                || operatorPad.left_trigger > RobotConstants.Intake.TRIGGER_DEADZONE;
     }
 
     /**
@@ -1455,6 +1580,184 @@ public class MainTeleOp extends OpMode {
 
         Pose pose = follower.pose();
         addTopTelemetry();
+        addDriverScreen(pose);
+        if (showTuningLines()) {
+            addTuningTelemetry(pose, loopMs);
+        } else {
+            telemetry.addLine("Tuning lines are hidden (Panels: DriverScreen.SHOW_TUNING_LINES)");
+        }
+        telemetry.update();
+    }
+
+    /**
+     * @return true when the tuning lines are shown below the driver screen: the Panels switch
+     *         {@link RobotConstants.DriverScreen#SHOW_TUNING_LINES} is on, or a tuning mode
+     *         that needs them is. A tuning OpMode returns true.
+     */
+    protected boolean showTuningLines() {
+        return RobotConstants.DriverScreen.SHOW_TUNING_LINES
+                || ShooterRPMTable.TUNING_MODE
+                || TurretAngleTable.isTuning();
+    }
+
+    /**
+     * For subclasses: the text shown on the WARNINGS line when a controller this OpMode needs
+     * is not connected.
+     *
+     * @return the warning, or {@code null} when every controller is connected
+     */
+    protected String gamepadWarning() {
+        if (gamepad1.getGamepadId() == Gamepad.ID_UNASSOCIATED) {
+            return "GAMEPAD 1 NOT CONNECTED (Options+Cross)";
+        }
+        if (gamepad2.getGamepadId() == Gamepad.ID_UNASSOCIATED) {
+            return "GAMEPAD 2 NOT CONNECTED (Options+Circle)";
+        }
+        return null;
+    }
+
+    /**
+     * The short driver screen: the five lines a driver needs in a match, always in the same
+     * order at the top of the Driver Station. Everything else is a tuning line (see
+     * {@link #showTuningLines()}).
+     */
+    private void addDriverScreen(Pose pose) {
+        telemetry.addData("SHOT", shotText(pose));
+        telemetry.addData("INTAKE", intakeText());
+        telemetry.addData("TIME LEFT", timeLeftText());
+        telemetry.addData("DRIVE", driveText());
+        telemetry.addData("WARNINGS", warningsText());
+    }
+
+    /**
+     * SHOT line: READY when a ball fired now would leave with the flywheels at speed and the
+     * aim on the hive, otherwise what it is still waiting for. It only reports: R1 still
+     * shoots at once, ready or not.
+     */
+    private String shotText(Pose pose) {
+        StringBuilder waitingFor = new StringBuilder();
+        if (!outtake.atSpeed()) {
+            waitingFor.append(String.format(Locale.US, "flywheels %.0f / %.0f of %.0f RPM",
+                    outtake.getLeftRpm(), outtake.getRightRpm(), outtake.getTargetRpm()));
+        }
+        if (aligning) {
+            double errorDeg = alignUsesHold
+                    ? Math.toDegrees(AngleUnit.normalizeRadians(alignHoldHeadingRad - pose.heading()))
+                    : chassisAligner.getErrorDegrees();
+            boolean aligned = alignUsesHold
+                    ? Math.abs(errorDeg) <= RobotConstants.ChassisAlign.TOLERANCE_DEGREES
+                    : chassisAligner.isAligned();
+            if (!aligned) {
+                addReason(waitingFor, String.format(Locale.US,
+                        "chassis %.1f deg off the hive", errorDeg));
+            }
+        }
+        String note = "";
+        if (turret != null) {
+            if (turret.hasEncoderFault()) {
+                addReason(waitingFor, "turret STOPPED");
+            } else if (turret.getMode() == TurretSubsystem.TurretMode.TRACKING) {
+                if (!turret.isAimedAtTarget()) {
+                    // On its angle but not aimed: the hive is past a turret soft limit.
+                    addReason(waitingFor, turret.isOnTarget()
+                            ? "turret at its limit (turn the robot)" : "turret aiming");
+                }
+            } else if (!aligning) {
+                // The operator has parked the turret: the screen cannot tell where it points.
+                note = " (turret " + turret.getMode() + ", NOT tracking the hive)";
+            }
+        }
+        boolean shooting = isShootActive() || outtake.isGateOpen();
+        if (waitingFor.length() == 0) {
+            return (shooting ? "SHOOTING" : "READY") + note;
+        }
+        return (shooting ? "SHOOTING, but " : "NOT READY: ") + waitingFor + note;
+    }
+
+    /** Adds one more thing to a comma-separated list. */
+    private static void addReason(StringBuilder list, String reason) {
+        if (list.length() > 0) {
+            list.append(", ");
+        }
+        list.append(reason);
+    }
+
+    /**
+     * INTAKE line: whether the robot is full (from {@link IntakeFullDetector}) and what the
+     * intake is doing. The robot does not count single balls, so it is "full" or "not full".
+     */
+    private String intakeText() {
+        String doing = intake.getState() == IntakeSubsystem.IntakeState.INTAKING ? "running"
+                : intake.getState() == IntakeSubsystem.IntakeState.REVERSING ? "REVERSING" : "off";
+        if (!RobotConstants.Intake.FULL_BUZZ_ENABLED) {
+            return doing + " (full check is OFF)";
+        }
+        if (intakeIsLocked()) {
+            return "FULL, intake button locked: shoot, open the gate or reverse to unlock";
+        }
+        return intakeFull.isFull() ? "FULL, " + doing : "not full, " + doing;
+    }
+
+    /**
+     * TIME LEFT line: counts down {@link RobotConstants.DriverScreen#MATCH_SECONDS} from Play.
+     * It is the robot's own count from the Play button, not the field's timer.
+     */
+    private String timeLeftText() {
+        double sincePlay = matchTimer.seconds();
+        double matchSeconds = RobotConstants.DriverScreen.MATCH_SECONDS;
+        if (!(matchSeconds > 0.0)) {
+            return minutesAndSeconds(sincePlay) + " since Play";
+        }
+        double left = matchSeconds - sincePlay;
+        return left > 0.0 ? minutesAndSeconds(left) : "0:00 (time is up)";
+    }
+
+    /** @return seconds as m:ss, rounded up so it reaches 0:00 only when the time is over */
+    private static String minutesAndSeconds(double seconds) {
+        int whole = (int) Math.ceil(Math.max(0.0, seconds));
+        return String.format(Locale.US, "%d:%02d", whole / 60, whole % 60);
+    }
+
+    /** DRIVE line: who is driving the robot right now, the sticks or an automatic move. */
+    private String driveText() {
+        if (drivingToPose) {
+            return "DRIVING TO " + (flowerLowerPending ? "the flower"
+                    : shotSpot != null ? "spot " + shotSpot : "a spot") + " (any stick cancels)";
+        }
+        if (aligning) {
+            return "ALIGNING the chassis to the hive";
+        }
+        if (shotHolding) {
+            return "HOLDING its place for the shot (any stick drives)";
+        }
+        return String.format(Locale.US, "sticks, %.0f%% speed%s",
+                speedMultiplier * 100.0, fieldCentric ? ", field-centric" : "");
+    }
+
+    /** WARNINGS line: everything that is wrong right now, or "none". */
+    private String warningsText() {
+        StringBuilder warnings = new StringBuilder();
+        String pads = gamepadWarning();
+        if (pads != null) {
+            addReason(warnings, pads);
+        }
+        if (turret != null && turret.hasEncoderFault()) {
+            addReason(warnings, "TURRET STOPPED (G2 Dpad Down tries again)");
+        }
+        if (!outtake.getControllerFault().isEmpty()) {
+            addReason(warnings, "FLYWHEELS: " + outtake.getControllerFault());
+        }
+        if (flywheelOverride() == null && usingShooterCalculator() && calculatorFellBack) {
+            addReason(warnings, "no calculated shot from here (table RPM is used)");
+        }
+        return warnings.length() > 0 ? warnings.toString() : "none";
+    }
+
+    /**
+     * Every tuning line: turret, Limelight, chassis align, pose, intake current, flywheels
+     * and loop time. Shown below the driver screen when {@link #showTuningLines()} says so.
+     */
+    private void addTuningTelemetry(Pose pose, double loopMs) {
         // Turret first: its state, warnings and angles must be visible without
         // scrolling the Driver Station, because they show why it is or is not aiming.
         if (turret != null) {
@@ -1471,6 +1774,7 @@ public class MainTeleOp extends OpMode {
         } else {
             telemetry.addData("Turret", "DISABLED (TURRET_ENABLED = false)");
         }
+        limelight.addTelemetry(telemetry, pose);
         if (aligning && alignUsesHold) {
             double errorDeg = Math.toDegrees(AngleUnit.normalizeRadians(
                     alignHoldHeadingRad - pose.heading()));
@@ -1519,7 +1823,10 @@ public class MainTeleOp extends OpMode {
             telemetry.addData("Shooter spot", "%s: %.0f RPM, Kp L %.5f / R %.5f",
                     flywheelSpot(), outtake.getTargetRpm(), outtake.getLeftKp(), outtake.getRightKp());
         } else {
-            ShooterRPMTable.addTelemetry(telemetry, pose);
+            // The same pose the flywheels were set from: the camera's while it sees a hive tag.
+            telemetry.addData("Hive distance from", limelight.isUsedForRpm()
+                    ? "LIMELIGHT (hive tag in view)" : "odometry");
+            ShooterRPMTable.addTelemetry(telemetry, limelight.shooterPose(pose));
         }
         telemetry.addData("Outtake Motor", outtake.getMotorState());
         telemetry.addData("Outtake RPM (L/R)", "%.0f / %.0f (target=%.0f, atSpeed=%b)",
@@ -1538,6 +1845,5 @@ public class MainTeleOp extends OpMode {
         addGamepadStatus();
         telemetry.addData("Drive to pose", drivingToPose ? "FOLLOWING" : "OFF");
         telemetry.addData("Loop (ms)", loopMs);
-        telemetry.update();
     }
 }

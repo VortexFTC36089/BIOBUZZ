@@ -23,6 +23,7 @@ import org.firstinspires.ftc.teamcode.RobotConstants;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import org.firstinspires.ftc.teamcode.misc.RobotBlackboard;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
 
@@ -344,6 +345,9 @@ public class Auto_3_Tip_Alliance_First extends LinearOpMode {
         // as the TeleOp hand-off pose in case auto is stopped before it ever moves).
         syncStartPose();
 
+        // Limelight, for the start pose check on this init screen only. It is not used after Play.
+        LimelightSubsystem limelight = new LimelightSubsystem(hardwareMap);
+
         // Built after the follower: its encoder is read through a drive motor port.
         turret = new TurretSubsystem(hardwareMap);
         turret.setMode(TurretSubsystem.TurretMode.HOME);
@@ -360,9 +364,14 @@ public class Auto_3_Tip_Alliance_First extends LinearOpMode {
             syncStartPose();
             flowerServo.setPosition(RobotConstants.FlowerRamp.FLOWER_UP);
             telemetry.addLine("3_tip_Auto_Alliance_First ready - turret must point straight forward");
+            // Start pose check: OK / WARNING / NO TAG from the hive AprilTags. It only reports:
+            // the pose is not changed and Play is not held up.
+            limelight.addStartCheck(telemetry, start);
             telemetry.update();
             sleep(20);
         }
+        // The camera was only for the init screen: stop asking it for frames.
+        limelight.stop();
         if (isStopRequested()) {
             return;
         }

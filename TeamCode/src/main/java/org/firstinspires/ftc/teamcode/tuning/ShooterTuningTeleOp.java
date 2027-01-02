@@ -36,7 +36,8 @@ import org.firstinspires.ftc.teamcode.outtake.ShooterSettings;
  * A point whose X and Y are both 0 is not set and is not driven to. Any stick cancels the
  * drive.
  *
- * <p>Other buttons: sticks drive, Share resets the pose, R1 hold = intake,
+ * <p>Other buttons: sticks drive, Share relocalizes from the Limelight (or resets the pose on a
+ * robot without one), R1 hold = intake,
  * R2 hold = shoot balls, L2 hold = open the gate.
  */
 @TeleOp(name = RobotConstants.OpModeNames.SHOOTER_TUNING_TELEOP,
@@ -180,7 +181,8 @@ public class ShooterTuningTeleOp extends MainTeleOp {
                 + " Dpad Up = 5, Right = 6, Down = 7, Left = 8");
         telemetry.addLine("Hold L1 + Cross = 9, Circle = 10, Square = 11, Triangle = 12,"
                 + " Dpad Up = 13  |  any stick cancels");
-        telemetry.addLine("LX/LY drive, RX turn  |  Share = reset pose");
+        telemetry.addLine("LX/LY drive, RX turn"
+                + "  |  Share = X and Y from the hive AprilTags (reset pose without a Limelight)");
         telemetry.addLine("R1 hold = intake  |  R2 hold = shoot balls  |  L2 hold = open gate");
         telemetry.addLine("Outtake flywheels run the whole time after Play");
     }
@@ -233,6 +235,19 @@ public class ShooterTuningTeleOp extends MainTeleOp {
     protected void addGamepadStatus() {
         telemetry.addData("Controller", gamepad1.getGamepadId() == Gamepad.ID_UNASSOCIATED
                 ? "NOT CONNECTED (press Options+Cross on it)" : "connected as gamepad 1");
+    }
+
+    /** Only the one controller is needed here. */
+    @Override
+    protected String gamepadWarning() {
+        return gamepad1.getGamepadId() == Gamepad.ID_UNASSOCIATED
+                ? "CONTROLLER NOT CONNECTED (Options+Cross)" : null;
+    }
+
+    /** A tuning OpMode: the tuning lines are always shown. */
+    @Override
+    protected boolean showTuningLines() {
+        return true;
     }
 
     @Override

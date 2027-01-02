@@ -22,6 +22,7 @@ import com.qualcomm.robotcore.util.Range;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import org.firstinspires.ftc.teamcode.RobotConstants;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.LimelightSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.OuttakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.TurretSubsystem;
 import org.firstinspires.ftc.teamcode.misc.FieldDrawing;
@@ -384,6 +385,9 @@ public class Auto2TipTurret extends LinearOpMode {
         // as the TeleOp hand-off pose in case auto is stopped before it ever moves).
         syncStartPose();
 
+        // Limelight, for the start pose check on this init screen only. It is not used after Play.
+        LimelightSubsystem limelight = new LimelightSubsystem(hardwareMap);
+
         // Turret: built AFTER the follower, because its encoder is read through a
         // drive motor port (Turret.ENCODER_PORT). It tracks the hive from Play on.
         if (TURRET_ENABLED) {
@@ -413,6 +417,9 @@ public class Auto2TipTurret extends LinearOpMode {
             flowerServo.setPosition(RobotConstants.FlowerRamp.FLOWER_UP);
 
             telemetry.addLine("2_TIP_TURRET_AUTO ready");
+            // Start pose check: OK / WARNING / NO TAG from the hive AprilTags. It only reports:
+            // the pose is not changed and Play is not held up.
+            limelight.addStartCheck(telemetry, start);
             telemetry.addData("Start X / Y / Heading", "%.1f in / %.1f in / %.1f deg",
                     RobotConstants.Auto2TipTurretConfig.START_X, RobotConstants.Auto2TipTurretConfig.START_Y,
                     RobotConstants.Auto2TipTurretConfig.START_HEADING_DEG);
@@ -428,6 +435,8 @@ public class Auto2TipTurret extends LinearOpMode {
             telemetry.update();
             sleep(20);
         }
+        // The camera was only for the init screen: stop asking it for frames.
+        limelight.stop();
         if (isStopRequested()) {
             return;
         }
