@@ -857,10 +857,10 @@ public final class RobotConstants {
         @Sorter(sort = 1) public static double START_Y = 8;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
-        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1642;
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.0245;
-        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1600;
-        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.025;
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1900;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.02;
+        @Sorter(sort = 5) public static double SECOND_SHOT_RPM = 1816;
+        @Sorter(sort = 6) public static double SECOND_SHOT_P = 0.02;
 
         @Sorter(sort = 10) public static double POINT1_X = 11;
         @Sorter(sort = 11) public static double POINT1_Y = 25;
