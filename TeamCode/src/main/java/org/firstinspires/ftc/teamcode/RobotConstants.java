@@ -51,7 +51,7 @@ public final class RobotConstants {
 
         public static double TRANSFER_TARGET_RPM = 1420;
 
-        public static double TRANSFER_KP = 55.0;
+        public static double TRANSFER_KP = 65.0;
         public static double TRANSFER_KI = 0.0;
         public static double TRANSFER_KD = 0.0;
         public static double TRANSFER_KF = 10.0;
@@ -1131,8 +1131,8 @@ public final class RobotConstants {
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
         // The RPM and P that spot B of ShooterSettings (34, 14) has since the 2026-12-28 retune.
-        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1684;
-        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.029;
+        @Sorter(sort = 5) public static double FIRST_SHOT_RPM = 1800;
+        @Sorter(sort = 6) public static double FIRST_SHOT_P = 0.02;
         /**
          * Spot B scores with the turret at 59 degrees on the field, 31 to the right on the
          * robot. The start position is 7 in from spot B, which makes it 30.5.
@@ -1176,8 +1176,8 @@ public final class RobotConstants {
          * hive cell. Before that it was 1775 / 0.032, taken from Auto2TipTurret, which still
          * has the values from before that retune.
          */
-        @Sorter(sort = 35) public static double POINT3_SHOT_RPM = 1685;
-        @Sorter(sort = 36) public static double POINT3_SHOT_P = 0.029;
+        @Sorter(sort = 35) public static double POINT3_SHOT_RPM = 1800;
+        @Sorter(sort = 36) public static double POINT3_SHOT_P = 0.02;
         /** Calculated from the hive position (59.25, 91). Not measured. */
         @Sorter(sort = 37) public static double POINT3_TURRET_DEG = 2;
 
@@ -1197,8 +1197,8 @@ public final class RobotConstants {
          * Auto2TipTurret value) the balls flew past the cell. Flying past it: lower. Falling
          * short of it: higher.
          */
-        @Sorter(sort = 53) public static double POINT5_SHOT_RPM = 1550;
-        @Sorter(sort = 54) public static double POINT5_SHOT_P = 0.029;
+        @Sorter(sort = 53) public static double POINT5_SHOT_RPM = 1816;
+        @Sorter(sort = 54) public static double POINT5_SHOT_P = 0.02;
         /**
          * Calculated from the hive position (59.25, 91). Not measured. The robot faces the top
          * wall here, so the turret points backwards.
@@ -1219,14 +1219,14 @@ public final class RobotConstants {
         @Sorter(sort = 72) public static double POINT7_HEADING_DEG = 180;
 
         // Shot at the BOTTOM_ANGLE_SHOOT place.
-        @Sorter(sort = 80) public static double POINT8_X = 30;
-        @Sorter(sort = 81) public static double POINT8_Y = 16;
-        @Sorter(sort = 82) public static double POINT8_HEADING_DEG = 57;
+        @Sorter(sort = 80) public static double POINT8_X = 30.5;
+        @Sorter(sort = 81) public static double POINT8_Y = 16.8;
+        @Sorter(sort = 82) public static double POINT8_HEADING_DEG = 60;
         @Sorter(sort = 83) public static double POINT8_CONTROL1_X = 32.1889;
         @Sorter(sort = 84) public static double POINT8_CONTROL1_Y = 52.7261;
         // The RPM and P measured at the BOTTOM_ANGLE_SHOOT place on 2026-12-28.
-        @Sorter(sort = 85) public static double POINT8_SHOT_RPM = 1685;
-        @Sorter(sort = 86) public static double POINT8_SHOT_P = 0.029;
+        @Sorter(sort = 85) public static double POINT8_SHOT_RPM = 1850;
+        @Sorter(sort = 86) public static double POINT8_SHOT_P = 0.02;
         /**
          * Straight ahead, which is halfway between two values that disagree by 10 degrees:
          * ShooterSettings has 62 degrees on the field for this place, 5 to the left on the
@@ -1242,11 +1242,11 @@ public final class RobotConstants {
         @Sorter(sort = 94) public static double POINT9_CONTROL1_Y = 78;
 
         // Back to the BOTTOM_ANGLE_SHOOT place for the last shot.
-        @Sorter(sort = 100) public static double POINT10_X = 30;
-        @Sorter(sort = 101) public static double POINT10_Y = 16;
-        @Sorter(sort = 102) public static double POINT10_HEADING_DEG = 57;
-        @Sorter(sort = 103) public static double POINT10_SHOT_RPM = 1685;
-        @Sorter(sort = 104) public static double POINT10_SHOT_P = 0.029;
+        @Sorter(sort = 100) public static double POINT10_X = 30.5;
+        @Sorter(sort = 101) public static double POINT10_Y = 16.8;
+        @Sorter(sort = 102) public static double POINT10_HEADING_DEG = 60;
+        @Sorter(sort = 103) public static double POINT10_SHOT_RPM = 1850;
+        @Sorter(sort = 104) public static double POINT10_SHOT_P = 0.02;
         /** The same place as point 8: see {@link #POINT8_TURRET_DEG}. */
         @Sorter(sort = 105) public static double POINT10_TURRET_DEG = 0;
 
@@ -1364,8 +1364,8 @@ public final class RobotConstants {
      */
     @Configurable
     public static final class CBThreeTipHRConfig {
-        @Sorter(sort = 0) public static double START_X = 11;
-        @Sorter(sort = 1) public static double START_Y = 15;
+        @Sorter(sort = 0) public static double START_X = 9;
+        @Sorter(sort = 1) public static double START_Y = 33.7;
         @Sorter(sort = 2) public static double START_HEADING_DEG = 90;
 
         // ---- The two waits. Everything after them is driven as fast as the robot can. ----
@@ -1388,17 +1388,17 @@ public final class RobotConstants {
         // The shoot place: both shots are taken from here. It is spot A of ShooterSettings,
         // where the robot faces the hive, so the turret points straight forward.
         @Sorter(sort = 10) public static double SHOOT_X = 58;
-        @Sorter(sort = 11) public static double SHOOT_Y = 14;
+        @Sorter(sort = 11) public static double SHOOT_Y = 15;
         @Sorter(sort = 12) public static double SHOOT_HEADING_DEG = 90;
         /**
          * Not measured in this auto. The RPM is the one of spot A of ShooterSettings (58, 15),
          * measured on 2026-12-28; the P is the one every shot of 3TIP_HR uses.
          */
-        @Sorter(sort = 13) public static double FIRST_SHOT_RPM = 1665;
-        @Sorter(sort = 14) public static double FIRST_SHOT_P = 0.029;
+        @Sorter(sort = 13) public static double FIRST_SHOT_RPM = 1670;
+        @Sorter(sort = 14) public static double FIRST_SHOT_P = 0.02505;
         /** The second shot (the balls from the corner): the same place, so the same values. */
-        @Sorter(sort = 15) public static double SECOND_SHOT_RPM = 1665;
-        @Sorter(sort = 16) public static double SECOND_SHOT_P = 0.029;
+        @Sorter(sort = 15) public static double SECOND_SHOT_RPM = 1670;
+        @Sorter(sort = 16) public static double SECOND_SHOT_P = 0.02505;
 
         /**
          * True holds the turret on {@link #TURRET_DEG} with its encoder for the whole auto, so
@@ -1417,8 +1417,8 @@ public final class RobotConstants {
         @Sorter(sort = 30) public static double CORNER_X = 11;
         @Sorter(sort = 31) public static double CORNER_Y = 12;
         @Sorter(sort = 32) public static double CORNER_HEADING_DEG = 270;
-        @Sorter(sort = 33) public static double CORNER_CONTROL1_X = 10;
-        @Sorter(sort = 34) public static double CORNER_CONTROL1_Y = 32;
+        @Sorter(sort = 33) public static double CORNER_CONTROL1_X = 23;
+        @Sorter(sort = 34) public static double CORNER_CONTROL1_Y = 37;
         /**
          * Wait in the corner with the intake running, before driving back. The intake keeps
          * running on the way back, so this only has to be long enough for the last ball to be
