@@ -1017,7 +1017,7 @@ public class MainTeleOp extends OpMode {
      * @return the spot, or {@code null} when the table sets the RPM
      */
     private ShotSpot flywheelSpot() {
-        if (ShooterRPMTable.TUNING_MODE || !ShooterRPMTable.ENABLED) {
+        if (ShooterRPMTable.TUNING_MODE) {
             return null;
         }
         if (shotSpot != null && shotSpot.hasRpm()) {
@@ -1039,8 +1039,7 @@ public class MainTeleOp extends OpMode {
 
     /** True when the flywheel RPM comes from {@link ShooterCalculator} rather than the table. */
     private boolean usingShooterCalculator() {
-        return RobotConstants.Outtake.USE_SHOOTER_CALCULATOR && !ShooterRPMTable.TUNING_MODE
-                && ShooterRPMTable.ENABLED;
+        return RobotConstants.Outtake.USE_SHOOTER_CALCULATOR && !ShooterRPMTable.TUNING_MODE;
     }
 
     /**
@@ -1246,56 +1245,18 @@ public class MainTeleOp extends OpMode {
      * a ball fired before that misses. ({@link #turretReadyToShoot()} is kept, unused.)
      */
     private Command shootBalls() {
-        if (!RobotConstants.TeleOpShoot.TWO_PASS) {
-            // OLD: gate open, wait, then feed until the release of R1 cancels this command.
-            return sequential(
-                    instant(() -> {
-                        setTurretShotFreeze(true);
-                        outtake.setGateOpen(true);
-                    }),
-                    waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
-                    instant(() -> {
-                        intake.intake();
-                        intake.transfer();
-                    }),
-                    waitUntil(() -> false)
-            );
-        }
-        // NEW: the same shot twice (times in RobotConstants.TeleOpShoot). The gate stays open
-        // between the passes and closes after the second. It does not feed on its own after
-        // the second pass; the R1 release (cancel) still resets everything.
-        return sequential(
-                shootPass(RobotConstants.TeleOpShoot.PASS_GATE_WAIT_MS,
-                        RobotConstants.TeleOpShoot.PASS_FEED_MS, false),
-                shootPass(RobotConstants.TeleOpShoot.PASS_GATE_WAIT_MS,
-                        RobotConstants.TeleOpShoot.PASS_FEED_MS, true),
-                // Wait here until the release of R1 cancels this command.
-                waitUntil(() -> false)
-        );
-    }
-
-    /**
-     * One shot: gate open, wait, feed for feedMs, then stop the feed. The gate is closed
-     * after the feed only when closeGate is true.
-     */
-    private Command shootPass(double gateWaitMs, double feedMs, boolean closeGate) {
         return sequential(
                 instant(() -> {
                     setTurretShotFreeze(true);
                     outtake.setGateOpen(true);
                 }),
-                waitMs(gateWaitMs),
+                waitMs(RobotConstants.Auto.GATE_OPEN_WAIT_MS),
                 instant(() -> {
                     intake.intake();
                     intake.transfer();
                 }),
-                waitMs(feedMs),
-                instant(() -> {
-                    intake.stop();
-                    if (closeGate) {
-                        outtake.setGateOpen(false);
-                    }
-                })
+                // Keep feeding until the release of R1 cancels this command.
+                waitUntil(() -> false)
         );
     }
 
@@ -1584,8 +1545,9 @@ public class MainTeleOp extends OpMode {
         telemetry.addData("Outtake Motor", outtake.getMotorState());
         telemetry.addData("Outtake RPM (L/R)", "%.0f / %.0f (target=%.0f, atSpeed=%b)",
                 outtake.getLeftRpm(), outtake.getRightRpm(), outtake.getTargetRpm(), outtake.atSpeed());
-        telemetry.addData("Outtake control", "HUB PIDF, P L %.1f / R %.1f, Vbat %.2f V",
-                outtake.getLeftKp(), outtake.getRightKp(), outtake.getBatteryVoltage());
+        telemetry.addData("Outtake Vbat / command (L/R)", "%.2f V / %.2f V, %.2f V",
+                outtake.getBatteryVoltage(), outtake.getLeftVoltageCommand(),
+                outtake.getRightVoltageCommand());
         if (!outtake.getControllerFault().isEmpty()) {
             telemetry.addData("Outtake controller fault", outtake.getControllerFault());
         }

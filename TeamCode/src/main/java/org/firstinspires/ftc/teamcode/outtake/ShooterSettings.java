@@ -15,11 +15,9 @@ public final class ShooterSettings {
     // MEASURED SPOTS. This is the part you will normally change.
     //
     // X, Y and HEADING are what the Driver Station shows at the spot. RPM is the flywheel speed
-    // that scores there. P is how hard the motors push back to that speed: the P of the hub's
-    // velocity PIDF, for both wheels (I, D and F are in FLYWHEEL MOTOR TUNING, at the bottom).
-    // The robot blends between spots by its distance to the hive.
-    // An RPM or P of 0 means "not measured" and is ignored. If no spot has a P, the wheels use
-    // LEFT_HUB_P and RIGHT_HUB_P from the bottom of this file.
+    // that scores there. P is how hard the motors push back to that speed (volts per RPM of
+    // error, both wheels). The robot blends between spots by its distance to the hive.
+    // An RPM or P of 0 means "not measured" and is ignored.
     //
     // TURRET is the direction the turret pointed when the balls scored, in field degrees (the
     // "Turret angle" column of the measurement sheet). It equals the turret angle on the robot
@@ -32,14 +30,14 @@ public final class ShooterSettings {
     // A and B were retuned on 2026-12-28 (with BOTTOM_SHOOT and BOTTOM_ANGLE_SHOOT below). C, D, E
     // and F are NOT retuned: each is its older measured RPM plus 40, which is about what the
     // retune added at B and BOTTOM_ANGLE_SHOOT, the retuned spots as far from the hive as these.
-    // P is 0 for every shot, so every shot uses LEFT_HUB_P and RIGHT_HUB_P. Tune them in Panels.
-    public static final double A_X = 58, A_Y = 15, A_HEADING = 90, A_RPM = 1665, A_P = 0, A_TURRET = 90;
-    public static final double B_X = 34, B_Y = 14, B_HEADING = 90, B_RPM = 1684, B_P = 0, B_TURRET = 59;
-    public static final double C_X = 15, C_Y = 12, C_HEADING = 90, C_RPM = 1705, C_P = 0, C_TURRET = 44.5;
-    public static final double D_X = 83, D_Y = 12, D_HEADING = 90, D_RPM = 1665, D_P = 0, D_TURRET = 118;
-    public static final double E_X = 128, E_Y = 15, E_HEADING = 90, E_RPM = 1815, E_P = 0, E_TURRET = 149;
+    // P is 0.02505 for every shot.
+    public static final double A_X = 58, A_Y = 15, A_HEADING = 90, A_RPM = 1665, A_P = 0.02505, A_TURRET = 90;
+    public static final double B_X = 34, B_Y = 14, B_HEADING = 90, B_RPM = 1684, B_P = 0.02505, B_TURRET = 59;
+    public static final double C_X = 15, C_Y = 12, C_HEADING = 90, C_RPM = 1705, C_P = 0.02505, C_TURRET = 44.5;
+    public static final double D_X = 83, D_Y = 12, D_HEADING = 90, D_RPM = 1665, D_P = 0.02505, D_TURRET = 118;
+    public static final double E_X = 128, E_Y = 15, E_HEADING = 90, E_RPM = 1815, E_P = 0.02505, E_TURRET = 149;
     // Spares for new spots.
-    public static final double F_X = 56, F_Y = 8, F_HEADING = 90, F_RPM = 1684, F_P = 0, F_TURRET = 86.2;
+    public static final double F_X = 56, F_Y = 8, F_HEADING = 90, F_RPM = 1684, F_P = 0.02505, F_TURRET = 86.2;
     public static final double G_X = 0, G_Y = 0, G_HEADING = 0, G_RPM = 0, G_P = 0, G_TURRET = NOT_MEASURED;
     public static final double H_X = 0, H_Y = 0, H_HEADING = 0, H_RPM = 0, H_P = 0, H_TURRET = NOT_MEASURED;
 
@@ -56,11 +54,11 @@ public final class ShooterSettings {
     // them on the robot the same way as A to E and put the numbers here. If every top RPM (or
     // every top P) is 0, the top half uses the bottom spots for that value instead.
     // ------------------------------------------------------------------------------------------
-    public static final double TOP_A_X = 58, TOP_A_Y = 129, TOP_A_HEADING = 270, TOP_A_RPM = 1665, TOP_A_P = 0, TOP_A_TURRET = 270;
-    public static final double TOP_B_X = 34, TOP_B_Y = 130, TOP_B_HEADING = 270, TOP_B_RPM = 1684, TOP_B_P = 0, TOP_B_TURRET = 294.8;
-    public static final double TOP_C_X = 15, TOP_C_Y = 132, TOP_C_HEADING = 270, TOP_C_RPM = 1705, TOP_C_P = 0, TOP_C_TURRET = 315.5;
-    public static final double TOP_D_X = 83, TOP_D_Y = 132, TOP_D_HEADING = 270, TOP_D_RPM = 1665, TOP_D_P = 0, TOP_D_TURRET = 242;
-    public static final double TOP_E_X = 128, TOP_E_Y = 129, TOP_E_HEADING = 270, TOP_E_RPM = 1815, TOP_E_P = 0, TOP_E_TURRET = 211;
+    public static final double TOP_A_X = 58, TOP_A_Y = 129, TOP_A_HEADING = 270, TOP_A_RPM = 1665, TOP_A_P = 0.02505, TOP_A_TURRET = 270;
+    public static final double TOP_B_X = 34, TOP_B_Y = 130, TOP_B_HEADING = 270, TOP_B_RPM = 1684, TOP_B_P = 0.02505, TOP_B_TURRET = 294.8;
+    public static final double TOP_C_X = 15, TOP_C_Y = 132, TOP_C_HEADING = 270, TOP_C_RPM = 1705, TOP_C_P = 0.02505, TOP_C_TURRET = 315.5;
+    public static final double TOP_D_X = 83, TOP_D_Y = 132, TOP_D_HEADING = 270, TOP_D_RPM = 1665, TOP_D_P = 0.02505, TOP_D_TURRET = 242;
+    public static final double TOP_E_X = 128, TOP_E_Y = 129, TOP_E_HEADING = 270, TOP_E_RPM = 1815, TOP_E_P = 0.02505, TOP_E_TURRET = 211;
 
     // ------------------------------------------------------------------------------------------
     // LIMITS AND BACKUP
@@ -68,7 +66,7 @@ public final class ShooterSettings {
     /** The spots above never ask for less or more than this. */
     public static final double MIN_RPM = 1635, MAX_RPM = 3000;
     /** Used only if the spots cannot give a speed. */
-    public static final double BACKUP_RPM = 1500;
+    public static final double BACKUP_RPM = 1850;
     /** Second speed in the flywheel tuning OpMode. */
     public static final double SECOND_TUNING_RPM = 1300;
     /**
@@ -88,28 +86,20 @@ public final class ShooterSettings {
     // Gamepad 1 L1 drives to whichever is nearest: these four or any spot above with an X and Y.
     // ------------------------------------------------------------------------------------------
     // Bottom half: straight shot (Circle) and angled shot (Dpad Right).
-    public static final double BOTTOM_SHOOT_X = 59, BOTTOM_SHOOT_Y = 12, BOTTOM_SHOOT_HEADING = 90, BOTTOM_SHOOT_RPM = 1665, BOTTOM_SHOOT_P = 0, BOTTOM_SHOOT_TURRET = 90;
-    public static final double BOTTOM_ANGLE_SHOOT_X = 30, BOTTOM_ANGLE_SHOOT_Y = 16, BOTTOM_ANGLE_SHOOT_HEADING = 57, BOTTOM_ANGLE_SHOOT_RPM = 1665, BOTTOM_ANGLE_SHOOT_P = 0, BOTTOM_ANGLE_SHOOT_TURRET = 62;
+    public static final double BOTTOM_SHOOT_X = 59, BOTTOM_SHOOT_Y = 12, BOTTOM_SHOOT_HEADING = 90, BOTTOM_SHOOT_RPM = 1665, BOTTOM_SHOOT_P = 0.02505, BOTTOM_SHOOT_TURRET = 90;
+    public static final double BOTTOM_ANGLE_SHOOT_X = 30, BOTTOM_ANGLE_SHOOT_Y = 16, BOTTOM_ANGLE_SHOOT_HEADING = 57, BOTTOM_ANGLE_SHOOT_RPM = 1665, BOTTOM_ANGLE_SHOOT_P = 0.02505, BOTTOM_ANGLE_SHOOT_TURRET = 62;
     // Top half: opposite straight shot (Square) and angled shot (Dpad Left).
     // NOT MEASURED: RPM and P are copied from the two bottom spots above.
     // Auto2TipTurret also drives to the TOP_ANGLE_SHOOT place (its point 3), with its own RPM and P.
-    public static final double OPPOSE_POSE_X = 65, OPPOSE_POSE_Y = 130, OPPOSE_POSE_HEADING = 270, OPPOSE_POSE_RPM = 1665, OPPOSE_POSE_P = 0, OPPOSE_POSE_TURRET = NOT_MEASURED;
-    public static final double TOP_ANGLE_SHOOT_X = 32, TOP_ANGLE_SHOOT_Y = 128, TOP_ANGLE_SHOOT_HEADING = 304, TOP_ANGLE_SHOOT_RPM = 1665, TOP_ANGLE_SHOOT_P = 0, TOP_ANGLE_SHOOT_TURRET = NOT_MEASURED;
+    public static final double OPPOSE_POSE_X = 65, OPPOSE_POSE_Y = 130, OPPOSE_POSE_HEADING = 270, OPPOSE_POSE_RPM = 1665, OPPOSE_POSE_P = 0.02505, OPPOSE_POSE_TURRET = NOT_MEASURED;
+    public static final double TOP_ANGLE_SHOOT_X = 32, TOP_ANGLE_SHOOT_Y = 128, TOP_ANGLE_SHOOT_HEADING = 304, TOP_ANGLE_SHOOT_RPM = 1665, TOP_ANGLE_SHOOT_P = 0.02505, TOP_ANGLE_SHOOT_TURRET = NOT_MEASURED;
 
     // ------------------------------------------------------------------------------------------
-    // FLYWHEEL MOTOR TUNING. Change only when retuning the motors.
-    //
-    // The hub's own velocity PIDF holds the flywheel speed, with the HUB_I, HUB_D and HUB_F
-    // below and the P of the spots above. HUB_P is used only by a shot with no P of its own
-    // (P = 0), and by the flywheel tuning OpMode.
-    //
-    // HUB_F does most of the work at a steady speed and HUB_P brings the speed back after a
-    // ball. With HUB_I at 0 the wheels settle a little under the target; if that is more than
-    // RPM_TOLERANCE the robot never counts as "at speed", so raise HUB_F until they settle on it.
+    // FLYWHEEL MOTOR TUNING. Change only when retuning the motors. KS and KV give the base
+    // voltage. KP is used only if the spots above have no P.
     // ------------------------------------------------------------------------------------------
-    public static final double LEFT_HUB_P = 0, LEFT_HUB_I = 0, LEFT_HUB_D = 0, LEFT_HUB_F = 0;
-    public static final double RIGHT_HUB_P = 0, RIGHT_HUB_I = 0, RIGHT_HUB_D = 0, RIGHT_HUB_F = 0;
-
+    public static final double LEFT_KS = 1.37, LEFT_KV = 0.001849, LEFT_KP = 0.02;
+    public static final double RIGHT_KS = 2.04, RIGHT_KV = 0.001872, RIGHT_KP = 0.02;
     private ShooterSettings() {
         // Values only.
     }

@@ -40,15 +40,13 @@ public final class TuningGraph {
         graph.addData("LEFT_ACTUAL_RPM", outtake.getLeftRpm());
         graph.addData("RIGHT_ACTUAL_RPM", outtake.getRightRpm());
 
-        // Flywheel gains: the hub PIDF.
-        graph.addData("LEFT_HUB_P", OuttakeControllerConfig.LEFT_HUB_P);
-        graph.addData("LEFT_HUB_I", OuttakeControllerConfig.LEFT_HUB_I);
-        graph.addData("LEFT_HUB_D", OuttakeControllerConfig.LEFT_HUB_D);
-        graph.addData("LEFT_HUB_F", OuttakeControllerConfig.LEFT_HUB_F);
-        graph.addData("RIGHT_HUB_P", OuttakeControllerConfig.RIGHT_HUB_P);
-        graph.addData("RIGHT_HUB_I", OuttakeControllerConfig.RIGHT_HUB_I);
-        graph.addData("RIGHT_HUB_D", OuttakeControllerConfig.RIGHT_HUB_D);
-        graph.addData("RIGHT_HUB_F", OuttakeControllerConfig.RIGHT_HUB_F);
+        // Flywheel gains.
+        graph.addData("LEFT_KS_VOLTS", OuttakeControllerConfig.LEFT_KS_VOLTS);
+        graph.addData("LEFT_KV_VOLTS_PER_RPM", OuttakeControllerConfig.LEFT_KV_VOLTS_PER_RPM);
+        graph.addData("LEFT_KP_VOLTS_PER_RPM", OuttakeControllerConfig.LEFT_KP_VOLTS_PER_RPM);
+        graph.addData("RIGHT_KS_VOLTS", OuttakeControllerConfig.RIGHT_KS_VOLTS);
+        graph.addData("RIGHT_KV_VOLTS_PER_RPM", OuttakeControllerConfig.RIGHT_KV_VOLTS_PER_RPM);
+        graph.addData("RIGHT_KP_VOLTS_PER_RPM", OuttakeControllerConfig.RIGHT_KP_VOLTS_PER_RPM);
 
         // Transfer.
         graph.addData("TRANSFER_TARGET_RPM", RobotConstants.Intake.TRANSFER_TARGET_RPM);
